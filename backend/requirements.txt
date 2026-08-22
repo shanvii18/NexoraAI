@@ -1,0 +1,25 @@
+# Web framework
+fastapi>=0.115.0,<1.0.0
+
+# ASGI server (runs the FastAPI app)
+uvicorn[standard]>=0.32.0,<1.0.0
+
+# Settings and validation (used now; expanded for product schemas later)
+pydantic>=2.10.0,<3.0.0
+pydantic-settings>=2.6.0,<3.0.0
+
+# Load environment variables from .env files
+python-dotenv>=1.0.0,<2.0.0
+
+# Async MongoDB driver (PyMongo native async API for FastAPI)
+pymongo>=4.10.0,<5.0.0
+
+# File uploads (multipart/form-data)
+python-multipart>=0.0.12,<1.0.0
+
+# Supplier catalogue parsing and profiling
+pandas>=2.2.0,<3.0.0
+openpyxl>=3.1.0,<4.0.0
+
+# Google Gemini API (structured product extraction)
+google-genai>=1.0.0,<2.0.0

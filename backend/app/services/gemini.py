@@ -1,0 +1,253 @@
+"""
+Gemini-powered product extraction service.
+
+Converts a supplier catalogue row plus deterministic column mappings into a
+validated NEXORA Product using structured JSON output from the Gemini API.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from pydantic import ValidationError
+
+from app.core.config import settings
+from app.models.mapping import ColumnMappingResult, MappingType
+from app.models.product import Product
+
+EXTRACTION_INSTRUCTIONS = """
+You are NEXORA's industrial product data extraction engine.
+
+Convert messy supplier product information into the provided normalized Product schema.
+
+Rules:
+- Never invent facts.
+- If information is missing, return null or empty lists according to the schema.
+- Preserve source evidence when possible in attribute raw_value fields.
+- Technical attributes must use the ProductAttribute structure in the attributes list.
+- Include confidence between 0 and 1 for extracted attributes.
+- Use AttributeStatus EXTRACTED when the value comes directly from source data.
+- Use AttributeStatus INFERRED only when clearly supported by source context.
+- Do not guess ambiguous values.
+- Preserve manufacturer part numbers exactly as provided in the source row.
+- Normalize obvious formatting differences but do not alter factual values.
+- Use ValidationStatus on quality.validation_status when appropriate.
+- Put source text in attribute raw_value when available; reference source columns in evidence_ids.
+- Return JSON only.
+- The response must validate against the Product schema.
+""".strip()
+
+# Maps flat target_field names from column mapping to nested Product locations.
+TARGET_FIELD_PATHS: dict[str, tuple[str, ...]] = {
+    "manufacturer_name": ("identity", "manufacturer_name"),
+    "brand_name": ("identity", "brand_name"),
+    "manufacturer_part_number": ("identity", "manufacturer_part_number"),
+    "product_name": ("identity", "product_name"),
+    "trade_name": ("identity", "trade_name"),
+    "mobile_description": ("descriptions", "mobile_description"),
+    "invoice_description": ("descriptions", "invoice_description"),
+    "short_description": ("descriptions", "short_description"),
+    "long_description": ("descriptions", "long_description"),
+    "retail_description": ("descriptions", "retail_description"),
+    "marketing_description": ("descriptions", "marketing_description"),
+    "upc": ("identifiers", "upc"),
+    "ean": ("identifiers", "ean"),
+    "gtin": ("identifiers", "gtin"),
+    "part_number": ("identifiers", "part_number"),
+    "department": ("classification", "department"),
+    "class": ("classification", "class"),
+    "fine": ("classification", "fine"),
+    "classpath": ("classification", "classpath"),
+    "unspsc": ("classification", "unspsc"),
+}
+
+_client: Any | None = None
+
+
+class ExtractionError(Exception):
+    """Raised when Gemini extraction or Product validation fails."""
+
+    def __init__(self, message: str, status_code: int = 502) -> None:
+        super().__init__(message)
+        self.message = message
+        self.status_code = status_code
+
+
+def get_gemini_client() -> Any:
+    """Return a shared Gemini client configured from environment settings."""
+    global _client
+
+    if not settings.gemini_api_key:
+        raise ExtractionError(
+            "GEMINI_API_KEY is not configured. Set it in your environment or .env file.",
+            status_code=503,
+        )
+
+    if _client is None:
+        from google import genai
+
+        _client = genai.Client(api_key=settings.gemini_api_key)
+
+    return _client
+
+
+def _cell_value(row: dict[str, Any], source_column: str) -> Any:
+    """Return a row cell value, tolerating minor header mismatches."""
+    if source_column in row:
+        return row[source_column]
+
+    normalized = source_column.strip().lower()
+    for key, value in row.items():
+        if str(key).strip().lower() == normalized:
+            return value
+    return None
+
+
+def _is_present(value: Any) -> bool:
+    if value is None:
+        return False
+    return str(value).strip() != ""
+
+
+def split_row_by_mappings(
+    row: dict[str, Any],
+    mappings: list[ColumnMappingResult],
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    """
+    Split supplier row values into deterministic, unmapped technical, and ambiguous fields.
+    """
+    mapped_fields: dict[str, Any] = {}
+    unmapped_technical: dict[str, Any] = {}
+    ambiguous_fields: dict[str, Any] = {}
+
+    for mapping in mappings:
+        value = _cell_value(row, mapping.source_column)
+        if not _is_present(value):
+            continue
+
+        if mapping.mapping_type in {MappingType.EXACT, MappingType.ALIAS} and mapping.target_field:
+            mapped_fields[mapping.target_field] = value
+        elif mapping.mapping_type == MappingType.UNMAPPED:
+            unmapped_technical[mapping.source_column] = value
+        elif mapping.mapping_type == MappingType.AMBIGUOUS:
+            ambiguous_fields[mapping.source_column] = value
+
+    return mapped_fields, unmapped_technical, ambiguous_fields
+
+
+def build_extraction_payload(
+    row: dict[str, Any],
+    mappings: list[ColumnMappingResult],
+    mapped_fields: dict[str, Any],
+    unmapped_technical: dict[str, Any],
+    ambiguous_fields: dict[str, Any],
+) -> str:
+    """Build the JSON payload sent to Gemini."""
+    payload = {
+        "supplier_row": row,
+        "column_mappings": [mapping.model_dump(mode="json") for mapping in mappings],
+        "deterministic_mapped_fields": mapped_fields,
+        "unmapped_technical_fields": unmapped_technical,
+        "ambiguous_fields": ambiguous_fields,
+    }
+    return json.dumps(payload, indent=2, default=str)
+
+
+def _set_nested_field(product_data: dict[str, Any], path: tuple[str, ...], value: Any) -> None:
+    node = product_data
+    for key in path[:-1]:
+        node = node.setdefault(key, {})
+    node[path[-1]] = value
+
+
+def apply_deterministic_mappings(
+    product: Product,
+    mapped_fields: dict[str, Any],
+) -> Product:
+    """Apply deterministic mapped values on top of the Gemini extraction result."""
+    product_data = product.model_dump(mode="json", by_alias=True)
+
+    for target_field, value in mapped_fields.items():
+        path = TARGET_FIELD_PATHS.get(target_field)
+        if path is not None:
+            _set_nested_field(product_data, path, value)
+
+    return Product.model_validate(product_data)
+
+
+def parse_product_response(response: Any) -> Product:
+    """Parse and validate a Gemini response into a Product instance."""
+    parsed = getattr(response, "parsed", None)
+    if parsed is not None:
+        if isinstance(parsed, Product):
+            return parsed
+        return Product.model_validate(parsed)
+
+    response_text = getattr(response, "text", None)
+    if response_text:
+        try:
+            return Product.model_validate(json.loads(response_text))
+        except (json.JSONDecodeError, ValidationError) as exc:
+            raise ExtractionError(
+                "Gemini returned malformed product JSON.",
+                status_code=502,
+            ) from exc
+
+    raise ExtractionError("Gemini returned an empty response.", status_code=502)
+
+
+def call_gemini_for_product(payload: str) -> Product:
+    """Call Gemini with structured output constrained to the Product schema."""
+    from google.genai import types
+
+    client = get_gemini_client()
+
+    try:
+        response = client.models.generate_content(
+            model=settings.gemini_model,
+            contents=f"{EXTRACTION_INSTRUCTIONS}\n\nSOURCE DATA:\n{payload}",
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=Product,
+                temperature=0.1,
+            ),
+        )
+    except ExtractionError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        raise ExtractionError(
+            "Gemini API request failed. Check your API key, model name, and network connection.",
+            status_code=502,
+        ) from exc
+
+    try:
+        return parse_product_response(response)
+    except ValidationError as exc:
+        raise ExtractionError(
+            "Gemini response did not validate against the Product schema.",
+            status_code=422,
+        ) from exc
+
+
+def extract_product(row: dict[str, Any], mappings: list[ColumnMappingResult]) -> Product:
+    """
+    Extract a normalized Product from one supplier row and column mappings.
+
+    Flow:
+        1. Split mapped vs unmapped fields
+        2. Send source data to Gemini
+        3. Validate structured JSON as Product
+        4. Apply deterministic mapped fields
+    """
+    mapped_fields, unmapped_technical, ambiguous_fields = split_row_by_mappings(row, mappings)
+    payload = build_extraction_payload(
+        row=row,
+        mappings=mappings,
+        mapped_fields=mapped_fields,
+        unmapped_technical=unmapped_technical,
+        ambiguous_fields=ambiguous_fields,
+    )
+
+    product = call_gemini_for_product(payload)
+    return apply_deterministic_mappings(product, mapped_fields)
