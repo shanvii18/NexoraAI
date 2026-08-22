@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Target, Gauge, FlaskConical } from "lucide-react";
 import { AppShell, PageHeader } from "@/components/layout/AppShell";
-import { AccuracyChart, LatencyChart, ChartFrame, Legend } from "@/components/charts/Charts";
+import { AccuracyChart, LatencyChart, Legend } from "@/components/charts/Charts";
 import {
   evaluationMetrics,
   fieldBreakdown,
