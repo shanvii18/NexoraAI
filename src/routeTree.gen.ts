@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as EvaluationRouteImport } from './routes/evaluation'
+import { Route as ExportRouteImport } from './routes/export'
 import { Route as IngestionRouteImport } from './routes/ingestion'
 import { Route as ReviewRouteImport } from './routes/review'
 import { Route as ProductsIndexRouteImport } from './routes/products.index'
@@ -24,6 +25,11 @@ const IndexRoute = IndexRouteImport.update({
 const EvaluationRoute = EvaluationRouteImport.update({
   id: '/evaluation',
   path: '/evaluation',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExportRoute = ExportRouteImport.update({
+  id: '/export',
+  path: '/export',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IngestionRoute = IngestionRouteImport.update({
@@ -50,6 +56,7 @@ const ProductsProductIdRoute = ProductsProductIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/evaluation': typeof EvaluationRoute
+  '/export': typeof ExportRoute
   '/ingestion': typeof IngestionRoute
   '/review': typeof ReviewRoute
   '/products/$productId': typeof ProductsProductIdRoute
@@ -58,6 +65,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/evaluation': typeof EvaluationRoute
+  '/export': typeof ExportRoute
   '/ingestion': typeof IngestionRoute
   '/review': typeof ReviewRoute
   '/products/$productId': typeof ProductsProductIdRoute
@@ -67,6 +75,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/evaluation': typeof EvaluationRoute
+  '/export': typeof ExportRoute
   '/ingestion': typeof IngestionRoute
   '/review': typeof ReviewRoute
   '/products/$productId': typeof ProductsProductIdRoute
@@ -77,6 +86,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/evaluation'
+    | '/export'
     | '/ingestion'
     | '/review'
     | '/products/$productId'
@@ -85,6 +95,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/evaluation'
+    | '/export'
     | '/ingestion'
     | '/review'
     | '/products/$productId'
@@ -93,6 +104,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/evaluation'
+    | '/export'
     | '/ingestion'
     | '/review'
     | '/products/$productId'
@@ -102,6 +114,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   EvaluationRoute: typeof EvaluationRoute
+  ExportRoute: typeof ExportRoute
   IngestionRoute: typeof IngestionRoute
   ReviewRoute: typeof ReviewRoute
   ProductsProductIdRoute: typeof ProductsProductIdRoute
@@ -122,6 +135,13 @@ declare module '@tanstack/react-router' {
       path: '/evaluation'
       fullPath: '/evaluation'
       preLoaderRoute: typeof EvaluationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/export': {
+      id: '/export'
+      path: '/export'
+      fullPath: '/export'
+      preLoaderRoute: typeof ExportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ingestion': {
@@ -158,6 +178,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   EvaluationRoute: EvaluationRoute,
+  ExportRoute: ExportRoute,
   IngestionRoute: IngestionRoute,
   ReviewRoute: ReviewRoute,
   ProductsProductIdRoute: ProductsProductIdRoute,
