@@ -170,13 +170,13 @@ function ProductDetail() {
 
       <Tabs defaultValue="classification" className="mt-6">
         <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 rounded-xl border border-hairline bg-surface p-1">
-          {[
+          {([
             ["classification", "Classification"],
             ["attributes", "Attributes"],
             ["commerce", "Commerce Content"],
             ["evidence", "Evidence"],
             ["assets", "Digital Assets"],
-          ].map(([v, l]) => (
+          ] as [string, string][]).map(([v, l]: [string, string]) => (
             <TabsTrigger
               key={v}
               value={v}
