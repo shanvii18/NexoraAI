@@ -54,7 +54,7 @@ const attr = (
   group: Attribute["group"],
   uom?: string,
   lov = true,
-): Attribute => ({ name, raw, normalized, confidence, status, group, uom, lov });
+): Attribute => ({ name, raw, normalized, confidence, status, group, lov, ...(uom !== undefined ? { uom } : {}) });
 
 export const products: Product[] = [
   {
