@@ -13,6 +13,11 @@ import {
 import { AppShell, PageHeader } from "@/components/layout/AppShell";
 import { pipelineStages } from "@/data/mock";
 import { cn } from "@/lib/utils";
+import {
+  downloadCsv,
+  runPipeline,
+  uploadCatalogue,
+} from "@/lib/api";
 
 export const Route = createFileRoute("/ingestion")({
   head: () => ({
@@ -53,29 +58,88 @@ const seeded: UploadedFile[] = [
 
 function IngestionPage() {
   const [files, setFiles] = useState<UploadedFile[]>(seeded);
+  const [fileObjects, setFileObjects] = useState<File[]>([]);
   const [dragging, setDragging] = useState(false);
   const [stage, setStage] = useState(-1);
+  const [pipelineBusy, setPipelineBusy] = useState(false);
+  const [delivery, setDelivery] = useState<{
+    csv: string;
+    filename: string;
+  } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const addFiles = useCallback((list: FileList | null) => {
-    const incoming = Array.from(list ?? []);
-    if (!incoming.length) return;
-    setFiles((prev) => [
-      ...prev,
-      ...incoming.map((f) => ({
-        name: f.name,
-        size: `${(f.size / 1024 / 1024).toFixed(1)} MB`,
-        rows: Math.max(120, Math.round(f.size / 260)),
-        status: (f.name.endsWith(".csv") || f.name.endsWith(".xlsx") ? "valid" : "warning") as
-          | "valid"
-          | "warning",
-        note: f.name.match(/\.(csv|xlsx)$/i)
-          ? "Header row detected · schema inferred"
-          : "Unsupported extension — CSV or XLSX required",
-      })),
-    ]);
-    toast.success(`${incoming.length} file(s) staged for enrichment`);
+  const enrichStaged = useCallback(async (staged: File[]) => {
+    for (const f of staged) {
+      try {
+        const res = await uploadCatalogue(f);
+        setFiles((prev) =>
+          prev.map((sf) =>
+            sf.name === f.name
+              ? {
+                  ...sf,
+                  rows: res.profile.rows,
+                  note: `Header row detected · ${res.profile.columns} columns profiled`,
+                }
+              : sf,
+          ),
+        );
+      } catch {
+        // Keep the local estimate when the backend is unreachable.
+      }
+    }
   }, []);
+
+  const addFiles = useCallback(
+    (list: FileList | null) => {
+      const incoming = Array.from(list ?? []);
+      if (!incoming.length) return;
+      setFiles((prev) => [
+        ...prev,
+        ...incoming.map((f) => ({
+          name: f.name,
+          size: `${(f.size / 1024 / 1024).toFixed(1)} MB`,
+          rows: Math.max(120, Math.round(f.size / 260)),
+          status: (f.name.endsWith(".csv") || f.name.endsWith(".xlsx")
+            ? "valid"
+            : "warning") as "valid" | "warning",
+          note: f.name.match(/\.(csv|xlsx)$/i)
+            ? "Header row detected · schema inferred"
+            : "Unsupported extension — CSV or XLSX required",
+        })),
+      ]);
+      setFileObjects((prev) => [...prev, ...incoming]);
+      toast.success(`${incoming.length} file(s) staged for enrichment`);
+      void enrichStaged(incoming);
+    },
+    [enrichStaged],
+  );
+
+  const handleStart = useCallback(async () => {
+    setStage(0);
+    setDelivery(null);
+    const target = fileObjects[0];
+    if (!target) return;
+    setPipelineBusy(true);
+    try {
+      const result = await runPipeline(target, true);
+      if (result.product_count > 0 || result.delivery_csv.trim()) {
+        const base = target.name.replace(/\.[^.]+$/, "");
+        setDelivery({
+          csv: result.delivery_csv,
+          filename: `nexora_delivery_${base}.csv`,
+        });
+        toast.success(
+          `Enrichment complete — ${result.succeeded} commerce-ready, ${result.failed} failed`,
+        );
+      }
+    } catch (err) {
+      toast.error(
+        `Pipeline error: ${err instanceof Error ? err.message : "unknown"}`,
+      );
+    } finally {
+      setPipelineBusy(false);
+    }
+  }, [fileObjects]);
 
   useEffect(() => {
     if (stage < 0 || stage >= pipelineStages.length) return;
@@ -99,8 +163,8 @@ function IngestionPage() {
         description="Drop a supplier catalogue to run it through the NEXORA enrichment pipeline. CSV and XLSX are supported."
         actions={
           <button
-            disabled={!files.length || running}
-            onClick={() => setStage(0)}
+            disabled={!files.length || running || pipelineBusy}
+            onClick={() => handleStart()}
             className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-primary-foreground transition-all duration-300 hover:glow-ring disabled:cursor-not-allowed disabled:opacity-50"
             style={{ background: "var(--gradient-brand)" }}
           >
@@ -280,6 +344,24 @@ function IngestionPage() {
           })}
         </div>
       </section>
+
+      {delivery && (
+        <section className="panel mt-4 flex flex-wrap items-center justify-between gap-4 p-5">
+          <div>
+            <h3 className="text-sm font-semibold">Delivery export ready</h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Commerce-ready records have been normalized into the delivery format.
+            </p>
+          </div>
+          <button
+            onClick={() => downloadCsv(delivery.filename, delivery.csv)}
+            className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-primary-foreground transition-all duration-300 hover:glow-ring"
+            style={{ background: "var(--gradient-brand)" }}
+          >
+            Download delivery CSV
+          </button>
+        </section>
+      )}
     </AppShell>
   );
 }

@@ -8,6 +8,8 @@ validated NEXORA Product using structured JSON output from the Gemini API.
 from __future__ import annotations
 
 import json
+import re
+import time
 from typing import Any
 
 from pydantic import ValidationError
@@ -63,6 +65,7 @@ TARGET_FIELD_PATHS: dict[str, tuple[str, ...]] = {
 }
 
 _client: Any | None = None
+_genai_types: Any | None = None
 
 
 class ExtractionError(Exception):
@@ -75,7 +78,12 @@ class ExtractionError(Exception):
 
 
 def get_gemini_client() -> Any:
-    """Return a shared Gemini client configured from environment settings."""
+    """
+    Return a shared Gemini client configured from environment settings.
+
+    The API key is validated BEFORE any Google SDK import so that a missing
+    key produces a clean 503 rather than an unhandled import error.
+    """
     global _client
 
     if not settings.gemini_api_key:
@@ -85,11 +93,85 @@ def get_gemini_client() -> Any:
         )
 
     if _client is None:
-        from google import genai
-
+        try:
+            from google import genai
+        except Exception as exc:  # noqa: BLE001
+            raise ExtractionError(
+                "The Google GenAI SDK could not be imported. "
+                "Ensure 'google-genai' is installed in the active environment.",
+                status_code=503,
+            ) from exc
         _client = genai.Client(api_key=settings.gemini_api_key)
 
     return _client
+
+
+def _load_genai_types() -> Any:
+    """Lazily import the GenAI `types` module, raising a clear error on failure."""
+    global _genai_types
+
+    if _genai_types is None:
+        try:
+            from google.genai import types
+        except Exception as exc:  # noqa: BLE001
+            raise ExtractionError(
+                "The Google GenAI SDK could not be imported. "
+                "Ensure 'google-genai' is installed in the active environment.",
+                status_code=503,
+            ) from exc
+        _genai_types = types
+
+    return _genai_types
+
+
+_JSON_FENCE_RE = re.compile(r"^```[a-zA-Z]*\n(.*)\n```$", re.DOTALL)
+
+
+def _extract_json_text(raw: str) -> str:
+    """Strip Markdown code fences and stray whitespace from a JSON payload."""
+    cleaned = raw.strip()
+    match = _JSON_FENCE_RE.match(cleaned)
+    if match:
+        cleaned = match.group(1).strip()
+    return cleaned
+
+
+def call_gemini_for_product(payload: str) -> Product:
+    """Call Gemini with structured output constrained to the Product schema.
+
+    Performs up to ``gemini_max_retries`` attempts with exponential backoff.
+    Never returns a fabricated Product on failure — it raises ExtractionError.
+    """
+    client = get_gemini_client()
+    genai_types = _load_genai_types()
+
+    last_error: Exception | None = None
+    for attempt in range(max(1, settings.gemini_max_retries)):
+        try:
+            response = client.models.generate_content(
+                model=settings.gemini_model,
+                contents=f"{EXTRACTION_INSTRUCTIONS}\n\nSOURCE DATA:\n{payload}",
+                config=genai_types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=Product,
+                    temperature=0.1,
+                ),
+            )
+            return parse_product_response(response)
+        except ExtractionError:
+            # Deterministic failures (missing key, malformed schema) should not retry.
+            raise
+        except Exception as exc:  # noqa: BLE001
+            last_error = exc
+            if attempt < max(1, settings.gemini_max_retries) - 1:
+                time.sleep(settings.gemini_retry_backoff_s * (2**attempt))
+
+    raise ExtractionError(
+        "Gemini API request failed after "
+        f"{settings.gemini_max_retries} attempt(s). Check your API key, model "
+        "name, network connection, and request size.",
+        status_code=502,
+    ) from last_error
 
 
 def _cell_value(row: dict[str, Any], source_column: str) -> Any:
@@ -187,7 +269,7 @@ def parse_product_response(response: Any) -> Product:
     response_text = getattr(response, "text", None)
     if response_text:
         try:
-            return Product.model_validate(json.loads(response_text))
+            return Product.model_validate(json.loads(_extract_json_text(response_text)))
         except (json.JSONDecodeError, ValidationError) as exc:
             raise ExtractionError(
                 "Gemini returned malformed product JSON.",
@@ -195,39 +277,6 @@ def parse_product_response(response: Any) -> Product:
             ) from exc
 
     raise ExtractionError("Gemini returned an empty response.", status_code=502)
-
-
-def call_gemini_for_product(payload: str) -> Product:
-    """Call Gemini with structured output constrained to the Product schema."""
-    from google.genai import types
-
-    client = get_gemini_client()
-
-    try:
-        response = client.models.generate_content(
-            model=settings.gemini_model,
-            contents=f"{EXTRACTION_INSTRUCTIONS}\n\nSOURCE DATA:\n{payload}",
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_schema=Product,
-                temperature=0.1,
-            ),
-        )
-    except ExtractionError:
-        raise
-    except Exception as exc:  # noqa: BLE001
-        raise ExtractionError(
-            "Gemini API request failed. Check your API key, model name, and network connection.",
-            status_code=502,
-        ) from exc
-
-    try:
-        return parse_product_response(response)
-    except ValidationError as exc:
-        raise ExtractionError(
-            "Gemini response did not validate against the Product schema.",
-            status_code=422,
-        ) from exc
 
 
 def extract_product(row: dict[str, Any], mappings: list[ColumnMappingResult]) -> Product:

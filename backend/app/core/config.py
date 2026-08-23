@@ -29,5 +29,10 @@ class Settings(BaseSettings):
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-2.0-flash"
 
+    # Reliability knobs for the Gemini extraction call.
+    gemini_max_retries: int = 3
+    gemini_retry_backoff_s: float = 1.0
+    gemini_request_timeout_s: int = 120
+
 
 settings = Settings()
