@@ -31,10 +31,7 @@ export const Route = createFileRoute("/settings")({
 });
 
 const team = [
-  { name: "Shanvi Rao", email: "shanvi@nexora.ai", role: "Owner" },
-  { name: "Marcus Feld", email: "marcus@nexora.ai", role: "Data Engineer" },
-  { name: "Priya Nair", email: "priya@nexora.ai", role: "Taxonomist" },
-  { name: "Tomas Bergh", email: "tomas@nexora.ai", role: "Reviewer" },
+  { name: "Shanvi Verma", email: "shanviofficial6@gmail.com", role: "Owner" },
 ];
 
 function SettingsPage() {

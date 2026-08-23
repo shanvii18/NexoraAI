@@ -114,9 +114,9 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             SR
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">Shanvi Rao</p>
+            <p className="truncate text-sm font-medium">Shanvi Verma</p>
             <p className="truncate font-mono text-[10px] text-muted-foreground">
-              Data Operations Lead
+              Lead Developer
             </p>
           </div>
         </div>

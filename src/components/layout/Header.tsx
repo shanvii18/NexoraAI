@@ -105,8 +105,8 @@ export function Header() {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuLabel>
-              <p className="text-sm">Shanvi Rao</p>
-              <p className="font-mono text-[10px] text-muted-foreground">shanvi@nexora.ai</p>
+              <p className="text-sm">Shanvi Verma</p>
+              <p className="font-mono text-[10px] text-muted-foreground">shanviofficial@gmail.com</p>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem>Profile</DropdownMenuItem>
