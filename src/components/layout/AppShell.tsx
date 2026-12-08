@@ -16,21 +16,42 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Small pill that marks a page as showing illustrative sample data rather
+ * than records from the backend. Removed page by page as pages go live.
+ */
+export function SampleDataBadge() {
+  return (
+    <span
+      title="This page shows illustrative sample data, not records processed by the backend."
+      className="inline-flex items-center gap-1.5 rounded-full border border-[color-mix(in_oklab,var(--warning)_35%,transparent)] bg-[color-mix(in_oklab,var(--warning)_10%,transparent)] px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-warning"
+    >
+      Sample data
+    </span>
+  );
+}
+
 export function PageHeader({
   eyebrow,
   title,
   description,
   actions,
+  sampleData = false,
 }: {
   eyebrow: string;
   title: string;
   description: string;
   actions?: ReactNode;
+  /** Mark the page as showing sample (mock) data. */
+  sampleData?: boolean;
 }) {
   return (
     <div className="mb-7 flex flex-wrap items-end justify-between gap-4 animate-rise">
       <div>
-        <p className="mono-label">{eyebrow}</p>
+        <div className="flex items-center gap-2">
+          <p className="mono-label">{eyebrow}</p>
+          {sampleData && <SampleDataBadge />}
+        </div>
         <h1 className="mt-2 text-2xl font-semibold lg:text-[28px]">{title}</h1>
         <p className="mt-1.5 max-w-2xl text-sm text-muted-foreground">{description}</p>
       </div>

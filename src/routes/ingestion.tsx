@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
   UploadCloud,
@@ -9,15 +9,22 @@ import {
   Loader2,
   CircleAlert,
   Play,
+  PlugZap,
 } from "lucide-react";
 import { AppShell, PageHeader } from "@/components/layout/AppShell";
 import { pipelineStages } from "@/data/mock";
 import { cn } from "@/lib/utils";
 import {
+  API_BASE,
+  BackendNotConfiguredError,
   downloadCsv,
   runPipeline,
   uploadCatalogue,
+  type PipelineResult,
 } from "@/lib/api";
+import { resetBackendStatus, useBackendStatus } from "@/hooks/use-backend-status";
+import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/ingestion")({
   head: () => ({
@@ -26,7 +33,7 @@ export const Route = createFileRoute("/ingestion")({
       {
         name: "description",
         content:
-          "Upload CSV or XLSX supplier catalogues and watch the NEXORA enrichment pipeline ingest, extract, normalize, validate and enrich every row.",
+          "Upload CSV or XLSX supplier catalogues and run them through the NEXORA enrichment pipeline: ingest, map, extract, validate, store and deliver.",
       },
       { property: "og:title", content: "Ingestion — NEXORA" },
       {
@@ -38,122 +45,122 @@ export const Route = createFileRoute("/ingestion")({
   component: IngestionPage,
 });
 
-interface UploadedFile {
-  name: string;
-  size: string;
-  rows: number;
-  status: "valid" | "warning";
+type FileState = "profiling" | "valid" | "invalid" | "unprofiled";
+type RunPhase = "idle" | "running" | "done" | "failed";
+
+interface StagedFile {
+  id: string;
+  file: File;
+  rows: number | null;
+  columns: number | null;
+  state: FileState;
   note: string;
 }
 
-const seeded: UploadedFile[] = [
-  {
-    name: "grainger_valves_q3.csv",
-    size: "8.4 MB",
-    rows: 12480,
-    status: "valid",
-    note: "Header row detected · 34 columns mapped",
-  },
-];
+const SUPPORTED = /\.(csv|xlsx)$/i;
+const SAMPLE_NAME = "riverside_supply_catalogue.csv";
+const SAMPLE_URL = `/samples/${SAMPLE_NAME}`;
+
+function formatSize(bytes: number): string {
+  return bytes < 1024 * 1024
+    ? `${(bytes / 1024).toFixed(1)} KB`
+    : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : "Unknown error";
+}
 
 function IngestionPage() {
-  const [files, setFiles] = useState<UploadedFile[]>(seeded);
-  const [fileObjects, setFileObjects] = useState<File[]>([]);
+  const backend = useBackendStatus();
+  const queryClient = useQueryClient();
+  const [files, setFiles] = useState<StagedFile[]>([]);
   const [dragging, setDragging] = useState(false);
-  const [stage, setStage] = useState(-1);
-  const [pipelineBusy, setPipelineBusy] = useState(false);
-  const [delivery, setDelivery] = useState<{
-    csv: string;
-    filename: string;
-  } | null>(null);
+  const [phase, setPhase] = useState<RunPhase>("idle");
+  const [result, setResult] = useState<PipelineResult | null>(null);
+  const [runError, setRunError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const enrichStaged = useCallback(async (staged: File[]) => {
-    for (const f of staged) {
-      try {
-        const res = await uploadCatalogue(f);
-        setFiles((prev) =>
-          prev.map((sf) =>
-            sf.name === f.name
-              ? {
-                  ...sf,
-                  rows: res.profile.rows,
-                  note: `Header row detected · ${res.profile.columns} columns profiled`,
-                }
-              : sf,
-          ),
-        );
-      } catch {
-        // Keep the local estimate when the backend is unreachable.
-      }
-    }
+  const updateFile = useCallback((id: string, patch: Partial<StagedFile>) => {
+    setFiles((prev) => prev.map((f) => (f.id === id ? { ...f, ...patch } : f)));
   }, []);
 
-  const addFiles = useCallback(
-    (list: FileList | null) => {
-      const incoming = Array.from(list ?? []);
-      if (!incoming.length) return;
-      setFiles((prev) => [
-        ...prev,
-        ...incoming.map((f) => ({
-          name: f.name,
-          size: `${(f.size / 1024 / 1024).toFixed(1)} MB`,
-          rows: Math.max(120, Math.round(f.size / 260)),
-          status: (f.name.endsWith(".csv") || f.name.endsWith(".xlsx")
-            ? "valid"
-            : "warning") as "valid" | "warning",
-          note: f.name.match(/\.(csv|xlsx)$/i)
-            ? "Header row detected · schema inferred"
-            : "Unsupported extension — CSV or XLSX required",
-        })),
-      ]);
-      setFileObjects((prev) => [...prev, ...incoming]);
-      toast.success(`${incoming.length} file(s) staged for enrichment`);
-      void enrichStaged(incoming);
+  const profile = useCallback(
+    async (staged: StagedFile) => {
+      try {
+        const res = await uploadCatalogue(staged.file);
+        updateFile(staged.id, {
+          state: "valid",
+          rows: res.profile.rows,
+          columns: res.profile.columns,
+          note: `${res.profile.columns} columns · ${res.profile.duplicate_rows} duplicate rows`,
+        });
+      } catch (err) {
+        // fetch() throws TypeError on network failure; HTTP errors carry the API's detail.
+        const notConnected = err instanceof BackendNotConfiguredError || err instanceof TypeError;
+        updateFile(staged.id, {
+          state: notConnected ? "unprofiled" : "invalid",
+          note: notConnected ? "Backend not connected — not profiled" : errorMessage(err),
+        });
+      }
     },
-    [enrichStaged],
+    [updateFile],
   );
 
-  const handleStart = useCallback(async () => {
-    setStage(0);
-    setDelivery(null);
-    const target = fileObjects[0];
-    if (!target) return;
-    setPipelineBusy(true);
+  const addFiles = useCallback(
+    (list: FileList | File[] | null) => {
+      const incoming = Array.from(list ?? []).map<StagedFile>((file) => {
+        const supported = SUPPORTED.test(file.name);
+        return {
+          id: crypto.randomUUID(),
+          file,
+          rows: null,
+          columns: null,
+          state: supported ? "profiling" : "invalid",
+          note: supported ? "Profiling…" : "Unsupported file type — CSV or XLSX required",
+        };
+      });
+      if (!incoming.length) return;
+      setFiles((prev) => [...prev, ...incoming]);
+      incoming.filter((f) => f.state === "profiling").forEach((f) => void profile(f));
+    },
+    [profile],
+  );
+
+  const target = files.find((f) => f.state === "valid");
+  const canRun = backend === "online" && !!target && phase !== "running";
+
+  const loadSample = useCallback(async () => {
     try {
-      const result = await runPipeline(target, true);
-      if (result.product_count > 0 || result.delivery_csv.trim()) {
-        const base = target.name.replace(/\.[^.]+$/, "");
-        setDelivery({
-          csv: result.delivery_csv,
-          filename: `nexora_delivery_${base}.csv`,
-        });
-        toast.success(
-          `Enrichment complete — ${result.succeeded} commerce-ready, ${result.failed} failed`,
-        );
-      }
+      const response = await fetch(SAMPLE_URL);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const blob = await response.blob();
+      addFiles([new File([blob], SAMPLE_NAME, { type: "text/csv" })]);
     } catch (err) {
-      toast.error(
-        `Pipeline error: ${err instanceof Error ? err.message : "unknown"}`,
+      toast.error(`Could not load the sample: ${errorMessage(err)}`);
+    }
+  }, [addFiles]);
+
+  const handleStart = useCallback(async () => {
+    if (!target) return;
+    setPhase("running");
+    setResult(null);
+    setRunError(null);
+    try {
+      const res = await runPipeline(target.file, true);
+      setResult(res);
+      // Products, review queue and dashboard all change after a run.
+      void queryClient.invalidateQueries();
+      setPhase("done");
+      toast.success(
+        `Processed ${res.total_rows} rows — ${res.succeeded} succeeded, ${res.failed} failed`,
       );
-    } finally {
-      setPipelineBusy(false);
+    } catch (err) {
+      setRunError(errorMessage(err));
+      setPhase("failed");
+      toast.error(`Pipeline error: ${errorMessage(err)}`);
     }
-  }, [fileObjects]);
-
-  useEffect(() => {
-    if (stage < 0 || stage >= pipelineStages.length) return;
-    const t = setTimeout(() => setStage((s) => s + 1), 1100);
-    return () => clearTimeout(t);
-  }, [stage]);
-
-  useEffect(() => {
-    if (stage === pipelineStages.length) {
-      toast.success("Enrichment complete — 12,480 records commerce-ready");
-    }
-  }, [stage]);
-
-  const running = stage >= 0 && stage < pipelineStages.length;
+  }, [target, queryClient]);
 
   return (
     <AppShell>
@@ -163,16 +170,55 @@ function IngestionPage() {
         description="Drop a supplier catalogue to run it through the NEXORA enrichment pipeline. CSV and XLSX are supported."
         actions={
           <button
-            disabled={!files.length || running || pipelineBusy}
-            onClick={() => handleStart()}
+            disabled={!canRun}
+            onClick={() => void handleStart()}
+            title={
+              backend !== "online"
+                ? "Connect the backend to run the pipeline"
+                : !target
+                  ? "Add a valid CSV or XLSX file first"
+                  : `Run the pipeline on ${target.file.name}`
+            }
             className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-primary-foreground transition-all duration-300 hover:glow-ring disabled:cursor-not-allowed disabled:opacity-50"
             style={{ background: "var(--gradient-brand)" }}
           >
-            {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
-            {running ? "Enriching…" : "Start Enrichment"}
+            {phase === "running" ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Play className="h-4 w-4" />
+            )}
+            {phase === "running" ? "Enriching…" : "Start Enrichment"}
           </button>
         }
       />
+
+      <BackendNotice status={backend} />
+
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hairline bg-surface p-4">
+        <div className="min-w-0">
+          <p className="text-sm font-medium">No catalogue handy?</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Use a realistic messy supplier file: 14 rows of pumps, valves, motors and fittings with
+            mixed units, a duplicate and missing fields. Brands are fictional.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <a
+            href={SAMPLE_URL}
+            download
+            className="rounded-lg border border-hairline px-3 py-2 text-xs transition-colors hover:border-primary/45"
+          >
+            Download CSV
+          </a>
+          <button
+            onClick={() => void loadSample()}
+            disabled={phase === "running"}
+            className="rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-xs font-medium text-primary transition-colors hover:bg-primary/15 disabled:opacity-50"
+          >
+            Use sample catalogue
+          </button>
+        </div>
+      </div>
 
       <div
         onDragOver={(e) => {
@@ -200,7 +246,10 @@ function IngestionPage() {
           multiple
           accept=".csv,.xlsx"
           className="hidden"
-          onChange={(e) => addFiles(e.target.files)}
+          onChange={(e) => {
+            addFiles(e.target.files);
+            e.target.value = ""; // allow re-selecting the same file
+          }}
         />
         <div className="relative">
           <span
@@ -213,7 +262,7 @@ function IngestionPage() {
           </span>
           <h2 className="mt-5 text-xl font-semibold">Drop your catalogue here</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            or click to browse — CSV and XLSX up to 250 MB
+            or click to browse — CSV and XLSX up to 25 MB
           </p>
           <div className="mt-5 flex justify-center gap-2">
             {["CSV", "XLSX"].map((f) => (
@@ -232,7 +281,7 @@ function IngestionPage() {
         <div className="border-b border-hairline px-5 py-4">
           <h3 className="text-sm font-semibold">Staged files</h3>
           <p className="mt-1 text-xs text-muted-foreground">
-            Parsed locally and profiled before enrichment starts
+            Profiled by the backend before enrichment. The first valid file is processed.
           </p>
         </div>
         {files.length === 0 ? (
@@ -245,37 +294,25 @@ function IngestionPage() {
           </div>
         ) : (
           <ul className="divide-y divide-[var(--hairline)]">
-            {files.map((f, i) => (
-              <li key={f.name + i} className="flex flex-wrap items-center gap-4 px-5 py-4">
+            {files.map((f) => (
+              <li key={f.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
                 <span className="grid h-10 w-10 place-items-center rounded-lg border border-hairline bg-surface-raised">
                   <FileSpreadsheet className="h-4 w-4 text-primary" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{f.name}</p>
+                  <p className="truncate text-sm font-medium">{f.file.name}</p>
                   <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
-                    {f.size} · {f.rows.toLocaleString()} rows detected
+                    {formatSize(f.file.size)}
+                    {f.rows !== null && ` · ${f.rows.toLocaleString()} rows`}
                   </p>
                 </div>
                 <span className="text-xs text-muted-foreground">{f.note}</span>
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em]",
-                    f.status === "valid"
-                      ? "border-[color-mix(in_oklab,var(--success)_35%,transparent)] bg-[color-mix(in_oklab,var(--success)_12%,transparent)] text-success"
-                      : "border-[color-mix(in_oklab,var(--warning)_35%,transparent)] bg-[color-mix(in_oklab,var(--warning)_12%,transparent)] text-warning",
-                  )}
-                >
-                  {f.status === "valid" ? (
-                    <Check className="h-3 w-3" />
-                  ) : (
-                    <CircleAlert className="h-3 w-3" />
-                  )}
-                  {f.status === "valid" ? "Schema valid" : "Check schema"}
-                </span>
+                <FileStateBadge state={f.state} />
                 <button
-                  onClick={() => setFiles((prev) => prev.filter((_, idx) => idx !== i))}
-                  className="grid h-8 w-8 place-items-center rounded-lg border border-hairline text-muted-foreground transition-colors hover:border-destructive/50 hover:text-destructive"
-                  aria-label={`Remove ${f.name}`}
+                  onClick={() => setFiles((prev) => prev.filter((x) => x.id !== f.id))}
+                  disabled={phase === "running"}
+                  className="grid h-8 w-8 place-items-center rounded-lg border border-hairline text-muted-foreground transition-colors hover:border-destructive/50 hover:text-destructive disabled:opacity-40"
+                  aria-label={`Remove ${f.file.name}`}
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -290,78 +327,211 @@ function IngestionPage() {
           <div>
             <h3 className="text-sm font-semibold">Enrichment pipeline</h3>
             <p className="mt-1 text-xs text-muted-foreground">
-              Six deterministic stages with per-stage validation gates
+              The stages the backend runs for every row
             </p>
           </div>
           <span className="mono-label">
-            {stage < 0 ? "Idle" : stage >= pipelineStages.length ? "Complete" : "Running"}
+            {{ idle: "Idle", running: "Running", done: "Complete", failed: "Failed" }[phase]}
           </span>
         </div>
 
         <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-6">
-          {pipelineStages.map((s, i) => {
-            const done = stage > i || stage >= pipelineStages.length;
-            const active = stage === i;
-            return (
-              <div
-                key={s.key}
-                className={cn(
-                  "relative rounded-xl border p-4 transition-all duration-500",
-                  done
-                    ? "border-[color-mix(in_oklab,var(--success)_35%,transparent)] bg-[color-mix(in_oklab,var(--success)_7%,transparent)]"
-                    : active
-                      ? "border-primary/50 bg-primary/5 glow-ring"
+          {pipelineStages.map((s, i) => (
+            <div
+              key={s.key}
+              className={cn(
+                "relative rounded-xl border p-4 transition-all duration-500",
+                phase === "done"
+                  ? "border-[color-mix(in_oklab,var(--success)_35%,transparent)] bg-[color-mix(in_oklab,var(--success)_7%,transparent)]"
+                  : phase === "failed"
+                    ? "border-destructive/40 bg-destructive/5"
+                    : phase === "running"
+                      ? "border-primary/50 bg-primary/5"
                       : "border-hairline bg-surface-raised",
+              )}
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground">
+                  0{i + 1}
+                </span>
+                {phase === "done" ? (
+                  <Check className="h-3.5 w-3.5 text-success" />
+                ) : phase === "failed" ? (
+                  <CircleAlert className="h-3.5 w-3.5 text-destructive" />
+                ) : phase === "running" ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+                ) : (
+                  <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/40" />
                 )}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground">
-                    0{i + 1}
-                  </span>
-                  {done ? (
-                    <Check className="h-3.5 w-3.5 text-success" />
-                  ) : active ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-                  ) : (
-                    <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/40" />
-                  )}
-                </div>
-                <p className="mt-3 font-display text-sm font-semibold tracking-[0.08em]">{s.key}</p>
-                <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
-                  {s.detail}
-                </p>
-                <div className="mt-3 h-0.5 w-full overflow-hidden rounded-full bg-muted">
-                  <div
-                    className="h-full rounded-full transition-all duration-700"
-                    style={{
-                      width: done ? "100%" : active ? "60%" : "0%",
-                      background: done ? "var(--success)" : "var(--gradient-brand)",
-                    }}
-                  />
-                </div>
               </div>
-            );
-          })}
+              <p className="mt-3 font-display text-sm font-semibold tracking-[0.08em]">{s.key}</p>
+              <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">{s.detail}</p>
+            </div>
+          ))}
         </div>
+
+        {phase === "failed" && runError && (
+          <p className="mt-4 text-sm text-destructive">Run failed: {runError}</p>
+        )}
       </section>
 
-      {delivery && (
-        <section className="panel mt-4 flex flex-wrap items-center justify-between gap-4 p-5">
-          <div>
-            <h3 className="text-sm font-semibold">Delivery export ready</h3>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Commerce-ready records have been normalized into the delivery format.
-            </p>
-          </div>
+      {result && <RunSummary result={result} sourceName={target?.file.name ?? result.filename} />}
+    </AppShell>
+  );
+}
+
+function BackendNotice({ status }: { status: ReturnType<typeof useBackendStatus> }) {
+  if (status === "online") return null;
+  if (status === "checking") {
+    return (
+      <div className="mb-6 flex items-center gap-3 rounded-xl border border-hairline bg-surface-raised p-4 text-sm">
+        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
+        <p className="text-xs text-muted-foreground">
+          Connecting to the backend… the free hosting tier sleeps when idle and can take up to a
+          minute to wake.
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="mb-6 flex flex-wrap items-start gap-3 rounded-xl border border-[color-mix(in_oklab,var(--warning)_35%,transparent)] bg-[color-mix(in_oklab,var(--warning)_8%,transparent)] p-4 text-sm">
+      <PlugZap className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+      <div className="min-w-0 flex-1">
+        <p className="font-medium">Backend not connected</p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {status === "not-configured"
+            ? "This deployment has no API configured, so catalogues can't be processed here. Run the FastAPI backend locally (see the README) to try the full pipeline."
+            : `The NEXORA API at ${API_BASE} is not responding (or a different app is using that port). Start the backend and retry.`}
+        </p>
+      </div>
+      {status === "offline" && (
+        <button
+          onClick={() => {
+            resetBackendStatus();
+            window.location.reload();
+          }}
+          className="rounded-lg border border-hairline px-3 py-1.5 text-xs transition-colors hover:border-primary/50"
+        >
+          Retry
+        </button>
+      )}
+    </div>
+  );
+}
+
+function FileStateBadge({ state }: { state: FileState }) {
+  const styles: Record<FileState, { cls: string; label: string; icon: ReactNode }> = {
+    profiling: {
+      cls: "border-hairline text-muted-foreground",
+      label: "Profiling",
+      icon: <Loader2 className="h-3 w-3 animate-spin" />,
+    },
+    valid: {
+      cls: "border-[color-mix(in_oklab,var(--success)_35%,transparent)] bg-[color-mix(in_oklab,var(--success)_12%,transparent)] text-success",
+      label: "Schema valid",
+      icon: <Check className="h-3 w-3" />,
+    },
+    unprofiled: {
+      cls: "border-[color-mix(in_oklab,var(--warning)_35%,transparent)] bg-[color-mix(in_oklab,var(--warning)_12%,transparent)] text-warning",
+      label: "Not profiled",
+      icon: <CircleAlert className="h-3 w-3" />,
+    },
+    invalid: {
+      cls: "border-destructive/40 bg-destructive/10 text-destructive",
+      label: "Invalid",
+      icon: <CircleAlert className="h-3 w-3" />,
+    },
+  };
+  const s = styles[state];
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em]",
+        s.cls,
+      )}
+    >
+      {s.icon}
+      {s.label}
+    </span>
+  );
+}
+
+function RunSummary({ result, sourceName }: { result: PipelineResult; sourceName: string }) {
+  const failedRows = result.rows.filter((r) => r.status === "error");
+  const stats = [
+    { label: "Rows", value: result.total_rows },
+    { label: "Succeeded", value: result.succeeded },
+    { label: "Failed", value: result.failed },
+    { label: "Duplicates skipped", value: result.skipped },
+    { label: "Saved to DB", value: result.persisted_count },
+  ];
+  return (
+    <section className="panel mt-4 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h3 className="text-sm font-semibold">Run result — {result.filename}</h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {result.persistence_error
+              ? `Not saved to the database: ${result.persistence_error}`
+              : "Numbers below come straight from the pipeline response."}
+          </p>
+        </div>
+        {result.product_count > 0 && (
           <button
-            onClick={() => downloadCsv(delivery.filename, delivery.csv)}
+            onClick={() =>
+              downloadCsv(
+                `nexora_delivery_${sourceName.replace(/\.[^.]+$/, "")}.csv`,
+                result.delivery_csv,
+              )
+            }
             className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-primary-foreground transition-all duration-300 hover:glow-ring"
             style={{ background: "var(--gradient-brand)" }}
           >
             Download delivery CSV
           </button>
-        </section>
+        )}
+      </div>
+      <dl className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-5">
+        {stats.map((s) => (
+          <div key={s.label} className="rounded-xl border border-hairline bg-surface-raised p-4">
+            <dt className="mono-label">{s.label}</dt>
+            <dd className="mt-2 text-2xl font-semibold">{s.value.toLocaleString()}</dd>
+          </div>
+        ))}
+      </dl>
+      {result.persisted_count > 0 && (
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Link
+            to="/products"
+            className="rounded-lg border border-hairline px-3 py-2 text-xs transition-colors hover:border-primary/45"
+          >
+            View {result.persisted_count} products →
+          </Link>
+          {(result.status_counts.NEEDS_REVIEW ?? 0) + (result.status_counts.WARNING ?? 0) > 0 && (
+            <Link
+              to="/review"
+              className="rounded-lg border border-[color-mix(in_oklab,var(--warning)_35%,transparent)] px-3 py-2 text-xs text-warning transition-colors hover:bg-[color-mix(in_oklab,var(--warning)_10%,transparent)]"
+            >
+              Review{" "}
+              {(result.status_counts.NEEDS_REVIEW ?? 0) + (result.status_counts.WARNING ?? 0)}{" "}
+              flagged records →
+            </Link>
+          )}
+        </div>
       )}
-    </AppShell>
+      {failedRows.length > 0 && (
+        <div className="mt-5">
+          <p className="mono-label">Failed rows</p>
+          <ul className="mt-2 space-y-1 font-mono text-[11px] text-muted-foreground">
+            {failedRows.slice(0, 10).map((r) => (
+              <li key={r.row_index}>
+                Row {r.row_index}: <span className="text-destructive">{r.error}</span>
+              </li>
+            ))}
+            {failedRows.length > 10 && <li>…and {failedRows.length - 10} more</li>}
+          </ul>
+        </div>
+      )}
+    </section>
   );
 }

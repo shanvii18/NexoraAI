@@ -1,34 +1,33 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowLeft, ExternalLink, FileText, ImageIcon, Quote, ShieldCheck } from "lucide-react";
-import { AppShell } from "@/components/layout/AppShell";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ExternalLink,
+  FileText,
+  ImageIcon,
+  Loader2,
+  Quote,
+  ShieldCheck,
+  TriangleAlert,
+  UserCheck,
+} from "lucide-react";
+import { AppShell, SampleDataBadge } from "@/components/layout/AppShell";
 import { StatusBadge, ConfidenceMeter } from "@/components/common/status";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { products, type Attribute } from "@/data/mock";
+import { type Attribute } from "@/data/mock";
+import { useProduct, type LiveProduct } from "@/lib/live-data";
 
 export const Route = createFileRoute("/products/$productId")({
-  loader: ({ params }) => {
-    const product = products.find((p) => p.id === params.productId);
-    if (!product) throw notFound();
-    return { product };
-  },
-  head: ({ loaderData }) => {
-    if (!loaderData) {
-      return {
-        meta: [{ title: "Product unavailable — NEXORA" }, { name: "robots", content: "noindex" }],
-      };
-    }
-    const { product } = loaderData;
-    const title = `${product.brand} ${product.mpn} — NEXORA`;
-    const description = `${product.title}. Normalized attributes, evidence and validation state from the NEXORA intelligence pipeline.`;
-    return {
-      meta: [
-        { title },
-        { name: "description", content: description },
-        { property: "og:title", content: title },
-        { property: "og:description", content: description },
-      ],
-    };
-  },
+  head: () => ({
+    meta: [
+      { title: "Product — NEXORA" },
+      {
+        name: "description",
+        content:
+          "Normalized attributes, source evidence and validation state from the NEXORA intelligence pipeline.",
+      },
+    ],
+  }),
   component: ProductDetail,
 });
 
@@ -88,18 +87,59 @@ function AttributeTable({ items }: { items: Attribute[] }) {
   );
 }
 
+function BackLink() {
+  return (
+    <Link
+      to="/products"
+      className="mb-5 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground"
+    >
+      <ArrowLeft className="h-3.5 w-3.5" /> Back to products
+    </Link>
+  );
+}
+
 function ProductDetail() {
-  const { product } = Route.useLoaderData();
+  const { productId } = Route.useParams();
+  const { product, source, error } = useProduct(productId);
+
+  if (source === "loading") {
+    return (
+      <AppShell>
+        <BackLink />
+        <div className="flex items-center justify-center gap-2 py-24 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" /> Loading product…
+        </div>
+      </AppShell>
+    );
+  }
+  if (!product) {
+    return (
+      <AppShell>
+        <BackLink />
+        <div className="panel p-12 text-center">
+          <p className="text-sm font-medium">Product not found</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {error ?? "It may have been removed."}
+          </p>
+        </div>
+      </AppShell>
+    );
+  }
+  return <ProductView product={product} isSample={source === "sample"} />;
+}
+
+function ProductView({ product, isSample }: { product: LiveProduct; isSample: boolean }) {
   const grouped = (g: Attribute["group"]) => product.attributes.filter((a) => a.group === g);
+  const live = product.live;
 
   return (
     <AppShell>
-      <Link
-        to="/products"
-        className="mb-5 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" /> Back to products
-      </Link>
+      <BackLink />
+      {isSample && (
+        <div className="mb-4">
+          <SampleDataBadge />
+        </div>
+      )}
 
       <section className="panel relative overflow-hidden p-6 lg:p-8 animate-rise">
         <div
@@ -162,21 +202,26 @@ function ProductDetail() {
               />
             </div>
             <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
-              Weighted across required fields, LOV and UOM checks
+              Average model confidence across extracted attributes
             </p>
           </div>
         </div>
       </section>
 
-      <Tabs defaultValue="classification" className="mt-6">
+      {live && <QualityPanel product={product} />}
+
+      <Tabs defaultValue={live ? "before-after" : "classification"} className="mt-6">
         <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 rounded-xl border border-hairline bg-surface p-1">
-          {([
-            ["classification", "Classification"],
-            ["attributes", "Attributes"],
-            ["commerce", "Commerce Content"],
-            ["evidence", "Evidence"],
-            ["assets", "Digital Assets"],
-          ] as [string, string][]).map(([v, l]: [string, string]) => (
+          {(
+            [
+              ...(live ? [["before-after", "Before → After"]] : []),
+              ["classification", "Classification"],
+              ["attributes", "Attributes"],
+              ["commerce", "Commerce Content"],
+              ["evidence", "Evidence"],
+              ["assets", "Digital Assets"],
+            ] as [string, string][]
+          ).map(([v, l]: [string, string]) => (
             <TabsTrigger
               key={v}
               value={v}
@@ -186,6 +231,12 @@ function ProductDetail() {
             </TabsTrigger>
           ))}
         </TabsList>
+
+        {live && (
+          <TabsContent value="before-after" className="mt-4">
+            <BeforeAfter product={product} />
+          </TabsContent>
+        )}
 
         <TabsContent value="classification" className="mt-4">
           <div className="panel overflow-hidden">
@@ -232,12 +283,16 @@ function ProductDetail() {
                   <Quote className="h-3.5 w-3.5 shrink-0 text-primary" />
                   {e.snippet}
                 </blockquote>
-                <a
-                  href={e.url}
-                  className="mt-4 inline-flex items-center gap-2 rounded-lg border border-hairline px-3 py-1.5 text-xs transition-colors hover:border-primary/45"
-                >
-                  View Source <ExternalLink className="h-3 w-3" />
-                </a>
+                {e.url && (
+                  <a
+                    href={e.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-4 inline-flex items-center gap-2 rounded-lg border border-hairline px-3 py-1.5 text-xs transition-colors hover:border-primary/45"
+                  >
+                    View Source <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
               </article>
             ))}
             {product.evidence.length === 0 && (
@@ -276,5 +331,112 @@ function ProductDetail() {
         </TabsContent>
       </Tabs>
     </AppShell>
+  );
+}
+
+/** Quality summary: what the validator found and what a reviewer decided. */
+function QualityPanel({ product }: { product: LiveProduct }) {
+  const live = product.live!;
+  const issues = [
+    ...live.missingFields.map((f) => `Missing required field: ${f.replaceAll("_", " ")}`),
+    ...live.warnings,
+  ];
+  if (!issues.length && !live.review) return null;
+  return (
+    <section className="mt-4 grid gap-4 lg:grid-cols-2">
+      {issues.length > 0 && (
+        <div className="panel p-5">
+          <p className="mono-label flex items-center gap-2">
+            <TriangleAlert className="h-3.5 w-3.5 text-warning" /> Why this was flagged
+          </p>
+          <ul className="mt-3 space-y-1.5 text-sm">
+            {issues.map((i) => (
+              <li key={i} className="text-muted-foreground">
+                • {i}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {live.review && (
+        <div className="panel p-5">
+          <p className="mono-label flex items-center gap-2">
+            <UserCheck className="h-3.5 w-3.5 text-primary" /> Human review
+          </p>
+          <p className="mt-3 text-sm">
+            <span className="font-medium capitalize">{live.review.action}d</span>
+            <span className="text-muted-foreground">
+              {" "}
+              on {new Date(live.review.reviewed_at).toLocaleString()} (was{" "}
+              {live.review.previous_status?.replace("_", " ").toLowerCase() ?? "unknown"})
+            </span>
+          </p>
+          {live.review.note && (
+            <p className="mt-2 text-sm italic text-muted-foreground">“{live.review.note}”</p>
+          )}
+          {Object.keys(live.review.corrected_fields).length > 0 && (
+            <p className="mt-2 font-mono text-[11px] text-muted-foreground">
+              Corrected: {Object.keys(live.review.corrected_fields).join(", ").replaceAll("_", " ")}
+            </p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** The supplier row exactly as uploaded, next to the clean NEXORA record. */
+function BeforeAfter({ product }: { product: LiveProduct }) {
+  const live = product.live!;
+  const raw = Object.entries(live.rawSource);
+  const after: [string, string][] = [
+    ["Manufacturer", product.manufacturer],
+    ["Brand", product.brand],
+    ["MPN", product.mpn],
+    ["Product name", product.title],
+    ...product.attributes.map((a): [string, string] => [a.name, a.normalized]),
+  ];
+  return (
+    <div className="grid items-start gap-4 lg:grid-cols-[1fr_auto_1fr]">
+      <div className="panel overflow-hidden">
+        <div className="border-b border-hairline px-5 py-3">
+          <p className="mono-label">Before · supplier row</p>
+          <p className="mt-1 font-mono text-[11px] text-muted-foreground">
+            {live.sourceFile ?? "upload"} · row {live.sourceRow ?? "?"}
+          </p>
+        </div>
+        <dl className="divide-y divide-[var(--hairline)] text-sm">
+          {raw.map(([k, v]) => (
+            <div key={k} className="grid grid-cols-[40%_60%] gap-2 px-5 py-2.5">
+              <dt className="font-mono text-[11px] text-muted-foreground">{k}</dt>
+              <dd className={v == null || v === "" ? "italic text-muted-foreground/60" : ""}>
+                {v == null || v === "" ? "empty" : String(v)}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <div className="hidden self-center lg:block">
+        <ArrowRight className="h-5 w-5 text-primary" />
+      </div>
+      <div className="panel overflow-hidden">
+        <div className="border-b border-hairline px-5 py-3">
+          <p className="mono-label">After · NEXORA record</p>
+          <p className="mt-1 font-mono text-[11px] text-muted-foreground">
+            Gemini extraction + rule-based unit normalization
+          </p>
+        </div>
+        <dl className="divide-y divide-[var(--hairline)] text-sm">
+          {after.map(([k, v]) => (
+            <div key={k} className="grid grid-cols-[40%_60%] gap-2 px-5 py-2.5">
+              <dt className="font-mono text-[11px] text-muted-foreground">{k}</dt>
+              <dd className={v === "—" ? "italic text-warning" : "font-medium"}>
+                {v === "—" ? "missing" : v}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </div>
   );
 }

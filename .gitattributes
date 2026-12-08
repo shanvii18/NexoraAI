@@ -1,0 +1,10 @@
+# Normalize line endings: LF in the repo and working tree on every OS.
+# Prevents Prettier "Delete CR" lint errors on Windows (core.autocrlf=true).
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.ico binary
+*.xlsx binary
+*.pbix binary

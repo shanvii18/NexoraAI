@@ -6,6 +6,13 @@ Values can be set in a `.env` file (see `.env.example`) or exported in your shel
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+DEFAULT_CORS_ORIGINS = (
+    "http://localhost:8080,http://127.0.0.1:8080,"
+    "http://localhost:8081,http://127.0.0.1:8081,"
+    "http://localhost:5173,http://127.0.0.1:5173,"
+    "https://nexora-ai-opal-tau.vercel.app"
+)
+
 
 class Settings(BaseSettings):
     """Central place for backend configuration."""
@@ -20,19 +27,45 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     debug: bool = False
 
+    # Comma-separated list so it is easy to set on Render/Vercel dashboards.
+    cors_origins: str = DEFAULT_CORS_ORIGINS
+
     mongodb_uri: str = "mongodb://localhost:27017"
     mongodb_database: str = "nexora"
 
-    max_upload_size_bytes: int = 250 * 1024 * 1024
+    max_upload_size_bytes: int = 25 * 1024 * 1024
     ingestion_preview_rows: int = 5
 
     gemini_api_key: str | None = None
-    gemini_model: str = "gemini-2.0-flash"
+    # gemini-2.0-flash was retired by Google (404). Flash-Lite has the most
+    # generous free-tier quota and handles schema-constrained JSON well.
+    gemini_model: str = "gemini-3.5-flash-lite"
+    # Tried in order when the primary model is retired (404) or keeps failing.
+    gemini_fallback_models: str = "gemini-flash-lite-latest,gemini-3.5-flash"
 
-    # Reliability knobs for the Gemini extraction call.
+    # Reliability knobs for the Gemini extraction call (per model).
     gemini_max_retries: int = 3
-    gemini_retry_backoff_s: float = 1.0
+    gemini_retry_backoff_s: float = 2.0
     gemini_request_timeout_s: int = 120
+
+    # How many rows are extracted at the same time. Keep low on free tiers
+    # (requests-per-minute limits); 429s are retried with backoff anyway.
+    pipeline_concurrency: int = 4
+    # Guard for the public demo: each row is one LLM call.
+    max_rows_per_run: int = 200
+
+    @property
+    def gemini_model_chain(self) -> list[str]:
+        """Primary model followed by de-duplicated fallbacks."""
+        chain = [self.gemini_model] + [
+            m.strip() for m in self.gemini_fallback_models.split(",") if m.strip()
+        ]
+        return list(dict.fromkeys(chain))
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        """Return CORS origins as a clean list."""
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
 
 settings = Settings()

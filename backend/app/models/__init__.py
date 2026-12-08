@@ -28,6 +28,9 @@ from app.models.product import (
     ProductQuality,
     ProductReference,
     ProductSource,
+    ReviewAction,
+    ReviewRecord,
+    StoredProduct,
     ValidationStatus,
 )
 
@@ -55,5 +58,8 @@ __all__ = [
     "ProductQuality",
     "ProductReference",
     "ProductSource",
+    "ReviewAction",
+    "ReviewRecord",
+    "StoredProduct",
     "ValidationStatus",
 ]

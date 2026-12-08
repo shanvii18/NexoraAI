@@ -1,0 +1,26 @@
+# Render Blueprint for the NEXORA API (free plan, no credit card).
+# Render dashboard → New → Blueprint → pick this repo. Render will ask for the
+# values marked `sync: false` (they are secrets and never stored in git).
+services:
+  - type: web
+    name: nexora-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false # from https://aistudio.google.com/apikey (free)
+      - key: MONGODB_URI
+        sync: false # MongoDB Atlas free M0 cluster connection string
+      - key: MONGODB_DATABASE
+        value: nexora
+      - key: CORS_ORIGINS
+        value: https://nexora-ai-opal-tau.vercel.app,http://localhost:8080
+      # Public demo guards: every row is one LLM call on the free Gemini tier.
+      - key: PIPELINE_CONCURRENCY
+        value: "3"
+      - key: MAX_ROWS_PER_RUN
+        value: "50"

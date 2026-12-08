@@ -2,7 +2,7 @@
 
 FastAPI backend for **NEXORA Product Intelligence** — the API layer that will sit between the React frontend and downstream services (file ingestion, Gemini extraction, MongoDB, and more).
 
-This version includes a MongoDB connection layer (PyMongo async) and health checks. Product schemas, Gemini, and file upload are not implemented yet.
+Implemented: CSV/XLSX upload and profiling, deterministic column mapping, Gemini structured extraction into a Pydantic `Product` schema, validation and quality scoring, MongoDB persistence, and a delivery-format CSV export. See the root [README](../README.md) for the full picture.
 
 ## Prerequisites
 
@@ -73,19 +73,19 @@ The backend uses **PyMongo's native `AsyncMongoClient`** (not Motor) so async da
 Make sure your virtual environment is active and you are inside the `backend` folder:
 
 ```powershell
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8010
 ```
 
 - `--reload` restarts the server when you change code (development only).
-- API base URL: `http://127.0.0.1:8000`
+- API base URL: `http://127.0.0.1:8010`
 
 ## Test the health endpoints
 
 In a second terminal (or a browser):
 
 ```powershell
-curl http://127.0.0.1:8000/health
-curl http://127.0.0.1:8000/health/db
+curl http://127.0.0.1:8010/health
+curl http://127.0.0.1:8010/health/db
 ```
 
 Expected responses:
@@ -108,29 +108,17 @@ When MongoDB is unavailable (app still runs; endpoint returns HTTP 503):
 
 Interactive API docs (built into FastAPI):
 
-- Swagger UI: http://127.0.0.1:8000/docs
-- ReDoc: http://127.0.0.1:8000/redoc
+- Swagger UI: http://127.0.0.1:8010/docs
+- ReDoc: http://127.0.0.1:8010/redoc
 
-## Planned architecture (not implemented yet)
+## Main endpoints
 
-```text
-Frontend (React/TanStack)
-        ↓
-FastAPI backend          ← you are here
-        ↓
-File ingestion (CSV/XLSX)
-        ↓
-Product extraction
-        ↓
-Gemini structured JSON
-        ↓
-Pydantic validation
-        ↓
-LOV/UOM normalization
-        ↓
-MongoDB                ← connection layer implemented
-        ↓
-Frontend/API response
-```
-
-Future route and service modules will be added under `app/api/routes/` and `app/services/` without changing the overall layout.
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/health`, `/health/db` | Liveness and MongoDB connectivity |
+| POST | `/api/ingestion/upload` | Profile a CSV/XLSX catalogue |
+| POST | `/api/ingestion/map-columns` | Map headers to product fields |
+| POST | `/api/extraction/product` | Extract one row with Gemini |
+| POST | `/api/pipeline/run?persist=true` | Run the full pipeline on a file |
+| GET | `/api/products`, `/api/products/{id}` | Read stored products |
+| GET | `/api/export/delivery` | Delivery-format CSV of stored products |

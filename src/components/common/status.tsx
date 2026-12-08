@@ -1,28 +1,29 @@
 import { cn } from "@/lib/utils";
 import type { ValidationStatus } from "@/data/mock";
 
-const statusMeta: Record<
-  ValidationStatus,
-  { label: string; className: string; dot: string }
-> = {
+const statusMeta: Record<ValidationStatus, { label: string; className: string; dot: string }> = {
   valid: {
     label: "Valid",
-    className: "border-[color-mix(in_oklab,var(--success)_35%,transparent)] text-success bg-[color-mix(in_oklab,var(--success)_12%,transparent)]",
+    className:
+      "border-[color-mix(in_oklab,var(--success)_35%,transparent)] text-success bg-[color-mix(in_oklab,var(--success)_12%,transparent)]",
     dot: "bg-success",
   },
   warning: {
     label: "Warning",
-    className: "border-[color-mix(in_oklab,var(--warning)_35%,transparent)] text-warning bg-[color-mix(in_oklab,var(--warning)_12%,transparent)]",
+    className:
+      "border-[color-mix(in_oklab,var(--warning)_35%,transparent)] text-warning bg-[color-mix(in_oklab,var(--warning)_12%,transparent)]",
     dot: "bg-warning",
   },
   needs_review: {
     label: "Needs Review",
-    className: "border-[color-mix(in_oklab,var(--info)_35%,transparent)] text-info bg-[color-mix(in_oklab,var(--info)_12%,transparent)]",
+    className:
+      "border-[color-mix(in_oklab,var(--info)_35%,transparent)] text-info bg-[color-mix(in_oklab,var(--info)_12%,transparent)]",
     dot: "bg-info",
   },
   invalid: {
     label: "Invalid",
-    className: "border-[color-mix(in_oklab,var(--danger)_38%,transparent)] text-danger bg-[color-mix(in_oklab,var(--danger)_12%,transparent)]",
+    className:
+      "border-[color-mix(in_oklab,var(--danger)_38%,transparent)] text-danger bg-[color-mix(in_oklab,var(--danger)_12%,transparent)]",
     dot: "bg-danger",
   },
 };
@@ -80,10 +81,7 @@ export function ConfidenceMeter({
 export function Delta({ value, positive }: { value: string; positive: boolean }) {
   return (
     <span
-      className={cn(
-        "font-mono text-xs tabular-nums",
-        positive ? "text-success" : "text-danger",
-      )}
+      className={cn("font-mono text-xs tabular-nums", positive ? "text-success" : "text-danger")}
     >
       {value}
     </span>

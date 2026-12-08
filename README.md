@@ -8,6 +8,12 @@ Industrial suppliers often provide product information across inconsistent CSV/X
 
 **Raw Supplier Data → AI Extraction → Normalization → Validation → Human Review → Commerce-Ready Data**
 
+🔗 **Live app:** https://nexora-ai-opal-tau.vercel.app/ · 📖 **The story:** [`/story`](https://nexora-ai-opal-tau.vercel.app/story)
+
+> Pages show a **"Sample data"** badge whenever the backend is not connected.
+> With the backend running (locally or on Render, see [docs/DEPLOY.md](docs/DEPLOY.md)),
+> every page shows real records from MongoDB.
+
 ---
 
 ## Problem
@@ -16,63 +22,37 @@ Industrial product catalogues are difficult to use directly because product info
 
 A single catalogue may contain:
 
-* Different names for the same attribute
-* Inconsistent units of measurement
+* Different names for the same attribute (`MPN`, `Mfr Part #`, `Manufacturer Part Number`)
+* Inconsistent units of measurement (`120 volts`, `120V`, `115 Volt`)
 * Missing or incomplete specifications
 * Free-text technical descriptions
 * Supplier-specific terminology
 * Different column structures across files
-* Values that require normalization before they can be reliably compared
+* Duplicate rows
 
 This creates a significant data-quality bottleneck for industrial commerce platforms.
 
 Manual cataloguing and attribute mapping are slow, difficult to scale, and prone to inconsistencies.
 
-NEXORA addresses this problem by automating the transformation from raw supplier data into structured product intelligence while keeping human review in the loop for uncertain results.
+NEXORA addresses this problem by automating the transformation from raw supplier data into structured product records while sending **only the hard cases** to a person, with the exact reason and the original supplier row as evidence.
 
 ---
 
 ## Solution
 
-NEXORA provides an end-to-end product intelligence pipeline that processes supplier catalogues and converts them into standardized product records.
+NEXORA provides an end-to-end pipeline that processes supplier catalogues and converts them into standardized product records.
 
-### Core workflow
+| Step | Who | What happens |
+|---|---|---|
+| **Ingest** | Rules | Validate type/size, parse CSV/XLSX (Pandas), skip exact duplicate rows |
+| **Map** | Rules | Map supplier headers to one schema (exact + curated aliases; unclear ones marked `AMBIGUOUS`) |
+| **Extract** | AI | Gemini returns JSON constrained to a **Pydantic schema**; invalid output is rejected |
+| **Normalize** | Rules | `3 horsepower → 3 hp`, `1-1/2 in → 1.5 in`, `600 psi WOG → 600 psi`; units checked against the attribute |
+| **Validate** | Rules | Missing identity fields → `NEEDS_REVIEW`; bad units → `WARNING`; else `VALID` |
+| **Review** | Human | Approve / correct / reject in the Review Queue; saved with an audit record |
+| **Deliver** | Rules | Export records as delivery CSV or full JSON |
 
-```text
-Supplier Catalogue
-       |
-       v
-File Ingestion
-       |
-       v
-Schema Profiling
-       |
-       v
-Attribute Mapping
-       |
-       v
-AI Extraction
-       |
-       v
-Normalization
-       |
-       v
-Validation
-       |
-       v
-Confidence Scoring
-       |
-       v
-Human Review
-       |
-       v
-Commerce-Ready Product Data
-       |
-       v
-Export
-```
-
-The system combines AI-based extraction with deterministic validation and normalization rules rather than treating generated AI output as automatically trustworthy.
+The system combines AI-based extraction with deterministic normalization and validation rules rather than treating generated AI output as automatically trustworthy.
 
 ---
 
@@ -80,246 +60,94 @@ The system combines AI-based extraction with deterministic validation and normal
 
 ## 1. Catalogue Ingestion
 
-NEXORA accepts supplier catalogues in:
-
-* CSV
-* XLSX
-
-The ingestion layer profiles the incoming file and identifies its structure before enrichment begins.
-
----
+NEXORA accepts supplier catalogues in **CSV** and **XLSX** (up to 25 MB). The Ingestion page profiles the file (rows, columns, sample values) before enrichment starts, and a one-click **sample catalogue** (fictional brands, realistic mess) lets anyone try it.
 
 ## 2. AI-Powered Attribute Extraction
 
-Technical product information can be buried inside supplier descriptions or inconsistently structured columns.
-
-NEXORA uses Gemini to identify and extract relevant product attributes from supplier data and convert them into structured product records.
-
-Example:
+Technical product information can be buried inside supplier descriptions or inconsistently structured columns. NEXORA uses Gemini with **schema-constrained output** (the response must match a Pydantic model) to turn each supplier row into a structured product record.
 
 ```text
 Supplier Data
-
-"Heavy duty stainless steel valve,
-DN50, pressure rating 16 bar"
-
+"Heavy duty stainless steel valve, DN50, pressure rating 16 bar"
               ↓
-
 Structured Product
-
-Product Type: Valve
-Material: Stainless Steel
-Nominal Diameter: 50 mm
-Pressure Rating: 16 bar
+Product Type: Valve · Material: Stainless Steel · Nominal Diameter: DN50 · Pressure Rating: 16 bar
 ```
 
----
+AI calls are resilient: a retired model (404) falls through to the next model in a fallback chain, rate limits (429/503) get exponential backoff, a bad key fails fast, and rows run with bounded concurrency (`asyncio.Semaphore`).
 
-## 3. Attribute Normalization
+## 3. UOM Normalization
 
-Supplier terminology is not always consistent.
-
-For example:
+The same measurement arrives spelled many ways. A deterministic rule engine rewrites values into one canonical form and **checks the unit makes sense for the attribute**:
 
 ```text
-"SS"
-"Stainless Steel"
-"St. Steel"
+"230V"           → 230 V
+"3 horsepower"   → 3 hp
+"1-1/2 in"       → 1.5 in
+Voltage = "2 in" → flagged (wrong unit for a voltage)
 ```
 
-can represent the same underlying concept.
+It never guesses: text it does not recognise is left unchanged and reported.
 
-NEXORA normalizes such values into a consistent representation so that product information becomes easier to search, compare, validate, and consume downstream.
+## 4. Validation Engine
 
----
+AI-generated data is not automatically considered valid. Each record gets a status with reasons:
 
-## 4. UOM Normalization
-
-Technical specifications frequently contain different representations of the same measurement.
-
-Examples:
-
-```text
-10 mm
-1 cm
-0.01 m
-```
-
-NEXORA provides a normalization layer for units of measurement so that equivalent values can be represented consistently.
-
----
-
-## 5. Controlled Vocabulary / LOV Normalization
-
-Supplier values can contain variations that should map to a controlled vocabulary.
-
-The normalization layer helps convert supplier-specific values into standardized representations suitable for structured commerce data.
-
----
-
-## 6. Validation Engine
-
-AI-generated data is not automatically considered valid.
-
-NEXORA applies validation rules to the resulting product records to identify issues such as:
-
-* Missing required attributes
-* Invalid values
-* Inconsistent formats
-* Invalid units
-* Schema violations
-* Low-confidence extraction
+* `NEEDS_REVIEW`: required identity fields (e.g. manufacturer, part number) missing
+* `WARNING`: unrecognised or wrong units
+* `VALID`: everything checks out
 
 This creates a separation between **AI generation** and **data trust**.
 
----
+## 5. Confidence and Evidence
 
-## 7. Confidence and Evidence
+Every product keeps the **original supplier row**. The product page shows a **Before → After** view (supplier row as uploaded next to the clean record), plus per-attribute confidence and validation messages.
 
-NEXORA is designed around the principle that AI output should be explainable and reviewable.
+## 6. Human Review
 
-Each extracted attribute can be associated with confidence information and supporting evidence, allowing uncertain records to be identified instead of silently entering the final catalogue.
+Flagged records are routed to the **Review Queue**, where a reviewer can **Approve**, **Edit & approve** (correct identity fields), or **Reject**. Every decision is stored with `previous_status`, corrections, note and timestamp.
 
----
+## 7. Product Intelligence Dashboard
 
-## 8. Human Review
+Computed live from the database: status mix, required-field completion, UOM compliance, review rate, average confidence and recent pipeline runs.
 
-Low-confidence or invalid records can be routed to the Review Queue.
+## 8. Search and Product Exploration
 
-The reviewer can inspect the extracted information and take actions such as:
+Search (also from the header, `Ctrl+K`), filter by status and page through processed products.
 
-```text
-Approve
-Edit
-Reject
-```
+## 9. Export
 
-This creates a human-in-the-loop workflow for cases where automated processing should not be trusted blindly.
-
----
-
-## 9. Product Intelligence Dashboard
-
-The dashboard provides visibility into the catalogue processing workflow and the resulting product data.
-
-The interface includes:
-
-* Processing overview
-* Product statistics
-* Enrichment status
-* Validation information
-* Review activity
-* Pipeline metrics
-
----
-
-## 10. Search and Product Exploration
-
-Processed products can be explored through the Products section.
-
-The interface is designed around structured product records rather than raw supplier rows, making technical information easier to inspect and consume.
-
----
-
-## 11. Evaluation
-
-NEXORA treats data quality as a measurable part of the pipeline.
-
-The evaluation layer provides visibility into metrics such as:
-
-* Field completion
-* Attribute normalization
-* LOV compliance
-* UOM compliance
-* Validation rate
-* Human-review rate
-
-The objective is not simply to generate more data, but to generate **usable and trustworthy product data**.
-
----
-
-## 12. Export
-
-Commerce-ready data can be prepared for downstream workflows through standard export formats.
-
-Supported output formats include:
-
-* CSV
-* JSON
-* XML
-
-The delivery layer is intended to provide standardized product information that can be consumed by commerce, PIM, ERP, or other downstream systems.
+Export **CSV** (delivery format) or **JSON** (full records), filtered to approved, needs-review or all products.
 
 ---
 
 # Architecture
 
-```text
-                         NEXORA
-                            |
-              +-------------+-------------+
-              |                           |
-        React Frontend              FastAPI Backend
-              |                           |
-              |                    Ingestion Layer
-              |                           |
-              |                    Profiling Layer
-              |                           |
-              |                    Mapping Layer
-              |                           |
-              |                      Gemini AI
-              |                           |
-              |                 Extraction / Enrichment
-              |                           |
-              |                  Normalization Layer
-              |                           |
-              |                   Validation Engine
-              |                           |
-              |                  Confidence / Review
-              |                           |
-              |                       MongoDB
-              |                           |
-              +-------------+-------------+
-                            |
-                         Export
-                            |
-                  CSV / JSON / XML
+```mermaid
+flowchart LR
+    UI["React 19 + TanStack Start<br/>(Vercel)"] -->|REST / JSON| API["FastAPI<br/>(Docker, Render)"]
+    API --> ING["Ingest + dedupe<br/>Pandas"]
+    ING --> MAP["Map columns<br/>rules + aliases"]
+    MAP --> EXT["Extract<br/>Gemini + Pydantic schema<br/>asyncio, Semaphore(4)"]
+    EXT --> NORM["Normalize units<br/>rule engine"]
+    NORM --> VAL["Validate<br/>status + reasons"]
+    VAL --> DB[("MongoDB<br/>products, pipeline_runs")]
+    DB --> REV["Review Queue<br/>approve / correct / reject"]
+    DB --> EXP["Export<br/>CSV / JSON"]
+    DB --> STATS["/api/stats<br/>dashboard"]
 ```
 
 ---
 
 # Technology Stack
 
-## Frontend
-
-* React
-* TypeScript
-* Vite
-* TanStack Router
-* Tailwind CSS
-* Lucide Icons
-
-## Backend
-
-* Python
-* FastAPI
-* Pydantic
-* Pandas
-
-## AI
-
-* Google Gemini API
-* Google GenAI SDK
-
-## Database
-
-* MongoDB
-
-## Deployment
-
-* Vercel for frontend deployment
-* FastAPI backend deployment compatible with cloud hosting
-* MongoDB / MongoDB Atlas for persistent storage
+| Layer | Technologies |
+|---|---|
+| Frontend | React 19, TypeScript (strict), TanStack Start / Router / Query, Vite, Tailwind CSS 4, shadcn/ui (Radix), Lucide Icons |
+| Backend | Python 3.11, FastAPI, Pydantic v2, Pandas, openpyxl, asyncio |
+| AI | Google Gemini API (`google-genai` SDK), schema-constrained JSON output |
+| Database | MongoDB (async PyMongo), MongoDB Atlas free tier in production |
+| DevOps | Docker, Docker Compose, GitHub Actions CI, Render (API), Vercel (frontend) |
 
 ---
 
@@ -327,121 +155,42 @@ The delivery layer is intended to provide standardized product information that 
 
 ```text
 NexoraAI/
-│
 ├── backend/
 │   ├── app/
-│   │   ├── api/
-│   │   │   └── routes/
-│   │   │       └── pipeline.py
-│   │   │
-│   │   ├── core/
-│   │   │   └── config.py
-│   │   │
-│   │   ├── services/
-│   │   │   ├── delivery.py
-│   │   │   ├── gemini.py
-│   │   │   ├── pipeline.py
-│   │   │   ├── repository.py
-│   │   │   └── validation.py
-│   │   │
+│   │   ├── api/routes/      # health.py (health, /api/config), pipeline.py (run, products, review, stats, export)
+│   │   ├── core/            # config.py (settings from env), database.py (MongoDB client)
+│   │   ├── models/          # Pydantic models: ingestion, mapping, product (Product, StoredProduct, ReviewRecord)
+│   │   ├── services/        # ingestion, column_mapper, gemini, normalizer, validation, pipeline, repository, delivery
 │   │   └── main.py
-│   │
-│   └── tests/
-│       └── validate_pipeline.py
-│
+│   ├── tests/               # validate_*.py check scripts (run in CI)
+│   ├── Dockerfile
+│   └── requirements*.txt
 ├── src/
-│   ├── components/
-│   ├── data/
-│   ├── lib/
-│   │   └── api.ts
-│   └── routes/
-│       ├── dashboard.tsx
-│       ├── ingestion.tsx
-│       ├── products.tsx
-│       ├── review-queue.tsx
-│       ├── evaluation.tsx
-│       ├── export.tsx
-│       └── settings.tsx
-│
-├── package.json
-├── vite.config.*
-└── README.md
+│   ├── components/          # layout, dashboard, shadcn/ui
+│   ├── lib/                 # api.ts (HTTP client), live-data.ts (React Query hooks)
+│   └── routes/              # index (dashboard), story, ingestion, products, review, evaluation, export, settings
+├── public/samples/          # sample supplier catalogue
+├── scripts/benchmark.py     # throughput benchmark → results/
+├── results/                 # benchmark outputs (JSON)
+├── docs/                    # DECISIONS.md, DEPLOY.md
+├── docker-compose.yml
+├── render.yaml
+└── .github/workflows/ci.yml
 ```
 
 ---
 
 # End-to-End Example
 
-Consider a supplier catalogue containing:
+The built-in sample catalogue (`public/samples/riverside_supply_catalogue.csv`, 14 rows) contains mixed units, one exact duplicate, a row with no manufacturer and a row with no part number.
 
-```text
-Product Name | Description | Voltage | Weight
-```
-
-with inconsistent supplier data.
-
-NEXORA processes the catalogue through the following stages:
-
-### Input
-
-```text
-Raw supplier CSV/XLSX
-```
-
-### Profile
-
-```text
-File structure
-Columns
-Rows
-Attribute candidates
-```
-
-### Extract
-
-```text
-Technical attributes
-Product specifications
-Structured values
-```
-
-### Normalize
-
-```text
-Attribute names
-Units
-Controlled values
-Supplier terminology
-```
-
-### Validate
-
-```text
-Required fields
-Allowed values
-Data types
-Business rules
-```
-
-### Review
-
-```text
-Low-confidence records
-Validation failures
-Human corrections
-```
-
-### Output
-
-```text
-Structured product records
-```
-
-### Delivery
-
-```text
-CSV / JSON / XML
-```
+| Stage | Result |
+|---|---|
+| Ingest | 14 rows read, 1 exact duplicate skipped |
+| Extract + Normalize | 13 products, e.g. `230V → 230 V`, `3 horsepower → 3 hp` |
+| Validate | 10 `VALID`, 2 `NEEDS_REVIEW` (missing identity field), 1 `WARNING` (unrecognised size) |
+| Review | The 3 flagged products appear in the Review Queue with reasons and the supplier row |
+| Deliver | Approved products export as CSV / JSON |
 
 ---
 
@@ -449,181 +198,147 @@ CSV / JSON / XML
 
 NEXORA is built around three principles:
 
-## AI proposes
-
-AI handles the difficult task of interpreting unstructured and inconsistent supplier information.
-
-## Rules verify
-
-Deterministic normalization and validation rules provide structure and consistency around AI-generated output.
-
-## Humans approve
-
-Uncertain or invalid records are surfaced for human review instead of being silently accepted.
+* **AI proposes:** AI handles the difficult task of interpreting unstructured and inconsistent supplier information.
+* **Rules verify:** deterministic normalization and validation rules provide structure and consistency around AI output.
+* **Humans approve:** uncertain or invalid records are surfaced for human review instead of being silently accepted.
 
 ```text
 AI Proposes → Rules Verify → Humans Approve
 ```
 
-This approach combines the scalability of AI with the reliability required for structured commerce data.
+Failures are honest: a failed row is reported as failed, never turned into a fake product. If the database is down, rows still process and the run says why nothing was saved.
 
 ---
 
-# MVP Status
+# Running Locally (Windows PowerShell)
 
-The current MVP demonstrates the core product intelligence workflow through:
+**Option A: Docker (MongoDB + API in one command)**
 
-* Supplier catalogue ingestion
-* CSV/XLSX support
-* Schema profiling
-* AI enrichment pipeline
-* Product extraction
-* Normalization
-* Validation
-* Confidence/review workflow
-* Product exploration
-* Evaluation dashboard
-* Export workflow
-* Responsive web interface
-* Dark/light interface support
-
-The architecture is intentionally modular so that additional ingestion formats, validation rules, enrichment models, and downstream integrations can be added without redesigning the entire system.
-
----
-
-# Roadmap
-
-### Current
-
-```text
-CSV/XLSX
-   ↓
-AI Product Enrichment
-   ↓
-Normalization
-   ↓
-Validation
-   ↓
-Human Review
-   ↓
-Structured Export
-```
-
-### Next
-
-```text
-PDF catalogue ingestion
-        ↓
-Multi-source product validation
-        ↓
-Supplier-specific intelligence
-        ↓
-ERP / PIM integrations
-        ↓
-Continuous catalogue updates
-```
-
-### Long-term Vision
-
-NEXORA aims to become an AI-native product intelligence layer for industrial commerce — helping organizations transform fragmented supplier information into standardized, trusted, machine-readable product data.
-
----
-
-# Running Locally
-
-## Frontend
-
-```bash
+```powershell
+copy backend\.env.example backend\.env      # then set GEMINI_API_KEY
+docker compose up --build                   # API on http://localhost:8010/docs
 npm install
-npm run dev
+npm run dev                                 # http://localhost:8080
 ```
 
-The Vite development server will start locally.
+**Option B: Python directly**
 
-## Backend
-
-```bash
+```powershell
 cd backend
-
 python -m venv .venv
-
-# Windows
-.venv\Scripts\activate
-
-pip install -r requirements.txt
-
-python -m uvicorn app.main:app
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+copy .env.example .env                       # set GEMINI_API_KEY and MONGODB_URI
+uvicorn app.main:app --reload --port 8010
 ```
 
-The FastAPI application will be available locally on port `8000`.
+The backend uses port **8010** so it doesn't clash with other local projects on 8000.
 
----
+## Environment Variables
 
-# Environment Variables
-
-Create the required environment configuration for the backend.
-
-Example:
+See [`backend/.env.example`](backend/.env.example). The main ones:
 
 ```env
 GEMINI_API_KEY=your_gemini_api_key
-MONGODB_URI=your_mongodb_connection_string
+MONGODB_URI=mongodb://localhost:27017
 ```
 
-Never commit production credentials or API keys to the repository.
+Never commit real credentials; `.env` is git-ignored.
+
+## Deploy for free
+
+See [docs/DEPLOY.md](docs/DEPLOY.md): Render + MongoDB Atlas + Vercel, no credit card.
 
 ---
 
 # API Overview
 
-The backend exposes API endpoints for the core product workflow, including:
+Interactive docs at `http://localhost:8010/docs`. Main endpoints:
 
 ```text
-/api/ingestion/upload
-/api/products
-/api/export/delivery
+POST /api/pipeline/run              upload a catalogue and run the full pipeline
+GET  /api/products                  list / search / filter products
+GET  /api/products/{id}             one product with its supplier row
+POST /api/products/{id}/review      approve / correct / reject
+GET  /api/stats                     dashboard metrics + recent runs
+GET  /api/export/delivery           CSV or JSON export
+GET  /api/config                    non-secret runtime configuration
+GET  /health, /health/db            liveness and database checks
 ```
 
-FastAPI also provides an interactive API documentation interface during local development.
+---
+
+# Test
+
+```powershell
+cd backend
+python tests\validate_ingestion.py
+python tests\validate_mapping.py
+python tests\validate_extraction.py     # Gemini fallback logic tested with a fake client
+python tests\validate_pipeline.py       # MongoDB tests skip if no database is running
+python tests\validate_features.py       # normalizer, review, stats, export
+
+cd ..
+npm run lint; npx tsc --noEmit; npm run build
+```
+
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs all of the above on every push, against a real MongoDB service container, and also builds and smoke-tests the Docker image.
 
 ---
 
-# Live Prototype
+# Results
 
-Live prototype:
+Every number here is produced by a script in this repo and saved in [`results/`](results/).
 
-https://nexora-ai-opal-tau.vercel.app/
+| Metric | Before | After | Source |
+|---|---|---|---|
+| Pipeline throughput, 50 rows, simulated 200 ms LLM latency | 4.80 rows/s (sequential) | **18.53 rows/s** (4 concurrent) | [`scripts/benchmark.py`](scripts/benchmark.py) → `results/benchmark_before.json`, `results/benchmark_after.json` |
+| Unit normalization test cases | — | 18 / 18 pass | `backend/tests/validate_features.py` |
+| Sample catalogue (14 rows) | — | 13 processed, 1 duplicate skipped; 10 VALID, 2 NEEDS_REVIEW, 1 WARNING | `validate_features.py` (offline extractor) |
 
-The deployed prototype demonstrates the NEXORA product experience and core frontend workflow.
+The benchmark's extractor is **simulated** (`time.sleep`), not a real Gemini call, so runs are repeatable and free. Real Gemini calls take several seconds per row on the free tier (not yet benchmarked by a script), which is why bounded concurrency matters.
+
+Re-run: `backend\.venv\Scripts\python.exe scripts\benchmark.py --label mine`
 
 ---
 
-# Repository
+# Roadmap
 
-Source code:
+### Done
 
-https://github.com/shanvii18/NexoraAI
+- [x] Persistence, non-blocking async pipeline, honest UI, retired-model fallback
+- [x] Unit normalization, review workflow, live dashboard, export, Docker, CI, deploy config
+
+### Next
+
+- [ ] Evaluation script with a labelled dataset → `results/metrics.json` (the Evaluation page still shows sample data)
+- [ ] Controlled-vocabulary (LOV) normalization, e.g. `SS` / `St. Steel` → `Stainless Steel`
+- [ ] Unit conversion between equivalent units (e.g. `1 cm` → `10 mm`)
+- [ ] PostgreSQL analytics layer (SQLAlchemy, Alembic, analytics SQL) + Metabase dashboard
+- [ ] Airflow DAG orchestration; event-driven ingestion (S3 → SQS on LocalStack, Terraform)
+- [ ] "Ask your catalogue" RAG with cited product IDs
+- [ ] PDF catalogue ingestion; ERP / PIM integrations
+
+### Long-term Vision
+
+NEXORA aims to become an AI-native product intelligence layer for industrial commerce, helping organizations transform fragmented supplier information into standardized, trusted, machine-readable product data.
+
+Design decisions: [`docs/DECISIONS.md`](docs/DECISIONS.md)
 
 ---
 
 # Why NEXORA
 
-Industrial commerce does not only have a search problem.
-
-It has a **product understanding problem**.
+Industrial commerce does not only have a search problem. It has a **product understanding problem**.
 
 Before a product can be reliably searched, compared, recommended, quoted, or purchased, its underlying information needs to be structured and trustworthy.
 
-NEXORA addresses that foundational layer:
-
 ```text
-Messy Supplier Data
-        ↓
-     NEXORA
-        ↓
-Structured Product Intelligence
-        ↓
-Commerce-Ready Data
+Messy Supplier Data → NEXORA → Structured Product Intelligence → Commerce-Ready Data
 ```
 
 **NEXORA turns product data chaos into commerce-ready intelligence.**
+
+---
+
+Source code: https://github.com/shanvii18/NexoraAI · Frontend scaffolded with [Lovable](https://lovable.dev); changes pushed to `main` sync back to the Lovable editor.

@@ -8,6 +8,7 @@ validated NEXORA Product using structured JSON output from the Gemini API.
 from __future__ import annotations
 
 import json
+import logging
 import re
 import time
 from typing import Any
@@ -17,6 +18,8 @@ from pydantic import ValidationError
 from app.core.config import settings
 from app.models.mapping import ColumnMappingResult, MappingType
 from app.models.product import Product
+
+logger = logging.getLogger(__name__)
 
 EXTRACTION_INSTRUCTIONS = """
 You are NEXORA's industrial product data extraction engine.
@@ -136,40 +139,67 @@ def _extract_json_text(raw: str) -> str:
     return cleaned
 
 
+# HTTP status codes from the Gemini API and how we react to them.
+_AUTH_ERRORS = {401, 403}  # bad / unauthorised key: no point retrying any model
+_SKIP_MODEL_ERRORS = {404}  # model retired or unknown: move to the next model now
+
+
+def _status_code(exc: Exception) -> int | None:
+    """Best-effort HTTP status from a google-genai exception."""
+    code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+    return code if isinstance(code, int) else None
+
+
 def call_gemini_for_product(payload: str) -> Product:
     """Call Gemini with structured output constrained to the Product schema.
 
-    Performs up to ``gemini_max_retries`` attempts with exponential backoff.
+    Tries each model in ``settings.gemini_model_chain``:
+      * 404 (model retired)       -> skip to the next model immediately
+      * 401/403 (key rejected)    -> fail fast with a clear message
+      * 429 / 5xx / malformed JSON / network errors -> retry with
+        exponential backoff, then fall through to the next model
+
     Never returns a fabricated Product on failure — it raises ExtractionError.
     """
     client = get_gemini_client()
     genai_types = _load_genai_types()
-
+    attempts = max(1, settings.gemini_max_retries)
     last_error: Exception | None = None
-    for attempt in range(max(1, settings.gemini_max_retries)):
-        try:
-            response = client.models.generate_content(
-                model=settings.gemini_model,
-                contents=f"{EXTRACTION_INSTRUCTIONS}\n\nSOURCE DATA:\n{payload}",
-                config=genai_types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    response_schema=Product,
-                    temperature=0.1,
-                ),
-            )
-            return parse_product_response(response)
-        except ExtractionError:
-            # Deterministic failures (missing key, malformed schema) should not retry.
-            raise
-        except Exception as exc:  # noqa: BLE001
-            last_error = exc
-            if attempt < max(1, settings.gemini_max_retries) - 1:
-                time.sleep(settings.gemini_retry_backoff_s * (2**attempt))
+
+    for model in settings.gemini_model_chain:
+        for attempt in range(attempts):
+            try:
+                response = client.models.generate_content(
+                    model=model,
+                    contents=f"{EXTRACTION_INSTRUCTIONS}\n\nSOURCE DATA:\n{payload}",
+                    config=genai_types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        response_schema=Product,
+                        temperature=0.1,
+                    ),
+                )
+                return parse_product_response(response)
+            except Exception as exc:  # noqa: BLE001 — classified below
+                last_error = exc
+                code = _status_code(exc)
+                if code in _AUTH_ERRORS:
+                    raise ExtractionError(
+                        "Gemini rejected the API key (HTTP %d). Check GEMINI_API_KEY." % code,
+                        status_code=503,
+                    ) from exc
+                if code in _SKIP_MODEL_ERRORS:
+                    logger.warning("Gemini model %s unavailable (404); trying next model", model)
+                    break
+                logger.info(
+                    "Gemini %s attempt %d/%d failed: %s", model, attempt + 1, attempts, exc
+                )
+                if attempt < attempts - 1:
+                    time.sleep(min(30.0, settings.gemini_retry_backoff_s * (2**attempt)))
 
     raise ExtractionError(
-        "Gemini API request failed after "
-        f"{settings.gemini_max_retries} attempt(s). Check your API key, model "
-        "name, network connection, and request size.",
+        "Gemini extraction failed on every configured model "
+        f"({', '.join(settings.gemini_model_chain)}). The service may be busy or rate "
+        "limited; please retry shortly.",
         status_code=502,
     ) from last_error
 

@@ -169,7 +169,14 @@ export function ComplianceChart() {
       <YAxis domain={[88, 100]} {...axis} width={44} />
       <RTooltip {...tooltipStyle} cursor={false} />
       <Line type="monotone" dataKey="lov" stroke="var(--primary)" strokeWidth={2} dot={false} />
-      <Line type="monotone" dataKey="uom" stroke="var(--cyan)" strokeWidth={2} dot={false} strokeDasharray="4 3" />
+      <Line
+        type="monotone"
+        dataKey="uom"
+        stroke="var(--cyan)"
+        strokeWidth={2}
+        dot={false}
+        strokeDasharray="4 3"
+      />
     </LineChart>
   );
 }
@@ -181,8 +188,20 @@ export function AccuracyChart() {
       <XAxis dataKey="run" {...axis} />
       <YAxis domain={[80, 100]} {...axis} width={44} />
       <RTooltip {...tooltipStyle} cursor={false} />
-      <Line type="monotone" dataKey="precision" stroke="var(--primary)" strokeWidth={2} dot={{ r: 2 }} />
-      <Line type="monotone" dataKey="recall" stroke="var(--violet)" strokeWidth={2} dot={{ r: 2 }} />
+      <Line
+        type="monotone"
+        dataKey="precision"
+        stroke="var(--primary)"
+        strokeWidth={2}
+        dot={{ r: 2 }}
+      />
+      <Line
+        type="monotone"
+        dataKey="recall"
+        stroke="var(--violet)"
+        strokeWidth={2}
+        dot={{ r: 2 }}
+      />
       <Line type="monotone" dataKey="f1" stroke="var(--cyan)" strokeWidth={2} dot={{ r: 2 }} />
     </LineChart>
   );
@@ -205,7 +224,10 @@ export function Legend({ items }: { items: { label: string; color: string }[] })
   return (
     <div className="flex flex-wrap items-center gap-3">
       {items.map((i) => (
-        <span key={i.label} className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
+        <span
+          key={i.label}
+          className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground"
+        >
           <span className="h-2 w-2 rounded-full" style={{ background: i.color }} />
           {i.label}
         </span>

@@ -8,6 +8,7 @@ of any specific supplier file layout or storage backend.
 
 from datetime import datetime
 from enum import StrEnum
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -199,3 +200,58 @@ class Product(BaseModel):
     source: ProductSource = Field(default_factory=ProductSource)
 
     model_config = ConfigDict(populate_by_name=True)
+
+
+class ReviewAction(StrEnum):
+    """Decision a human reviewer made on a flagged product."""
+
+    APPROVE = "approve"
+    REJECT = "reject"
+
+
+class ReviewRecord(BaseModel):
+    """Audit trail for a human review decision."""
+
+    action: ReviewAction
+    note: str | None = None
+    previous_status: ValidationStatus | None = None
+    corrected_fields: dict[str, str] = Field(default_factory=dict)
+    reviewed_at: datetime
+
+
+class StoredProduct(Product):
+    """
+    A Product that has been persisted and therefore has a stable ``product_id``.
+
+    Kept separate from ``Product`` on purpose: ``Product`` is also the JSON
+    schema sent to Gemini, and the model must never invent a database ID,
+    a review decision, or the original source row.
+    """
+
+    product_id: str
+    run_id: str | None = None
+    ingested_at: datetime | None = None
+    # The supplier row exactly as uploaded — the "before" in before/after,
+    # and the evidence every extracted value can be traced back to.
+    raw_source: dict[str, Any] = Field(default_factory=dict)
+    review: ReviewRecord | None = None
+
+    @classmethod
+    def from_product(
+        cls,
+        product: Product,
+        product_id: str,
+        *,
+        raw_source: dict[str, Any] | None = None,
+        run_id: str | None = None,
+        ingested_at: datetime | None = None,
+    ) -> "StoredProduct":
+        """Attach storage metadata to an extracted Product."""
+        data = product.model_dump(mode="python", by_alias=True)
+        data.update(
+            product_id=product_id,
+            raw_source=raw_source or {},
+            run_id=run_id,
+            ingested_at=ingested_at,
+        )
+        return cls.model_validate(data)
