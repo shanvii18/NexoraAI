@@ -55,7 +55,8 @@ jobs:
         working-directory: .
         run: |
           python eval/run_eval.py --rescore > /dev/null
-          git diff --exit-code results/metrics.json results/metrics.md
+          python eval/run_eval.py --rescore --run-dir results/runs/2026-12-08-run1 > /dev/null
+          git diff --exit-code results/
 
   frontend:
     name: Frontend (lint, types, build)

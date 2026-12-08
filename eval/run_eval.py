@@ -41,9 +41,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from app.core.config import settings  # noqa: E402
 from app.models.product import Product  # noqa: E402
 from app.services.gemini import extract_product  # noqa: E402
+from app.services.column_mapper import map_columns  # noqa: E402
+from app.services.ingestion import read_catalogue_file, validate_extension  # noqa: E402
 from app.services.normalizer import normalize_product  # noqa: E402
-from app.services.pipeline import PipelineRowStatus, run_pipeline  # noqa: E402
-from app.services.validation import validate_product  # noqa: E402
+from app.services.pipeline import PipelineRowStatus, _row_to_dict, run_pipeline  # noqa: E402
+from app.services.validation import enforce_identity_provenance, validate_product  # noqa: E402
 from scoring import (  # noqa: E402
     merge_counts,
     percentile,
@@ -54,7 +56,6 @@ from scoring import (  # noqa: E402
 
 GOLD_DIR = ROOT / "eval" / "gold"
 RESULTS = ROOT / "results"
-PREDICTIONS_PATH = RESULTS / "eval_predictions.json"
 
 
 class _ModelCounter(logging.Handler):
@@ -114,14 +115,28 @@ async def predict_dataset(gold: dict[str, Any], concurrency: int) -> dict[str, A
     }
 
 
-def apply_rules(raw: dict[str, Any]) -> tuple[dict[str, Any], str | None]:
+def load_source(relative_path: str) -> tuple[dict[str, dict[str, Any]], list[Any]]:
+    """Supplier rows keyed by source row (header = 1) and the column mappings,
+    read with the same functions the pipeline uses."""
+    path = ROOT / relative_path
+    frame = read_catalogue_file(path.read_bytes(), validate_extension(path.name))
+    rows = {str(i + 2): _row_to_dict(row) for i, (_, row) in enumerate(frame.iterrows())}
+    return rows, map_columns([str(c) for c in frame.columns])
+
+
+def apply_rules(
+    raw: dict[str, Any], row: dict[str, Any], mappings: list[Any]
+) -> tuple[dict[str, Any], str | None]:
     """
     Rebuild what the pipeline produces from one saved model output: the same
-    normalize_product -> validate_product calls as app/services/pipeline.py.
+    enforce_identity_provenance -> normalize_product -> validate_product calls
+    as app/services/pipeline.py.
 
     Returns (final product, final status).
     """
-    final = validate_product(normalize_product(Product.model_validate(raw)))
+    product = Product.model_validate(raw)
+    enforce_identity_provenance(product, row, mappings)
+    final = validate_product(normalize_product(product))
     status = final.quality.validation_status
     return final.model_dump(mode="json", by_alias=True), status.value if status else None
 
@@ -130,7 +145,10 @@ def score_dataset(gold: dict[str, Any], pred: dict[str, Any]) -> dict[str, Any]:
     """All metrics for one catalogue."""
     gold_rows = gold["rows"]
     raw = {row: p["raw"] for row, p in pred["rows"].items()}
-    applied = {row: apply_rules(product) for row, product in raw.items()}
+    source_rows, mappings = load_source(gold["file"])
+    applied = {
+        row: apply_rules(product, source_rows[row], mappings) for row, product in raw.items()
+    }
     final = {row: a[0] for row, a in applied.items()}
     latencies = pred["latencies_s"]
     processed = len(pred["rows"])
@@ -148,6 +166,8 @@ def score_dataset(gold: dict[str, Any], pred: dict[str, Any]) -> dict[str, Any]:
             "correct": sorted(gold["expected_skipped_rows"]) == sorted(pred["skipped_rows"]),
         },
         "identity": score_identity(gold_rows, final),
+        # Same check on the model's own output, before the provenance rule.
+        "identity_model_output": score_identity(gold_rows, raw),
         "attributes": {
             "ai_only": score_attributes(gold_rows, raw, normalized=False),
             "ai_plus_rules": score_attributes(gold_rows, final, normalized=True),
@@ -201,6 +221,9 @@ def overall(datasets: list[dict[str, Any]]) -> dict[str, Any]:
         "duplicates_correct": all(d["duplicates"]["correct"] for d in datasets),
         "identity_accuracy": merge_counts(id_fields, "correct", "total"),
         "identity_hallucinated": sum(i["hallucinated"] for i in ident),
+        "identity_hallucinated_by_model": sum(
+            d["identity_model_output"]["hallucinated"] for d in datasets
+        ),
         "identity_blank_fields": sum(i["blank_fields_in_gold"] for i in ident),
         "attributes_ai_only": attrs("ai_only"),
         "attributes_ai_plus_rules": attrs("ai_plus_rules"),
@@ -242,8 +265,9 @@ def to_markdown(metrics: dict[str, Any]) -> str:
         f"- Rows needing a human that were sent to review: **{_pct(o['status']['review_recall'])}** "
         f"(precision {_pct(o['status']['review_precision'])})",
         f"- Identity field accuracy (part number, brand, manufacturer): **{_pct(o['identity_accuracy'])}**",
-        f"- Identity values invented where the supplier left a blank: "
-        f"**{o['identity_hallucinated']} of {o['identity_blank_fields']}**",
+        f"- Identity values invented where the supplier left a blank: by the model "
+        f"**{o['identity_hallucinated_by_model']} of {o['identity_blank_fields']}**, "
+        f"in the final output **{o['identity_hallucinated']}** (the provenance rule clears them)",
         f"- Exact duplicates detected correctly: **{'yes' if o['duplicates_correct'] else 'no'}**",
         "",
         "## Per catalogue",
@@ -284,13 +308,18 @@ def main() -> int:
     parser.add_argument("--rescore", action="store_true",
                         help="Score saved predictions again without calling Gemini")
     parser.add_argument("--concurrency", type=int, default=settings.pipeline_concurrency)
+    parser.add_argument("--run-dir", type=Path, default=RESULTS,
+                        help="Folder holding eval_predictions.json and receiving metrics "
+                        "(default: results/; archived runs live in results/runs/)")
     args = parser.parse_args()
 
     golds = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(GOLD_DIR.glob("*.gold.json"))]
-    RESULTS.mkdir(exist_ok=True)
+    out_dir: Path = args.run_dir if args.run_dir.is_absolute() else ROOT / args.run_dir
+    out_dir.mkdir(parents=True, exist_ok=True)
+    predictions_path = out_dir / "eval_predictions.json"
 
     if args.rescore:
-        saved = json.loads(PREDICTIONS_PATH.read_text(encoding="utf-8"))
+        saved = json.loads(predictions_path.read_text(encoding="utf-8"))
         predictions, meta = saved["datasets"], saved["meta"]
     else:
         if not settings.gemini_api_key:
@@ -311,7 +340,7 @@ def main() -> int:
             "models_served": counter.counts,
             "concurrency": args.concurrency,
         }
-        PREDICTIONS_PATH.write_text(
+        predictions_path.write_text(
             json.dumps({"meta": meta, "datasets": predictions}, indent=2, ensure_ascii=False),
             encoding="utf-8",
             newline="\n",  # LF on every OS, so CI's re-score diff is byte-exact
@@ -319,10 +348,10 @@ def main() -> int:
 
     datasets = [score_dataset(g, predictions[g["dataset"]]) for g in golds]
     metrics = {**meta, "datasets": datasets, "overall": overall(datasets)}
-    (RESULTS / "metrics.json").write_text(
+    (out_dir / "metrics.json").write_text(
         json.dumps(metrics, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
     )
-    (RESULTS / "metrics.md").write_text(to_markdown(metrics), encoding="utf-8", newline="\n")
+    (out_dir / "metrics.md").write_text(to_markdown(metrics), encoding="utf-8", newline="\n")
     print(to_markdown(metrics))
     return 0
 

@@ -52,6 +52,22 @@ Browser ──► Vercel (React frontend) ──► Render (FastAPI, Docker) ─
 2. Click **Use sample catalogue** → **Start Enrichment**.
 3. Within a minute or two, 13 rows are processed and 1 duplicate is skipped. Flagged rows appear in **Review Queue**, and **Dashboard** shows real numbers.
 
+## Troubleshooting: `database_connected` is `false`
+
+Open `https://<your-service>.onrender.com/health/db`. When the database is down, it says why
+in the `issue` field (it never shows your password):
+
+| `issue` | Meaning | Fix |
+|---|---|---|
+| `not_configured` | `MONGODB_URI` is not set, so the API tried `localhost` | Render → service → **Environment** → add `MONGODB_URI` → **Save, rebuild and deploy** |
+| `unreachable` | Atlas did not answer | Atlas → **Network Access** → **Add IP Address** → **Allow access from anywhere** (`0.0.0.0/0`); check the cluster isn't paused |
+| `auth_failed` | Wrong username or password | Atlas → **Database Access** → **Edit** user → set a new password using only letters and digits → put it in `MONGODB_URI` on Render |
+| `invalid_uri` | The connection string is malformed | Replace `<password>` (including the `< >`) with the real password; no spaces |
+
+After changing an environment variable, Render redeploys automatically. Wait for **Live**, then
+check `/health/db` again. The same reason appears in the Render **Logs** as
+`MongoDB unavailable at startup [...]`.
+
 ## Demo safety limits
 
 Every row is one Gemini call, and a public link can be used by anyone. `render.yaml`

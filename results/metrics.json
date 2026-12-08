@@ -1,14 +1,15 @@
 {
-  "generated_at": "2026-12-08T20:48:44+00:00",
-  "git_commit": "434914b",
+  "generated_at": "2026-12-08T21:01:30+00:00",
+  "git_commit": "6304f85",
   "model_chain": [
     "gemini-3.5-flash-lite",
     "gemini-flash-lite-latest",
     "gemini-3.5-flash"
   ],
   "models_served": {
-    "gemini-3.5-flash-lite": 22,
-    "gemini-3.5-flash": 5
+    "gemini-3.5-flash-lite": 9,
+    "gemini-3.5-flash": 13,
+    "gemini-flash-lite-latest": 3
   },
   "concurrency": 4,
   "datasets": [
@@ -17,9 +18,11 @@
       "role": "held-out: written after the pipeline was built, with headers and free-text specs the sample does not use",
       "rows_in_file": 15,
       "rows_labelled": 14,
-      "rows_processed": 14,
-      "rows_failed": 0,
-      "failed_rows": {},
+      "rows_processed": 13,
+      "rows_failed": 1,
+      "failed_rows": {
+        "16": "Gemini extraction failed on every configured model (gemini-3.5-flash-lite, gemini-flash-lite-latest, gemini-3.5-flash). The service may be busy or rate limited; please retry shortly."
+      },
       "duplicates": {
         "expected": [
           12
@@ -32,18 +35,18 @@
       "identity": {
         "fields": {
           "manufacturer_part_number": {
-            "correct": 14,
-            "total": 14,
+            "correct": 13,
+            "total": 13,
             "accuracy": 1.0
           },
           "brand_name": {
-            "correct": 14,
-            "total": 14,
+            "correct": 13,
+            "total": 13,
             "accuracy": 1.0
           },
           "manufacturer_name": {
-            "correct": 14,
-            "total": 14,
+            "correct": 13,
+            "total": 13,
             "accuracy": 1.0
           }
         },
@@ -53,16 +56,47 @@
         "hallucination_rate": 0.0,
         "errors": []
       },
+      "identity_model_output": {
+        "fields": {
+          "manufacturer_part_number": {
+            "correct": 13,
+            "total": 13,
+            "accuracy": 1.0
+          },
+          "brand_name": {
+            "correct": 13,
+            "total": 13,
+            "accuracy": 1.0
+          },
+          "manufacturer_name": {
+            "correct": 12,
+            "total": 13,
+            "accuracy": 0.9231
+          }
+        },
+        "accuracy": 0.9744,
+        "blank_fields_in_gold": 2,
+        "hallucinated": 1,
+        "hallucination_rate": 0.5,
+        "errors": [
+          {
+            "row": 5,
+            "field": "manufacturer_name",
+            "expected": null,
+            "predicted": "Orbit Drives"
+          }
+        ]
+      },
       "attributes": {
         "ai_only": {
-          "gold_attributes": 50,
+          "gold_attributes": 47,
           "found_correct": 40,
           "predicted_scored": 49,
-          "predicted_correct": 40,
-          "unscored_extras": 3,
-          "precision": 0.8163,
-          "recall": 0.8,
-          "f1": 0.8081,
+          "predicted_correct": 42,
+          "unscored_extras": 4,
+          "precision": 0.8571,
+          "recall": 0.8511,
+          "f1": 0.8541,
           "recall_by_attribute": {
             "flow": {
               "found": 1,
@@ -81,8 +115,8 @@
             },
             "power": {
               "found": 6,
-              "total": 7,
-              "recall": 0.8571
+              "total": 6,
+              "recall": 1.0
             },
             "pressure": {
               "found": 6,
@@ -90,9 +124,9 @@
               "recall": 1.0
             },
             "size": {
-              "found": 2,
+              "found": 3,
               "total": 6,
-              "recall": 0.3333
+              "recall": 0.5
             },
             "speed": {
               "found": 2,
@@ -106,32 +140,16 @@
             },
             "voltage": {
               "found": 9,
-              "total": 11,
-              "recall": 0.8182
+              "total": 10,
+              "recall": 0.9
             },
             "weight": {
-              "found": 11,
-              "total": 13,
-              "recall": 0.8462
+              "found": 10,
+              "total": 12,
+              "recall": 0.8333
             }
           },
           "errors": [
-            {
-              "row": 2,
-              "attribute": "voltage",
-              "expected": "220 V",
-              "predicted": [
-                "220 volts"
-              ]
-            },
-            {
-              "row": 2,
-              "attribute": "power",
-              "expected": "2 hp",
-              "predicted": [
-                "2 horsepower"
-              ]
-            },
             {
               "row": 3,
               "attribute": "weight",
@@ -153,7 +171,7 @@
               "attribute": "size",
               "expected": "0.5 in",
               "predicted": [
-                "1/2 inch"
+                "1/2 inch in"
               ]
             },
             {
@@ -167,7 +185,7 @@
               "attribute": "size",
               "expected": "1.5 in",
               "predicted": [
-                "1-1/2 in"
+                "1-1/2 inch in"
               ]
             },
             {
@@ -175,15 +193,8 @@
               "attribute": "weight",
               "expected": "8 lb",
               "predicted": [
+                "8 lbs",
                 "8 lbs"
-              ]
-            },
-            {
-              "row": 14,
-              "attribute": "size",
-              "expected": "4 in",
-              "predicted": [
-                "4 inch"
               ]
             },
             {
@@ -191,20 +202,20 @@
               "attribute": "temperature",
               "expected": "200 °C",
               "predicted": [
-                "200 ƒ"
+                "200 \u0000C"
               ]
             }
           ]
         },
         "ai_plus_rules": {
-          "gold_attributes": 50,
-          "found_correct": 48,
+          "gold_attributes": 47,
+          "found_correct": 45,
           "predicted_scored": 49,
           "predicted_correct": 48,
-          "unscored_extras": 3,
+          "unscored_extras": 4,
           "precision": 0.9796,
-          "recall": 0.96,
-          "f1": 0.9697,
+          "recall": 0.9574,
+          "f1": 0.9684,
           "recall_by_attribute": {
             "flow": {
               "found": 1,
@@ -222,8 +233,8 @@
               "recall": 1.0
             },
             "power": {
-              "found": 7,
-              "total": 7,
+              "found": 6,
+              "total": 6,
               "recall": 1.0
             },
             "pressure": {
@@ -247,13 +258,13 @@
               "recall": 0.5
             },
             "voltage": {
-              "found": 11,
-              "total": 11,
+              "found": 10,
+              "total": 10,
               "recall": 1.0
             },
             "weight": {
-              "found": 13,
-              "total": 13,
+              "found": 12,
+              "total": 12,
               "recall": 1.0
             }
           },
@@ -269,16 +280,16 @@
               "attribute": "temperature",
               "expected": "200 °C",
               "predicted": [
-                "200 ƒ"
+                "Max temperature 200 \u0000C"
               ]
             }
           ]
         }
       },
       "status": {
-        "accuracy": 0.9286,
-        "correct": 13,
-        "rows": 14,
+        "accuracy": 0.9231,
+        "correct": 12,
+        "rows": 13,
         "confusion": {
           "NEEDS_REVIEW": {
             "NEEDS_REVIEW": 2
@@ -286,16 +297,13 @@
           "VALID": {
             "VALID": 10,
             "WARNING": 1
-          },
-          "WARNING": {
-            "WARNING": 1
           }
         },
         "review_routing": {
-          "should_flag": 3,
-          "flagged": 4,
-          "true_flagged": 3,
-          "precision": 0.75,
+          "should_flag": 2,
+          "flagged": 3,
+          "true_flagged": 2,
+          "precision": 0.6667,
           "recall": 1.0
         },
         "errors": [
@@ -308,11 +316,11 @@
       },
       "latency": {
         "llm_calls": 14,
-        "p50_s": 8.13,
-        "p95_s": 28.339,
-        "mean_s": 12.831,
-        "wall_clock_s": 47.65,
-        "rows_per_min": 17.63
+        "p50_s": 22.394,
+        "p95_s": 30.56,
+        "mean_s": 22.258,
+        "wall_clock_s": 92.01,
+        "rows_per_min": 8.48
       }
     },
     {
@@ -320,9 +328,11 @@
       "role": "development: the demo sample shipped in the app (the pipeline was built while looking at it)",
       "rows_in_file": 14,
       "rows_labelled": 13,
-      "rows_processed": 13,
-      "rows_failed": 0,
-      "failed_rows": {},
+      "rows_processed": 12,
+      "rows_failed": 1,
+      "failed_rows": {
+        "15": "Gemini extraction failed on every configured model (gemini-3.5-flash-lite, gemini-flash-lite-latest, gemini-3.5-flash). The service may be busy or rate limited; please retry shortly."
+      },
       "duplicates": {
         "expected": [
           13
@@ -335,18 +345,42 @@
       "identity": {
         "fields": {
           "manufacturer_part_number": {
-            "correct": 13,
-            "total": 13,
+            "correct": 12,
+            "total": 12,
             "accuracy": 1.0
           },
           "brand_name": {
-            "correct": 13,
-            "total": 13,
+            "correct": 12,
+            "total": 12,
             "accuracy": 1.0
           },
           "manufacturer_name": {
-            "correct": 13,
-            "total": 13,
+            "correct": 12,
+            "total": 12,
+            "accuracy": 1.0
+          }
+        },
+        "accuracy": 1.0,
+        "blank_fields_in_gold": 2,
+        "hallucinated": 0,
+        "hallucination_rate": 0.0,
+        "errors": []
+      },
+      "identity_model_output": {
+        "fields": {
+          "manufacturer_part_number": {
+            "correct": 12,
+            "total": 12,
+            "accuracy": 1.0
+          },
+          "brand_name": {
+            "correct": 12,
+            "total": 12,
+            "accuracy": 1.0
+          },
+          "manufacturer_name": {
+            "correct": 12,
+            "total": 12,
             "accuracy": 1.0
           }
         },
@@ -358,14 +392,14 @@
       },
       "attributes": {
         "ai_only": {
-          "gold_attributes": 41,
-          "found_correct": 28,
-          "predicted_scored": 46,
-          "predicted_correct": 31,
-          "unscored_extras": 4,
-          "precision": 0.6739,
-          "recall": 0.6829,
-          "f1": 0.6784,
+          "gold_attributes": 38,
+          "found_correct": 24,
+          "predicted_scored": 43,
+          "predicted_correct": 25,
+          "unscored_extras": 9,
+          "precision": 0.5814,
+          "recall": 0.6316,
+          "f1": 0.6055,
           "recall_by_attribute": {
             "power": {
               "found": 5,
@@ -378,35 +412,27 @@
               "recall": 0.8
             },
             "size": {
-              "found": 8,
-              "total": 12,
-              "recall": 0.6667
+              "found": 4,
+              "total": 11,
+              "recall": 0.3636
             },
             "speed": {
-              "found": 0,
+              "found": 1,
               "total": 1,
-              "recall": 0.0
+              "recall": 1.0
             },
             "voltage": {
-              "found": 5,
-              "total": 7,
-              "recall": 0.7143
+              "found": 4,
+              "total": 6,
+              "recall": 0.6667
             },
             "weight": {
               "found": 6,
-              "total": 10,
-              "recall": 0.6
+              "total": 9,
+              "recall": 0.6667
             }
           },
           "errors": [
-            {
-              "row": 2,
-              "attribute": "voltage",
-              "expected": "120 V",
-              "predicted": [
-                "120 volts"
-              ]
-            },
             {
               "row": 2,
               "attribute": "size",
@@ -420,22 +446,33 @@
               "attribute": "weight",
               "expected": "38 lb",
               "predicted": [
-                "38 lbs",
                 "38 lbs"
               ]
             },
             {
               "row": 4,
-              "attribute": "speed",
-              "expected": "1800 RPM",
-              "predicted": null
+              "attribute": "size",
+              "expected": "56C frame",
+              "predicted": [
+                "56C"
+              ]
+            },
+            {
+              "row": 5,
+              "attribute": "size",
+              "expected": "90L frame",
+              "predicted": [
+                "90L"
+              ]
             },
             {
               "row": 6,
               "attribute": "size",
               "expected": "0.75 in",
               "predicted": [
-                "3/4 in"
+                "3/4 in",
+                "Full Port",
+                "Threaded"
               ]
             },
             {
@@ -455,6 +492,14 @@
               ]
             },
             {
+              "row": 7,
+              "attribute": "size",
+              "expected": "2 in",
+              "predicted": [
+                "2 inch in"
+              ]
+            },
+            {
               "row": 9,
               "attribute": "size",
               "expected": "0.5 in",
@@ -467,7 +512,7 @@
               "attribute": "voltage",
               "expected": "115 V",
               "predicted": [
-                "115 Volt V"
+                "115 Volt"
               ]
             },
             {
@@ -491,29 +536,29 @@
               "attribute": "weight",
               "expected": "21 lb",
               "predicted": [
+                "21 lbs",
                 "21 lbs"
               ]
             },
             {
-              "row": 15,
-              "attribute": "weight",
-              "expected": "165 lb",
+              "row": 12,
+              "attribute": "voltage",
+              "expected": "230 V",
               "predicted": [
-                "165 lbs",
-                "165 lbs"
+                "230 volts"
               ]
             }
           ]
         },
         "ai_plus_rules": {
-          "gold_attributes": 41,
-          "found_correct": 40,
-          "predicted_scored": 46,
-          "predicted_correct": 46,
-          "unscored_extras": 4,
-          "precision": 1.0,
-          "recall": 0.9756,
-          "f1": 0.9876,
+          "gold_attributes": 38,
+          "found_correct": 38,
+          "predicted_scored": 43,
+          "predicted_correct": 41,
+          "unscored_extras": 9,
+          "precision": 0.9535,
+          "recall": 1.0,
+          "f1": 0.9762,
           "recall_by_attribute": {
             "power": {
               "found": 6,
@@ -526,47 +571,39 @@
               "recall": 1.0
             },
             "size": {
-              "found": 12,
-              "total": 12,
+              "found": 11,
+              "total": 11,
               "recall": 1.0
             },
             "speed": {
-              "found": 0,
+              "found": 1,
               "total": 1,
-              "recall": 0.0
+              "recall": 1.0
             },
             "voltage": {
-              "found": 7,
-              "total": 7,
+              "found": 6,
+              "total": 6,
               "recall": 1.0
             },
             "weight": {
-              "found": 10,
-              "total": 10,
+              "found": 9,
+              "total": 9,
               "recall": 1.0
             }
           },
-          "errors": [
-            {
-              "row": 4,
-              "attribute": "speed",
-              "expected": "1800 RPM",
-              "predicted": null
-            }
-          ]
+          "errors": []
         }
       },
       "status": {
-        "accuracy": 0.9231,
+        "accuracy": 1.0,
         "correct": 12,
-        "rows": 13,
+        "rows": 12,
         "confusion": {
           "NEEDS_REVIEW": {
             "NEEDS_REVIEW": 2
           },
           "VALID": {
-            "VALID": 9,
-            "NEEDS_REVIEW": 1
+            "VALID": 9
           },
           "WARNING": {
             "WARNING": 1
@@ -574,61 +611,56 @@
         },
         "review_routing": {
           "should_flag": 3,
-          "flagged": 4,
+          "flagged": 3,
           "true_flagged": 3,
-          "precision": 0.75,
+          "precision": 1.0,
           "recall": 1.0
         },
-        "errors": [
-          {
-            "row": 8,
-            "expected": "VALID",
-            "predicted": "NEEDS_REVIEW"
-          }
-        ]
+        "errors": []
       },
       "latency": {
         "llm_calls": 13,
-        "p50_s": 7.495,
-        "p95_s": 29.481,
-        "mean_s": 14.49,
-        "wall_clock_s": 61.65,
-        "rows_per_min": 12.65
+        "p50_s": 22.282,
+        "p95_s": 32.618,
+        "mean_s": 21.026,
+        "wall_clock_s": 85.82,
+        "rows_per_min": 8.39
       }
     }
   ],
   "overall": {
     "rows_labelled": 27,
-    "rows_processed": 27,
-    "rows_failed": 0,
+    "rows_processed": 25,
+    "rows_failed": 2,
     "duplicates_correct": true,
     "identity_accuracy": 1.0,
     "identity_hallucinated": 0,
+    "identity_hallucinated_by_model": 1,
     "identity_blank_fields": 4,
     "attributes_ai_only": {
-      "precision": 0.7474,
-      "recall": 0.7473,
-      "f1": 0.7473,
-      "gold_attributes": 91
+      "precision": 0.7283,
+      "recall": 0.7529,
+      "f1": 0.7404,
+      "gold_attributes": 85
     },
     "attributes_ai_plus_rules": {
-      "precision": 0.9895,
-      "recall": 0.967,
-      "f1": 0.9781,
-      "gold_attributes": 91
+      "precision": 0.9674,
+      "recall": 0.9765,
+      "f1": 0.9719,
+      "gold_attributes": 85
     },
     "status": {
-      "accuracy": 0.9259,
-      "review_precision": 0.75,
+      "accuracy": 0.96,
+      "review_precision": 0.8333,
       "review_recall": 1.0
     },
     "llm_latency_p50_s_by_dataset": [
-      8.13,
-      7.495
+      22.394,
+      22.282
     ],
     "llm_latency_p95_s_by_dataset": [
-      28.339,
-      29.481
+      30.56,
+      32.618
     ]
   }
 }

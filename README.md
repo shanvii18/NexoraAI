@@ -93,7 +93,7 @@ It never guesses: text it does not recognise is left unchanged and reported.
 
 AI-generated data is not automatically considered valid. Each record gets a status with reasons:
 
-* `NEEDS_REVIEW`: required identity fields (e.g. manufacturer, part number) missing
+* `NEEDS_REVIEW`: required identity fields (e.g. manufacturer, part number) missing, including values the AI filled in where the supplier left the field blank (provenance rule)
 * `WARNING`: unrecognised or wrong units
 * `VALID`: everything checks out
 
@@ -170,8 +170,9 @@ NexoraAI/
 │   ├── lib/                 # api.ts (HTTP client), live-data.ts (React Query hooks)
 │   └── routes/              # index (dashboard), story, ingestion, products, review, evaluation, export, settings
 ├── public/samples/          # sample supplier catalogue
+├── eval/                    # evaluation: labelled data, gold labels, run_eval.py, scoring + tests
 ├── scripts/benchmark.py     # throughput benchmark → results/
-├── results/                 # benchmark outputs (JSON)
+├── results/                 # metrics.json / metrics.md (evaluation), benchmark outputs
 ├── docs/                    # DECISIONS.md, DEPLOY.md
 ├── docker-compose.yml
 ├── render.yaml
@@ -276,9 +277,10 @@ python tests\validate_ingestion.py
 python tests\validate_mapping.py
 python tests\validate_extraction.py     # Gemini fallback logic tested with a fake client
 python tests\validate_pipeline.py       # MongoDB tests skip if no database is running
-python tests\validate_features.py       # normalizer, review, stats, export
+python tests\validate_features.py       # normalizer, review, stats, export, DB diagnostics
 
 cd ..
+python eval\test_scoring.py               # evaluation scoring rules
 npm run lint; npx tsc --noEmit; npm run build
 ```
 
@@ -296,7 +298,30 @@ Every number here is produced by a script in this repo and saved in [`results/`]
 | Unit normalization test cases | — | 18 / 18 pass | `backend/tests/validate_features.py` |
 | Sample catalogue (14 rows) | — | 13 processed, 1 duplicate skipped; 10 VALID, 2 NEEDS_REVIEW, 1 WARNING | `validate_features.py` (offline extractor) |
 
-The benchmark's extractor is **simulated** (`time.sleep`), not a real Gemini call, so runs are repeatable and free. Real Gemini calls take several seconds per row on the free tier (not yet benchmarked by a script), which is why bounded concurrency matters.
+The benchmark's extractor is **simulated** (`time.sleep`), not a real Gemini call, so runs are repeatable and free.
+
+### Accuracy (real Gemini, hand-labelled data)
+
+[`eval/run_eval.py`](eval/run_eval.py) runs the real pipeline over **27 hand-labelled rows** from two catalogues. One is the demo sample; the other is a **held-out** catalogue written afterwards, with different headers and specs in free text. Details: [`eval/README.md`](eval/README.md); every mistake is listed in [`results/metrics.json`](results/metrics.json) and on the app's Evaluation page.
+
+| Metric | Run 1 | Run 2 (latest) |
+|---|---|---|
+| Attribute F1, *AI only* → *AI + rules* (values in canonical form) | 74.7% → **97.8%** | 74.0% → **97.2%** |
+| Status accuracy (VALID / WARNING / NEEDS_REVIEW) | 92.6% | 96.0% |
+| Rows needing a human that were sent to review | 100% | 100% |
+| Identity accuracy (part number, brand, manufacturer) | 100% | 100% |
+| Identity values the **model** invented for a blank supplier field → left in the **final record** | 0 of 4 → 0 | 1 of 4 → 0 |
+| Rows failed after all retries (free-tier rate limit) | 0 | 2 |
+| Median Gemini call (free tier) | 7.5–8.1 s | about 22 s |
+
+Both runs are scored by the current rules (`--rescore`). Two runs on the same day, with the same code and data, give different results because LLM output and free-tier latency vary. The archived run is in [`results/runs/`](results/runs/). The sample is small (one error moves a metric by about 1–4 points), so treat the numbers as indicative.
+
+**What the evaluation caught, and the fixes it led to:**
+- **The model invented a manufacturer.** In run 2 it copied the brand into a blank *manufacturer* field, so a row that needed review passed as VALID. A **provenance rule** now clears identity values whose mapped supplier column is blank, keeps the suggestion as a warning and sends the row to review. Re-scoring the same frozen outputs: status accuracy 92.0% → 96.0%, and rows sent to review 80% → 100%.
+- **Weight units were never normalized.** Weights live in the schema's `physical_specifications` block, where `lbs` and `lb` both reached the output.
+- **Temperature had no unit check.** A garbled `°C` from the model passed as VALID; it now raises a WARNING.
+
+Re-score without API calls: `backend\.venv\Scripts\python.exe eval\run_eval.py --rescore`. CI does this and fails if `metrics.json` changes.
 
 Re-run: `backend\.venv\Scripts\python.exe scripts\benchmark.py --label mine`
 
@@ -308,10 +333,10 @@ Re-run: `backend\.venv\Scripts\python.exe scripts\benchmark.py --label mine`
 
 - [x] Persistence, non-blocking async pipeline, honest UI, retired-model fallback
 - [x] Unit normalization, review workflow, live dashboard, export, Docker, CI, deploy config
+- [x] Evaluation on hand-labelled data (incl. a held-out catalogue) → `results/metrics.json`; real Evaluation page
 
 ### Next
 
-- [ ] Evaluation script with a labelled dataset → `results/metrics.json` (the Evaluation page still shows sample data)
 - [ ] Controlled-vocabulary (LOV) normalization, e.g. `SS` / `St. Steel` → `Stainless Steel`
 - [ ] Unit conversion between equivalent units (e.g. `1 cm` → `10 mm`)
 - [ ] PostgreSQL analytics layer (SQLAlchemy, Alembic, analytics SQL) + Metabase dashboard

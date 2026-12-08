@@ -70,6 +70,7 @@ interface Overall {
   duplicates_correct: boolean;
   identity_accuracy: Ratio;
   identity_hallucinated: number;
+  identity_hallucinated_by_model: number;
   identity_blank_fields: number;
   attributes_ai_only: { precision: Ratio; recall: Ratio; f1: Ratio; gold_attributes: number };
   attributes_ai_plus_rules: { precision: Ratio; recall: Ratio; f1: Ratio; gold_attributes: number };
@@ -164,8 +165,8 @@ function EvaluationPage() {
         />
         <Headline
           label="Invented identity values"
-          value={`${o.identity_hallucinated} / ${o.identity_blank_fields}`}
-          detail="supplier left the field blank; did the AI make one up?"
+          value={`${o.identity_hallucinated_by_model} → ${o.identity_hallucinated}`}
+          detail={`of ${o.identity_blank_fields} fields the supplier left blank: made up by the model → left in the final record (the provenance rule removes them)`}
           good={o.identity_hallucinated === 0}
         />
         <Headline

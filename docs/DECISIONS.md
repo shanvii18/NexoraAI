@@ -126,3 +126,8 @@ Each entry: **what** we chose, **why**, and the **trade-off**. Newest phase at t
 - **What:** (1) Gemini puts weight and length in the schema's `physical_specifications` block, whose units were never normalized (`lbs` and `lb` both reached the output); they are now canonicalized and checked. (2) Temperature and flow had no expected units, so a garbled `°C` returned by the model passed as VALID; it now raises a WARNING.
 - **Why:** Both were visible only when real model output was scored against labels. Unit tests built from my own assumptions had missed them.
 - **Trade-off:** None; both changes are covered by `validate_features.py`.
+
+### D24. Identity provenance rule: the model may not fill a blank identity field
+- **What:** Before validation, any manufacturer, brand or part number that the model returned while the supplier's mapped column (EXACT/ALIAS) is blank is cleared. It is kept only as a warning ("AI suggestion '...' needs confirmation"), and the row becomes NEEDS_REVIEW.
+- **Why:** Evaluation run 2 showed the model copying the brand into a blank manufacturer field, which let a row that needed review pass as VALID. Identity values are facts about the supplier's product and must come from the supplier.
+- **Trade-off:** A correct guess is also removed and needs one click to confirm in the Review Queue. Columns with an uncertain mapping (AMBIGUOUS/UNMAPPED) are not trusted to say "blank", so the rule does not fire there.

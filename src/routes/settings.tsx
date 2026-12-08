@@ -27,6 +27,8 @@ interface PublicConfig {
   gemini_model_chain: string[];
   gemini_max_retries: number;
   database_connected: boolean;
+  database_issue?: string | null;
+  database_hint?: string | null;
   pipeline_concurrency: number;
   max_rows_per_run: number;
   max_upload_mb: number;
@@ -128,9 +130,18 @@ function SystemPage() {
           <Card icon={<Database className="h-4 w-4 text-muted-foreground" />} title="Storage">
             <Row
               label="MongoDB"
-              value={config.database_connected ? "connected" : "disconnected"}
+              value={
+                config.database_connected
+                  ? "connected"
+                  : `disconnected${config.database_issue ? ` (${config.database_issue})` : ""}`
+              }
               ok={config.database_connected}
             />
+            {!config.database_connected && config.database_hint ? (
+              <p className="mt-2 rounded-lg border border-warning/30 bg-warning/5 p-3 text-xs text-warning">
+                {config.database_hint}
+              </p>
+            ) : null}
             <Row label="API version" value={config.app_version} />
             <Row label="API base URL" value={API_BASE} />
           </Card>

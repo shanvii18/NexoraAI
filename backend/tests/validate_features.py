@@ -156,6 +156,33 @@ def test_physical_specs_and_new_units() -> None:
     print("PASS  physical-spec units canonical (lbs -> lb) and checked; temperature/flow units checked")
 
 
+def test_identity_provenance() -> None:
+    """Found by eval run 2: the model copied the brand into a blank manufacturer."""
+    from app.models.mapping import MappingType
+    from app.services.validation import enforce_identity_provenance
+
+    mappings = [
+        ColumnMappingResult(source_column="Mfr", target_field="manufacturer_name",
+                            mapping_type=MappingType.ALIAS, confidence=0.9, reason="alias"),
+        ColumnMappingResult(source_column="Part No.", target_field=None,
+                            mapping_type=MappingType.AMBIGUOUS, confidence=0.5, reason="?"),
+    ]
+    product = _complete_product()
+    product.identity.manufacturer_name = "Orbit Drives"  # invented: supplier cell is blank
+    cleared = enforce_identity_provenance(product, {"Mfr": None, "Part No.": None}, mappings)
+    validate_product(product)
+    assert_true(cleared == ["manufacturer_name"], f"cleared {cleared}")
+    assert_true(product.identity.manufacturer_name is None, "invented value removed")
+    assert_true(product.quality.validation_status == ValidationStatus.NEEDS_REVIEW, "-> review")
+    assert_true(any("Orbit Drives" in w for w in product.quality.warnings), "suggestion kept")
+
+    product = _complete_product()
+    cleared = enforce_identity_provenance(product, {"Mfr": "Acme", "Part No.": None}, mappings)
+    assert_true(not cleared and product.identity.manufacturer_name == "Acme", "real value kept")
+    assert_true(product.identity.manufacturer_part_number == "A-1", "uncertain mapping not trusted")
+    print("PASS  identity values the supplier left blank are not invented (-> NEEDS_REVIEW)")
+
+
 def _sample_extractor(row: dict, mappings: list[ColumnMappingResult]) -> Product:
     """Offline stand-in for Gemini that copies sample-catalogue columns."""
     product = Product()
@@ -323,6 +350,7 @@ def main() -> None:
     test_wrong_unit_for_label_is_flagged()
     test_uom_problem_makes_warning()
     test_physical_specs_and_new_units()
+    test_identity_provenance()
     test_sample_catalogue_end_to_end()
     test_row_limit()
     test_review_stats_export_with_mongo()

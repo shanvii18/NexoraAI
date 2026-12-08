@@ -46,7 +46,7 @@ from app.services.ingestion import (
     validate_file_size,
 )
 from app.services.normalizer import normalize_product
-from app.services.validation import validate_product
+from app.services.validation import enforce_identity_provenance, validate_product
 
 logger = logging.getLogger(__name__)
 
@@ -200,6 +200,7 @@ async def run_pipeline(
             async with semaphore:  # bound concurrent LLM calls (free-tier rate limits)
                 product = await asyncio.to_thread(extractor, row, mappings)
             raw_product = product.model_copy(deep=True) if on_product is not None else None
+            enforce_identity_provenance(product, row, mappings)
             product = validate_product(normalize_product(product))
             product.source.source_file = safe_filename
             product.source.source_row = source_row
