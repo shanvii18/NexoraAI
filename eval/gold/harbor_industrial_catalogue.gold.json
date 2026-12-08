@@ -1,0 +1,80 @@
+{
+  "dataset": "harbor_industrial_catalogue",
+  "file": "eval/data/harbor_industrial_catalogue.csv",
+  "role": "held-out: written after the pipeline was built, with headers and free-text specs the sample does not use",
+  "labelling": "Hand-labelled from the CSV following eval/README.md. Keys are source rows (header = row 1). Attribute values may be a list of equally correct answers.",
+  "expected_skipped_rows": [12],
+  "rows": {
+    "2": {
+      "identity": { "manufacturer_part_number": "HX-PMP-220", "brand_name": "Torrent", "manufacturer_name": "Torrent Pump Works" },
+      "attributes": { "voltage": "220 V", "power": "2 hp", "pressure": "4 bar", "weight": "31 kg" },
+      "status": "VALID"
+    },
+    "3": {
+      "identity": { "manufacturer_part_number": "HX-PMP-110", "brand_name": "Torrent", "manufacturer_name": "Torrent Pump Works" },
+      "attributes": { "voltage": "110 V", "power": "0.33 hp", "flow": "12 GPM", "weight": "9 lb" },
+      "status": "VALID"
+    },
+    "4": {
+      "identity": { "manufacturer_part_number": "HX-SOL-24", "brand_name": "Brightline", "manufacturer_name": "Brightline Controls" },
+      "attributes": { "voltage": "24 V", "size": "0.5 in", "pressure": "150 psi", "weight": "0.6 kg" },
+      "status": "VALID"
+    },
+    "5": {
+      "identity": { "manufacturer_part_number": "HX-MTR-15", "brand_name": "Orbit Drives", "manufacturer_name": null },
+      "attributes": { "power": "1.5 kW", "speed": "1450 RPM", "voltage": "400 V", "weight": "42 kg" },
+      "status": "NEEDS_REVIEW"
+    },
+    "6": {
+      "identity": { "manufacturer_part_number": "HX-MTR-07", "brand_name": "Orbit Drives", "manufacturer_name": "Orbit Drives GmbH" },
+      "attributes": { "power": "0.75 kW", "voltage": "230 V", "speed": "2850 RPM", "weight": "11.5 kg" },
+      "status": "VALID"
+    },
+    "7": {
+      "identity": { "manufacturer_part_number": "HX-FAN-300", "brand_name": "Zephyr Air", "manufacturer_name": "Zephyr Air Systems" },
+      "attributes": { "size": "300 mm", "voltage": "120 V", "noise": "65 dBA", "weight": "7 kg" },
+      "status": "VALID"
+    },
+    "8": {
+      "identity": { "manufacturer_part_number": "HX-HTR-2K", "brand_name": "Hearthline", "manufacturer_name": "Hearthline Appliances" },
+      "attributes": { "power": "2 kW", "voltage": "240 V", "temperature": "90 °C", "weight": "3.2 kg" },
+      "status": "VALID"
+    },
+    "9": {
+      "identity": { "manufacturer_part_number": "HX-GAU-100", "brand_name": "Brightline", "manufacturer_name": "Brightline Controls" },
+      "attributes": { "size": "2.5 in", "pressure": ["0-100 psi", "100 psi"], "weight": "0.3 lb" },
+      "status": "VALID"
+    },
+    "10": {
+      "identity": { "manufacturer_part_number": "HX-HOS-50", "brand_name": "Torrent", "manufacturer_name": "Torrent Pump Works" },
+      "attributes": { "length": "50 ft", "size": "1.5 in", "pressure": "60 psi", "weight": "8 lb" },
+      "status": "VALID"
+    },
+    "11": {
+      "identity": { "manufacturer_part_number": null, "brand_name": "Zephyr Air", "manufacturer_name": "Zephyr Air Systems" },
+      "attributes": { "size": "150 mm", "voltage": "230 V", "weight": "2.1 kg" },
+      "status": "NEEDS_REVIEW"
+    },
+    "13": {
+      "identity": { "manufacturer_part_number": "HX-CMP-05", "brand_name": "Aeroforge", "manufacturer_name": "Aeroforge Compressors" },
+      "attributes": { "power": "5 hp", "voltage": "230 V", "pressure": "175 psi" },
+      "status": "VALID"
+    },
+    "14": {
+      "identity": { "manufacturer_part_number": "HX-VLV-BF4", "brand_name": "Kestrel", "manufacturer_name": "Kestrel Valves" },
+      "attributes": { "size": "4 in", "pressure": "16 bar", "weight": "14 kg" },
+      "status": "VALID"
+    },
+    "15": {
+      "identity": { "manufacturer_part_number": "HX-SNS-T1", "brand_name": "Brightline", "manufacturer_name": "Brightline Controls" },
+      "attributes": { "temperature": "200 °C", "voltage": "24 V", "weight": "0.1 kg" },
+      "status": "VALID"
+    },
+    "16": {
+      "identity": { "manufacturer_part_number": "HX-PMP-DW", "brand_name": "Torrent", "manufacturer_name": "Torrent Pump Works" },
+      "attributes": { "voltage": "2 in", "power": "1 hp", "weight": "25 kg" },
+      "status": "WARNING",
+      "note": "Supplier typed a size into the Voltage field; the system must flag it, not fix it."
+    }
+  }
+}

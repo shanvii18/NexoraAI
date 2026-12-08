@@ -1,0 +1,75 @@
+{
+  "dataset": "riverside_supply_catalogue",
+  "file": "public/samples/riverside_supply_catalogue.csv",
+  "role": "development: the demo sample shipped in the app (the pipeline was built while looking at it)",
+  "labelling": "Hand-labelled from the CSV following eval/README.md. Keys are source rows (header = row 1). Attribute values may be a list of equally correct answers.",
+  "expected_skipped_rows": [13],
+  "rows": {
+    "2": {
+      "identity": { "manufacturer_part_number": "AFT-CP-150", "brand_name": "Acme Fluidtech", "manufacturer_name": "Acme Fluidtech Inc." },
+      "attributes": { "voltage": "120 V", "power": "1.5 hp", "size": "1.5 in", "pressure": "150 psi", "weight": "38 lb" },
+      "status": "VALID"
+    },
+    "3": {
+      "identity": { "manufacturer_part_number": "AFT-CP-300", "brand_name": "Acme Fluidtech", "manufacturer_name": "Acme Fluidtech Inc." },
+      "attributes": { "voltage": "230 V", "power": "3 hp", "size": "2 in", "pressure": "10 bar", "weight": "24.5 kg" },
+      "status": "VALID"
+    },
+    "4": {
+      "identity": { "manufacturer_part_number": "VM-AC-0750", "brand_name": "Volta Motors", "manufacturer_name": null },
+      "attributes": { "voltage": "460 V", "power": "0.75 kW", "speed": "1800 RPM", "size": "56C frame", "weight": "19 lb" },
+      "status": "NEEDS_REVIEW"
+    },
+    "5": {
+      "identity": { "manufacturer_part_number": "VM-AC-2200", "brand_name": "Volta Motors", "manufacturer_name": "Volta Motors Ltd" },
+      "attributes": { "voltage": "400 V", "power": "2.2 kW", "size": "90L frame", "weight": "17 kg" },
+      "status": "WARNING",
+      "note": "'90L frame' is a frame designation, not a measurement; the rules cannot verify it, so a warning is correct."
+    },
+    "6": {
+      "identity": { "manufacturer_part_number": "KV-BV-075", "brand_name": "Kestrel", "manufacturer_name": "Kestrel Valves" },
+      "attributes": { "size": "0.75 in", "pressure": "600 psi", "weight": "1.2 lb" },
+      "status": "VALID"
+    },
+    "7": {
+      "identity": { "manufacturer_part_number": "KV-BV-200", "brand_name": "Kestrel", "manufacturer_name": "Kestrel Valves" },
+      "attributes": { "size": "2 in", "pressure": "1000 psi", "weight": "4.8 lb" },
+      "status": "VALID"
+    },
+    "8": {
+      "identity": { "manufacturer_part_number": "KV-GV-100", "brand_name": "Kestrel", "manufacturer_name": "Kestrel Valves" },
+      "attributes": { "size": ["25 mm", "1 in"], "pressure": "200 psi" },
+      "status": "VALID"
+    },
+    "9": {
+      "identity": { "manufacturer_part_number": "NF-EL-90-050", "brand_name": "Northline", "manufacturer_name": "Northline Fittings Co." },
+      "attributes": { "size": "0.5 in", "weight": "0.05 kg" },
+      "status": "VALID"
+    },
+    "10": {
+      "identity": { "manufacturer_part_number": "NF-TE-075", "brand_name": "Northline", "manufacturer_name": "Northline Fittings Co." },
+      "attributes": { "size": ["19 mm", "0.75 in"] },
+      "status": "VALID"
+    },
+    "11": {
+      "identity": { "manufacturer_part_number": "BRP-SUB-050", "brand_name": "BlueRidge Pumps", "manufacturer_name": "BlueRidge Pumps" },
+      "attributes": { "voltage": "115 V", "power": "0.5 hp", "size": "1.5 in", "weight": "21 lb" },
+      "status": "VALID"
+    },
+    "12": {
+      "identity": { "manufacturer_part_number": "BRP-SUB-100", "brand_name": "BlueRidge", "manufacturer_name": "BlueRidge Pumps" },
+      "attributes": { "voltage": "230 V", "power": "1 hp", "size": "2 in", "weight": "46 lb" },
+      "status": "VALID"
+    },
+    "14": {
+      "identity": { "manufacturer_part_number": null, "brand_name": "Volta Motors", "manufacturer_name": "Volta Motors Ltd" },
+      "attributes": {},
+      "status": "NEEDS_REVIEW"
+    },
+    "15": {
+      "identity": { "manufacturer_part_number": "DW-COM-24", "brand_name": "Hearthline", "manufacturer_name": "Hearthline Appliances" },
+      "attributes": { "voltage": "208-240 V", "size": "24 in", "weight": "165 lb" },
+      "status": "VALID"
+    }
+  }
+}

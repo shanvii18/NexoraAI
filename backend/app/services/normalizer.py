@@ -72,6 +72,16 @@ EXPECTED_UNITS: dict[str, frozenset[str]] = {
     "frequency": frozenset({"Hz"}),
     "speed": frozenset({"RPM"}),
     "noise": frozenset({"dBA"}),
+    "temp": frozenset({"°C", "°F"}),  # also matches "temperature"
+    "flow": frozenset({"GPM", "L/min"}),
+}
+
+# Units allowed in the schema's dedicated physical_specifications block.
+PHYSICAL_EXPECTED_UNITS: dict[str, frozenset[str]] = {
+    "length": frozenset({"in", "mm", "cm", "ft"}),
+    "width": frozenset({"in", "mm", "cm", "ft"}),
+    "height": frozenset({"in", "mm", "cm", "ft"}),
+    "weight": frozenset({"lb", "kg", "g"}),
 }
 
 # number: 1.5 | 1,200 | 1-1/2 | 3/4 | 1 1/2 ; optional range "208-240"
@@ -213,8 +223,42 @@ def normalize_attribute(attribute: ProductAttribute) -> ProductAttribute:
     return attribute
 
 
+def normalize_physical_specifications(product: Product) -> Product:
+    """
+    Canonicalize the units of length / width / height / weight in place
+    ("lbs" -> "lb", "Kilograms" -> "kg"). Unknown units are left unchanged;
+    :func:`physical_unit_warnings` reports them.
+    """
+    specs = product.physical_specifications
+    for dimension, allowed in PHYSICAL_EXPECTED_UNITS.items():
+        unit = _canonical_unit(getattr(specs, f"{dimension}_uom"))
+        if unit in allowed:
+            setattr(specs, f"{dimension}_uom", unit)
+    return product
+
+
+def physical_unit_warnings(product: Product) -> list[str]:
+    """Warnings for physical specifications whose unit is missing or wrong."""
+    specs = product.physical_specifications
+    warnings: list[str] = []
+    for dimension, allowed in PHYSICAL_EXPECTED_UNITS.items():
+        value = getattr(specs, dimension)
+        unit = getattr(specs, f"{dimension}_uom")
+        if value is None:
+            continue
+        expected = ", ".join(sorted(allowed))
+        if not unit:
+            warnings.append(f"{dimension.title()}: {value:g} has no unit (expected {expected})")
+        elif unit not in allowed:
+            warnings.append(
+                f"{dimension.title()}: '{unit}' is not a valid unit for {dimension} "
+                f"(expected {expected})"
+            )
+    return warnings
+
+
 def normalize_product(product: Product) -> Product:
-    """Normalize every attribute of a Product in place and return it."""
+    """Normalize every attribute and the physical specifications in place."""
     for attribute in product.attributes:
         normalize_attribute(attribute)
-    return product
+    return normalize_physical_specifications(product)

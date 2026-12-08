@@ -96,3 +96,33 @@ Each entry: **what** we chose, **why**, and the **trade-off**. Newest phase at t
 - **What:** `MAX_ROWS_PER_RUN` (Render: 50) and a 25 MB upload limit.
 - **Why:** Each row is one LLM call on a free quota, and a public link can be used by anyone.
 - **Trade-off:** Large catalogues must be split.
+
+### D18. Evaluation against hand-labelled gold data, with a held-out set
+- **What:** `eval/run_eval.py` runs the real pipeline (real Gemini, no database) over two labelled catalogues and writes `results/metrics.json`. One catalogue is the demo sample (development); the other was written afterwards with different headers and free-text specs (held-out).
+- **Why:** Accuracy claims need a ground truth. A held-out set shows whether the pipeline generalises beyond the data it was built against.
+- **Trade-off:** 27 labelled rows is small, so a single error moves a metric by several points. Labels were written by one person, so there is no inter-annotator agreement.
+
+### D19. Freeze only the model's output; re-apply rules when scoring
+- **What:** The evaluator saves Gemini's raw output per row. At scoring time it runs the same `normalize_product` → `validate_product` calls as the pipeline. Attribute values are scored twice: as the model wrote them (*AI only*) and after the rules (*AI + rules*). Status is scored for the full system only.
+- **Why:** `--rescore` then tests the current rules against fixed model output, with no API cost and no LLM randomness. An "AI only" status would just measure our own unit check failing on `lbs`, so it is not reported.
+- **Trade-off:** The pipeline gains an optional `on_product` hook (unused by the API).
+
+### D20. Attribute matching by canonical key, numbers compared as numbers
+- **What:** Predicted labels map to keys (voltage, power, ...) by keyword, falling back to the unit. Values match when the numbers and canonical unit are equal (`1.50 in` = `1.5 in`). Unlabelled extras such as material are reported but not scored.
+- **Why:** The model names attributes freely ("Rated Voltage", "Motor Output"). Strict string matching would measure wording, not correctness.
+- **Trade-off:** A label the keyword table doesn't know falls back to its unit, and a very unusual label may be scored under the wrong key. `eval/test_scoring.py` pins the rules down.
+
+### D21. CI proves metrics.json is reproducible
+- **What:** CI re-scores the saved predictions (`--rescore`, no API calls) and fails if `results/metrics.json` changes.
+- **Why:** No hand-edited numbers: every metric in the README traces back to saved model output and the scoring code.
+- **Trade-off:** Changing the scoring rules means re-running `--rescore` and committing the new results.
+
+### D22. Secret-free database diagnostics
+- **What:** On a failed ping, `/health/db` and `/api/config` return an issue code (`auth_failed`, `unreachable`, `invalid_uri`, `not_configured`) and a fix hint. The redacted driver error goes to the server log only. A malformed URI no longer crashes startup.
+- **Why:** "Disconnected" alone gave no way to tell a wrong password from a missing Atlas IP rule.
+- **Trade-off:** Classification uses exception types and message text, so an unfamiliar driver message shows as `unknown`.
+
+### D23. Fixes found by the evaluation
+- **What:** (1) Gemini puts weight and length in the schema's `physical_specifications` block, whose units were never normalized (`lbs` and `lb` both reached the output); they are now canonicalized and checked. (2) Temperature and flow had no expected units, so a garbled `°C` returned by the model passed as VALID; it now raises a WARNING.
+- **Why:** Both were visible only when real model output was scored against labels. Unit tests built from my own assumptions had missed them.
+- **Trade-off:** None; both changes are covered by `validate_features.py`.

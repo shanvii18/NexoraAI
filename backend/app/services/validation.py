@@ -6,13 +6,15 @@ review-flagged record. Deterministic and offline — no external calls.
 
 Status rules (worst wins):
     NEEDS_REVIEW  a required identity field is missing
-    WARNING       identity complete, but some attribute failed a UOM check
+    WARNING       identity complete, but an attribute or physical
+                  specification failed a UOM check
     VALID         everything passed
 """
 
 from __future__ import annotations
 
 from app.models.product import Product, ValidationStatus
+from app.services.normalizer import physical_unit_warnings
 
 # Identity fields that must be present for a record to be considered complete.
 REQUIRED_IDENTITY_FIELDS: tuple[str, ...] = (
@@ -28,7 +30,7 @@ def validate_product(product: Product) -> Product:
     Compute quality metadata for an extracted Product in place.
 
     - Flags missing required identity fields (-> NEEDS_REVIEW, human review).
-    - Collects attribute UOM problems as warnings (-> WARNING).
+    - Collects attribute and physical-spec UOM problems as warnings (-> WARNING).
     - Derives a confidence score from attribute confidences when none was given.
     """
     missing = [field for field in REQUIRED_IDENTITY_FIELDS if not getattr(product.identity, field)]
@@ -40,7 +42,7 @@ def validate_product(product: Product) -> Product:
         if attribute.is_valid is False
         for message in attribute.validation_messages
         if message.startswith("UOM:")
-    ]
+    ] + physical_unit_warnings(product)
     product.quality.warnings = [
         w for w in product.quality.warnings if w not in uom_warnings
     ] + uom_warnings
