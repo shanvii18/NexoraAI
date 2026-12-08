@@ -30,9 +30,7 @@ export const Route = createFileRoute("/settings")({
   component: SettingsPage,
 });
 
-const team = [
-  { name: "Shanvi Verma", email: "shanviofficial6@gmail.com", role: "Owner" },
-];
+const team = [{ name: "Shanvi Verma", email: "shanviofficial6@gmail.com", role: "Owner" }];
 
 function SettingsPage() {
   const [threshold, setThreshold] = useState<number[]>([85]);
@@ -45,9 +43,7 @@ function SettingsPage() {
         eyebrow="Workspace / Settings"
         title="Workspace settings"
         description="Control how NEXORA classifies, validates and publishes product intelligence for your organisation."
-        actions={
-          <Button onClick={() => toast.success("Settings saved")}>Save changes</Button>
-        }
+        actions={<Button onClick={() => toast.success("Settings saved")}>Save changes</Button>}
       />
 
       <div className="grid gap-3 xl:grid-cols-2">

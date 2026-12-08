@@ -37,8 +37,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-5">
         <p className="mono-label px-2 pb-2">Platform</p>
         {navItems.map((item) => {
-          const active =
-            item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
+          const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
           const Icon = item.icon;
           return (
             <Link
@@ -115,9 +114,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium">Shanvi Verma</p>
-            <p className="truncate font-mono text-[10px] text-muted-foreground">
-              Lead Developer
-            </p>
+            <p className="truncate font-mono text-[10px] text-muted-foreground">Lead Developer</p>
           </div>
         </div>
       </div>

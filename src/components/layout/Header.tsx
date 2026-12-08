@@ -24,7 +24,11 @@ const labels: Record<string, string> = {
 
 const notifications = [
   { title: "Job 4821 completed", detail: "12,480 rows · 98.2% commerce ready", time: "12m" },
-  { title: "5 attributes need review", detail: "Confidence below auto-accept threshold", time: "38m" },
+  {
+    title: "5 attributes need review",
+    detail: "Confidence below auto-accept threshold",
+    time: "38m",
+  },
   { title: "Evaluation run v1.0 published", detail: "F1 95.1 · +1.8 vs v0.9", time: "2h" },
 ];
 
@@ -46,7 +50,10 @@ export function Header() {
       </Sheet>
 
       <nav className="hidden items-center gap-1.5 text-sm sm:flex">
-        <Link to="/" className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground">
+        <Link
+          to="/"
+          className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground"
+        >
           Nexora
         </Link>
         {crumbs.map((seg, i) => (
@@ -106,7 +113,9 @@ export function Header() {
           <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuLabel>
               <p className="text-sm">Shanvi Verma</p>
-              <p className="font-mono text-[10px] text-muted-foreground">shanviofficial@gmail.com</p>
+              <p className="font-mono text-[10px] text-muted-foreground">
+                shanviofficial@gmail.com
+              </p>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem>Profile</DropdownMenuItem>
