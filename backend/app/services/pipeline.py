@@ -3,37 +3,52 @@ End-to-end enrichment pipeline.
 
 Connects the existing building blocks:
 
-    CSV bytes
-      -> ingestion (preserve original rows)
+    CSV/XLSX bytes
+      -> ingestion (validate type/size, preserve original rows)
       -> column mapping (deterministic)
-      -> Gemini extraction (per row)
+      -> Gemini extraction (per row, in a worker thread)
       -> validation / quality scoring
       -> MongoDB persistence (best-effort, never blocks success)
       -> delivery-format CSV
 
 Failures are captured per row and never converted into fake successes.
+
+Design note: ``run_pipeline`` is ``async`` so it can be awaited directly from a
+FastAPI route. The Gemini SDK call is blocking, so each row's extractor runs
+in ``asyncio.to_thread`` to keep the event loop free for other requests.
 """
 
 from __future__ import annotations
 
 import asyncio
+import logging
+from collections.abc import Callable
 from datetime import datetime, timezone
-from typing import Any, Callable
+from typing import Any
 
 from pydantic import BaseModel, Field
 
-from app.models.mapping import ColumnMappingResult, MappingType
-from app.models.product import Product
+from app.models.mapping import ColumnMappingResult
+from app.models.product import Product, StoredProduct
 from app.services.column_mapper import map_columns
 from app.services.delivery import products_to_delivery_csv
 from app.services.gemini import extract_product
-from app.services.ingestion import read_csv
+from app.services.ingestion import (
+    read_catalogue_file,
+    sanitize_filename,
+    validate_extension,
+    validate_file_size,
+)
 from app.services.validation import validate_product
+
+logger = logging.getLogger(__name__)
 
 RowExtractor = Callable[[dict[str, Any], list[ColumnMappingResult]], Product]
 
 
 class PipelineRowStatus:
+    """String constants for per-row outcomes."""
+
     SUCCESS = "success"
     ERROR = "error"
 
@@ -59,102 +74,120 @@ class PipelineResult(BaseModel):
     delivery_csv: str
     rows: list[PipelineRowResult] = Field(default_factory=list)
     product_count: int = 0
+    persisted_count: int = 0
+    persistence_error: str | None = None
 
 
 def _row_to_dict(row: Any) -> dict[str, Any]:
-    """Convert a pandas Series row into a plain JSON-safe dict."""
+    """Convert a pandas Series row into a plain JSON-safe dict (NaN -> None)."""
     return {
         str(key): (
-            None
-            if value is None or (isinstance(value, float) and value != value)
-            else value
+            None if value is None or (isinstance(value, float) and value != value) else value
         )
         for key, value in row.items()
     }
 
 
-def run_pipeline(
+async def _prepare_persistence() -> str | None:
+    """
+    Check MongoDB once per run and create indexes.
+
+    Returns ``None`` when the database is usable, otherwise a short reason.
+    Checking once avoids waiting for a server-selection timeout on every row
+    when the database is down.
+    """
+    from app.core.database import ping_database
+    from app.services import repository  # local import avoids cycle at module load
+
+    ok, error = await ping_database()
+    if not ok:
+        # Full driver error goes to the server log only; clients get a short reason.
+        logger.warning("MongoDB ping failed: %s", error)
+        return "Database unavailable — products were processed but not saved."
+    try:
+        await repository.ensure_product_indexes()
+    except Exception as exc:  # noqa: BLE001 — indexes are best-effort
+        logger.warning("Could not ensure product indexes: %s", exc)
+    return None
+
+
+async def run_pipeline(
     content: bytes,
     filename: str,
     extractor: RowExtractor = extract_product,
     persist: bool = True,
 ) -> PipelineResult:
     """
-    Run the full enrichment pipeline over CSV ``content``.
+    Run the full enrichment pipeline over an uploaded catalogue.
 
-    ``extractor`` defaults to the live Gemini extractor but can be replaced
-    for offline testing. ``persist`` controls MongoDB writes; when False the
-    pipeline still produces a delivery CSV (useful for local validation).
+    Args:
+        content: Raw file bytes (CSV or XLSX).
+        filename: Original file name; its extension selects the parser.
+        extractor: Row -> Product function. Defaults to the live Gemini
+            extractor; tests and benchmarks pass an offline stand-in.
+        persist: When True, store each product in MongoDB (if reachable).
+
+    Raises:
+        IngestionError: The file type, size, or contents are invalid.
     """
-    dataframe = read_csv(content)
-    column_names = [str(column) for column in dataframe.columns]
-    mappings = map_columns(column_names)
+    safe_filename = sanitize_filename(filename)
+    file_type = validate_extension(safe_filename)
+    validate_file_size(len(content))
+    dataframe = read_catalogue_file(content, file_type)
 
-    from app.services import repository  # local import avoids cycle at module load
+    mappings = map_columns([str(column) for column in dataframe.columns])
 
-    loop = asyncio.new_event_loop()
-    try:
-        if persist:
-            try:
-                loop.run_until_complete(repository.ensure_product_indexes())
-            except Exception:  # noqa: BLE001 — indexes are best-effort
-                pass
+    persistence_error: str | None = None
+    if persist:
+        persistence_error = await _prepare_persistence()
+        if persistence_error:
+            logger.warning("Persistence disabled for this run: %s", persistence_error)
 
-        successful_products: list[Product] = []
-        row_results: list[PipelineRowResult] = []
-        succeeded = 0
-        failed = 0
+    from app.services import repository
 
-        for index, raw_row in dataframe.iterrows():
-            row = _row_to_dict(raw_row)
-            row_result = PipelineRowResult(
-                row_index=int(index) + 2, status=PipelineRowStatus.SUCCESS
-            )
+    products: list[Product] = []
+    row_results: list[PipelineRowResult] = []
 
-            try:
-                product = extractor(row, mappings)
-                product = validate_product(product)
+    for position, (_, raw_row) in enumerate(dataframe.iterrows()):
+        source_row = position + 2  # +1 for 1-based rows, +1 for the header row
+        row_result = PipelineRowResult(row_index=source_row, status=PipelineRowStatus.SUCCESS)
 
-                product.source.source_file = filename
-                product.source.source_row = int(index) + 2
-                product.source.source_type = "csv"
-                product.source.processed_at = datetime.now(timezone.utc)
+        try:
+            product = await asyncio.to_thread(extractor, _row_to_dict(raw_row), mappings)
+            product = validate_product(product)
+            product.source.source_file = safe_filename
+            product.source.source_row = source_row
+            product.source.source_type = file_type
+            product.source.processed_at = datetime.now(timezone.utc)
 
-                persisted = False
-                if persist:
-                    try:
-                        pid = loop.run_until_complete(repository.save_product(product))
-                        product.product_id = pid  # type: ignore[attr-defined]
-                        row_result.product_id = pid
-                        persisted = True
-                    except Exception:  # noqa: BLE001 — DB down must not fail the row
-                        persisted = False
+            if persist and persistence_error is None:
+                try:
+                    product_id = await repository.save_product(product)
+                    product = StoredProduct.from_product(product, product_id)
+                    row_result.product_id = product_id
+                    row_result.persisted = True
+                except Exception as exc:  # noqa: BLE001 — DB failure must not fail the row
+                    logger.warning("Row %s not persisted: %s", source_row, exc)
 
-                row_result.persisted = persisted
-                row_result.validation_status = (
-                    product.quality.validation_status.value
-                    if product.quality.validation_status
-                    else None
-                )
-                successful_products.append(product)
-                succeeded += 1
-            except Exception as exc:  # noqa: BLE001 — record, never fake success
-                row_result.status = PipelineRowStatus.ERROR
-                row_result.error = str(exc) or exc.__class__.__name__
-                failed += 1
+            status = product.quality.validation_status
+            row_result.validation_status = status.value if status else None
+            products.append(product)
+        except Exception as exc:  # noqa: BLE001 — record the failure, never fake success
+            row_result.status = PipelineRowStatus.ERROR
+            row_result.error = str(exc) or exc.__class__.__name__
+            logger.info("Row %s failed: %s", source_row, row_result.error)
 
-            row_results.append(row_result)
+        row_results.append(row_result)
 
-        delivery_csv = products_to_delivery_csv(successful_products)
-    finally:
-        loop.close()
-
+    succeeded = sum(1 for r in row_results if r.status == PipelineRowStatus.SUCCESS)
     return PipelineResult(
-        filename=filename,
+        filename=safe_filename,
         total_rows=len(dataframe),
         succeeded=succeeded,
-        failed=failed,
-        delivery_csv=delivery_csv,
+        failed=len(row_results) - succeeded,
+        delivery_csv=products_to_delivery_csv(products),
         rows=row_results,
-        product_count=len(successful_products),
+        product_count=len(products),
+        persisted_count=sum(1 for r in row_results if r.persisted),
+        persistence_error=persistence_error if persist else None,
     )

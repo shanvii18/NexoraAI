@@ -9,9 +9,11 @@ Uses a fake extractor so it runs fully offline (no Gemini, no MongoDB).
 
 from __future__ import annotations
 
+import asyncio
 import csv
 import io
 import sys
+import time
 from pathlib import Path
 
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
@@ -27,7 +29,10 @@ from app.models.product import (  # noqa: E402
     ValidationStatus,
 )
 from app.services.delivery import DELIVERY_COLUMNS, product_to_delivery_row  # noqa: E402
-from app.services.pipeline import PipelineResult, run_pipeline  # noqa: E402
+from app.models.product import StoredProduct  # noqa: E402
+from app.services.ingestion import IngestionError  # noqa: E402
+from app.services.pipeline import PipelineResult  # noqa: E402
+from app.services.pipeline import run_pipeline as run_pipeline_async  # noqa: E402
 from app.services.validation import validate_product  # noqa: E402
 
 SAMPLE_CSV = (
@@ -36,6 +41,11 @@ SAMPLE_CSV = (
     "MPN-002,Beta,Beta Corp,Industrial Valve,240 V\n"
     "MPN-003,Gamma,,Motor Assembly,\n"
 )
+
+
+def run_pipeline(**kwargs) -> PipelineResult:
+    """Run the async pipeline from synchronous test code."""
+    return asyncio.run(run_pipeline_async(**kwargs))
 
 
 def assert_true(condition: bool, message: str) -> None:
@@ -201,6 +211,91 @@ def test_pipeline_run_endpoint_registered() -> None:
     print("PASS  pipeline run endpoint returns structure")
 
 
+def test_stored_product_keeps_id() -> None:
+    """Regression: setting product_id on a plain Product used to raise ValueError."""
+    product = fake_extractor({"MPN": "MPN-9", "Brand": "Acme"}, [])
+    stored = StoredProduct.from_product(product, "abc123")
+    row = product_to_delivery_row(stored)
+    assert_true(row["product_id"] == "abc123", "Delivery row should carry product_id")
+    assert_true("product_id" not in Product.model_json_schema()["properties"],
+                "Gemini schema (Product) must not contain product_id")
+    print("PASS  StoredProduct carries product_id; Gemini schema does not")
+
+
+def test_pipeline_persist_with_db_down_is_fast() -> None:
+    """Regression: DB down must not add a timeout per row, and must be reported."""
+    start = time.perf_counter()
+    result = run_pipeline(
+        content=SAMPLE_CSV.encode("utf-8"),
+        filename="sample.csv",
+        extractor=fake_extractor,
+        persist=True,  # no lifespan here, so the Mongo client is not initialised
+    )
+    elapsed = time.perf_counter() - start
+    assert_true(result.succeeded == 3, "Rows should still succeed without a DB")
+    assert_true(result.persisted_count == 0, "Nothing can be persisted without a DB")
+    assert_true(result.persistence_error is not None, "Run should explain why nothing persisted")
+    assert_true(elapsed < 3, f"Should not wait per row for the DB (took {elapsed:.1f}s)")
+    print("PASS  DB down -> rows succeed, persistence_error reported, no per-row timeout")
+
+
+def test_pipeline_accepts_xlsx() -> None:
+    import pandas as pd
+
+    buffer = io.BytesIO()
+    pd.read_csv(io.StringIO(SAMPLE_CSV), dtype=str).to_excel(buffer, index=False)
+    result = run_pipeline(
+        content=buffer.getvalue(), filename="sample.xlsx", extractor=fake_extractor, persist=False
+    )
+    assert_true(result.succeeded == 3, f"XLSX should process 3 rows, got {result.succeeded}")
+    print("PASS  pipeline accepts XLSX")
+
+
+def test_pipeline_rejects_bad_extension() -> None:
+    try:
+        run_pipeline(content=b"a,b\n1,2\n", filename="notes.txt",
+                     extractor=fake_extractor, persist=False)
+        raise AssertionError("A .txt upload should be rejected")
+    except IngestionError as exc:
+        assert_true(exc.status_code == 415, "Unsupported type should be 415")
+    print("PASS  pipeline rejects unsupported file type (415)")
+
+
+def test_pipeline_persists_when_mongo_available() -> None:
+    """End-to-end persistence against a real MongoDB; skipped if none is running."""
+    from app.core import database
+
+    async def scenario() -> PipelineResult | None:
+        await database.connect_to_mongo()
+        try:
+            ok, _ = await database.ping_database()
+            if not ok:
+                return None
+            result = await run_pipeline_async(
+                content=SAMPLE_CSV.encode("utf-8"), filename="persist.csv",
+                extractor=fake_extractor, persist=True,
+            )
+            from app.services import repository
+            for row in result.rows:
+                stored = await repository.get_product(row.product_id)
+                assert_true(stored is not None and stored.product_id == row.product_id,
+                            "Saved product should be readable by its id")
+            await database.get_database()["products"].delete_many({"source.source_file": "persist.csv"})
+            return result
+        finally:
+            await database.close_mongo_connection()
+
+    result = asyncio.run(scenario())
+    if result is None:
+        print("SKIP  real MongoDB persistence (no MongoDB reachable at MONGODB_URI)")
+        return
+    assert_true(result.persisted_count == 3, f"Expected 3 persisted, got {result.persisted_count}")
+    assert_true(all(r.product_id for r in result.rows), "Every row should get a product_id")
+    reader = list(csv.DictReader(io.StringIO(result.delivery_csv)))
+    assert_true(all(r["product_id"] for r in reader), "Delivery CSV should contain product_ids")
+    print("PASS  real MongoDB persistence + product_id in delivery CSV")
+
+
 def main() -> None:
     test_pipeline_offline_success()
     test_pipeline_records_failures()
@@ -210,6 +305,11 @@ def main() -> None:
     test_export_endpoint_returns_csv()
     test_products_endpoint_degrades()
     test_pipeline_run_endpoint_registered()
+    test_stored_product_keeps_id()
+    test_pipeline_persist_with_db_down_is_fast()
+    test_pipeline_accepts_xlsx()
+    test_pipeline_rejects_bad_extension()
+    test_pipeline_persists_when_mongo_available()
     print("\nAll pipeline validation checks passed.")
 
 

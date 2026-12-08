@@ -1,15 +1,47 @@
 /**
  * Thin client for the NEXORA FastAPI backend.
  *
- * All calls are best-effort: callers should catch errors and fall back to
- * local/mock behaviour so the UI never hard-fails when the backend (or its
- * integrations) are unavailable. The base URL can be overridden with
- * VITE_API_BASE (defaults to the local FastAPI dev server).
+ * Base URL resolution:
+ *   1. VITE_API_BASE (set it in Vercel → Project → Environment Variables).
+ *   2. In local dev only, fall back to the FastAPI dev server.
+ *   3. In a production build without VITE_API_BASE, the backend is treated
+ *      as "not configured" — we never call 127.0.0.1 from a visitor's browser.
  */
 
-export const API_BASE: string =
-  (import.meta.env["VITE_API_BASE"] as string | undefined) ??
-  "http://127.0.0.1:8000";
+const DEV_API_BASE = "http://127.0.0.1:8000";
+
+export const API_BASE: string | null =
+  (import.meta.env["VITE_API_BASE"] as string | undefined)?.replace(/\/$/, "") ||
+  (import.meta.env.DEV ? DEV_API_BASE : null);
+
+export class BackendNotConfiguredError extends Error {
+  constructor() {
+    super("Backend is not connected in this deployment.");
+    this.name = "BackendNotConfiguredError";
+  }
+}
+
+function apiUrl(path: string): string {
+  if (!API_BASE) throw new BackendNotConfiguredError();
+  return `${API_BASE}${path}`;
+}
+
+/** Ping GET /health with a timeout. Resolves true only on HTTP 200. */
+export async function checkBackendHealth(timeoutMs = 4000): Promise<boolean> {
+  if (!API_BASE) return false;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(`${API_BASE}/health`, {
+      signal: controller.signal,
+    });
+    return response.ok;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export interface IngestionProfile {
   rows: number;
@@ -51,6 +83,8 @@ export interface PipelineResult {
   delivery_csv: string;
   rows: PipelineRowResult[];
   product_count: number;
+  persisted_count: number;
+  persistence_error: string | null;
 }
 
 async function asJson(response: Response) {
@@ -70,17 +104,15 @@ async function asJson(response: Response) {
 export async function uploadCatalogue(file: File): Promise<UploadResponse> {
   const form = new FormData();
   form.append("file", file);
-  const response = await fetch(`${API_BASE}/api/ingestion/upload`, {
+  const response = await fetch(apiUrl("/api/ingestion/upload"), {
     method: "POST",
     body: form,
   });
   return (await asJson(response)) as UploadResponse;
 }
 
-export async function mapColumns(
-  columns: string[],
-): Promise<ColumnMapping[]> {
-  const response = await fetch(`${API_BASE}/api/ingestion/map-columns`, {
+export async function mapColumns(columns: string[]): Promise<ColumnMapping[]> {
+  const response = await fetch(apiUrl("/api/ingestion/map-columns"), {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ columns }),
@@ -89,29 +121,23 @@ export async function mapColumns(
   return data.mappings;
 }
 
-export async function runPipeline(
-  file: File,
-  persist = true,
-): Promise<PipelineResult> {
+export async function runPipeline(file: File, persist = true): Promise<PipelineResult> {
   const form = new FormData();
   form.append("file", file);
-  const response = await fetch(
-    `${API_BASE}/api/pipeline/run?persist=${persist}`,
-    { method: "POST", body: form },
-  );
+  const response = await fetch(apiUrl(`/api/pipeline/run?persist=${persist}`), {
+    method: "POST",
+    body: form,
+  });
   return (await asJson(response)) as PipelineResult;
 }
 
 export async function getProducts(limit = 50): Promise<unknown[]> {
-  const response = await fetch(
-    `${API_BASE}/api/products?limit=${limit}`,
-    { method: "GET" },
-  );
+  const response = await fetch(apiUrl(`/api/products?limit=${limit}`), { method: "GET" });
   return (await asJson(response)) as unknown[];
 }
 
 export async function getDeliveryCsv(): Promise<string> {
-  const response = await fetch(`${API_BASE}/api/export/delivery`, {
+  const response = await fetch(apiUrl("/api/export/delivery"), {
     method: "GET",
   });
   if (!response.ok) throw new Error(`Delivery export failed (${response.status})`);

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Sparkles, TrendingDown, TrendingUp, CircleDot } from "lucide-react";
-import { AppShell } from "@/components/layout/AppShell";
+import { AppShell, SampleDataBadge } from "@/components/layout/AppShell";
 import {
   ChartFrame,
   VolumeChart,
@@ -32,9 +32,11 @@ export const Route = createFileRoute("/")({
 });
 
 const jobStatus = {
-  completed: "text-success border-[color-mix(in_oklab,var(--success)_35%,transparent)] bg-[color-mix(in_oklab,var(--success)_12%,transparent)]",
+  completed:
+    "text-success border-[color-mix(in_oklab,var(--success)_35%,transparent)] bg-[color-mix(in_oklab,var(--success)_12%,transparent)]",
   running: "text-primary border-primary/35 bg-primary/10",
-  failed: "text-danger border-[color-mix(in_oklab,var(--danger)_35%,transparent)] bg-[color-mix(in_oklab,var(--danger)_12%,transparent)]",
+  failed:
+    "text-danger border-[color-mix(in_oklab,var(--danger)_35%,transparent)] bg-[color-mix(in_oklab,var(--danger)_12%,transparent)]",
 };
 
 function Dashboard() {
@@ -47,17 +49,18 @@ function Dashboard() {
           style={{ background: "var(--gradient-brand)" }}
         />
         <div className="relative max-w-2xl">
-          <span className="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface-raised px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-            <Sparkles className="h-3 w-3 text-primary" />
-            Pipeline v1.0 · 34 catalogues connected
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface-raised px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+              <Sparkles className="h-3 w-3 text-primary" />
+              Pipeline v1.0
+            </span>
+            <SampleDataBadge />
+          </div>
           <h1 className="mt-5 text-4xl font-semibold leading-[1.08] lg:text-[52px]">
-            Product Intelligence,{" "}
-            <span className="text-gradient-brand">Automated.</span>
+            Product Intelligence, <span className="text-gradient-brand">Automated.</span>
           </h1>
           <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-muted-foreground">
-            Transform fragmented industrial product data into trusted, commerce-ready
-            intelligence.
+            Transform fragmented industrial product data into trusted, commerce-ready intelligence.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link
@@ -147,7 +150,10 @@ function Dashboard() {
 
       <div className="-mt-2 grid gap-2 sm:grid-cols-4">
         {validationSplit.map((v) => (
-          <div key={v.key} className="flex items-center gap-2 rounded-lg border border-hairline px-3 py-2">
+          <div
+            key={v.key}
+            className="flex items-center gap-2 rounded-lg border border-hairline px-3 py-2"
+          >
             <CircleDot
               className="h-3.5 w-3.5"
               style={{
@@ -209,13 +215,19 @@ function Dashboard() {
           <table className="w-full min-w-[720px] text-sm">
             <thead>
               <tr className="border-b border-hairline">
-                {["Job", "Source file", "Rows", "Status", "Commerce ready", "Duration", "Started"].map(
-                  (h) => (
-                    <th key={h} className="mono-label px-5 py-2.5 text-left font-normal">
-                      {h}
-                    </th>
-                  ),
-                )}
+                {[
+                  "Job",
+                  "Source file",
+                  "Rows",
+                  "Status",
+                  "Commerce ready",
+                  "Duration",
+                  "Started",
+                ].map((h) => (
+                  <th key={h} className="mono-label px-5 py-2.5 text-left font-normal">
+                    {h}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
@@ -243,7 +255,9 @@ function Dashboard() {
                     </span>
                   </td>
                   <td className="px-5 py-3 font-mono text-xs tabular-nums">{j.ready}</td>
-                  <td className="px-5 py-3 font-mono text-xs text-muted-foreground">{j.duration}</td>
+                  <td className="px-5 py-3 font-mono text-xs text-muted-foreground">
+                    {j.duration}
+                  </td>
                   <td className="px-5 py-3 text-xs text-muted-foreground">{j.started}</td>
                 </tr>
               ))}

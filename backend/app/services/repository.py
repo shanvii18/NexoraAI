@@ -16,12 +16,12 @@ from datetime import datetime, timezone
 from pymongo import ASCENDING, IndexModel
 
 from app.core.database import get_database
-from app.models.product import Product
+from app.models.product import Product, StoredProduct
 
 PRODUCTS_COLLECTION = "products"
 
-# Fields added at storage time that are not part of the Product schema.
-_STORAGE_FIELDS = ("product_id", "ingested_at", "_id")
+# Storage-only fields that are not part of the StoredProduct schema.
+_STORAGE_ONLY_FIELDS = ("ingested_at", "_id")
 
 
 async def ensure_product_indexes() -> None:
@@ -57,7 +57,7 @@ async def save_product(product: Product, product_id: str | None = None) -> str:
     return pid
 
 
-async def get_product(product_id: str) -> Product | None:
+async def get_product(product_id: str) -> StoredProduct | None:
     """Return a single Product by product_id, or None if absent."""
     database = get_database()
     doc = await database[PRODUCTS_COLLECTION].find_one({"product_id": product_id})
@@ -70,7 +70,7 @@ async def list_products(
     limit: int = 50,
     skip: int = 0,
     validation_status: str | None = None,
-) -> list[Product]:
+) -> list[StoredProduct]:
     """List stored Products, newest first, optionally filtered by status."""
     database = get_database()
     query: dict = {}
@@ -84,7 +84,7 @@ async def list_products(
         .skip(max(0, skip))
         .limit(max(1, limit))
     )
-    products: list[Product] = []
+    products: list[StoredProduct] = []
     async for doc in cursor:
         product = _doc_to_product(doc)
         if product is not None:
@@ -101,10 +101,11 @@ async def count_products(validation_status: str | None = None) -> int:
     return int(await database[PRODUCTS_COLLECTION].count_documents(query))
 
 
-def _doc_to_product(doc: dict) -> Product | None:
-    for field in _STORAGE_FIELDS:
+def _doc_to_product(doc: dict) -> StoredProduct | None:
+    """Convert a MongoDB document into a StoredProduct (keeps product_id)."""
+    for field in _STORAGE_ONLY_FIELDS:
         doc.pop(field, None)
     try:
-        return Product.model_validate(doc)
+        return StoredProduct.model_validate(doc)
     except Exception:  # noqa: BLE001 — skip corrupt documents rather than 500
         return None

@@ -1,544 +1,117 @@
-# NEXORA Labs
+# NEXORA — AI Product Intelligence for Industrial Commerce
 
-Build a visually stunning, premium enterprise AI SaaS frontend for a product called NEXORA.
+**Turn messy supplier catalogues (CSV/XLSX) into structured, validated, commerce-ready product records using FastAPI, Gemini structured output, Pydantic and MongoDB.**
 
-NEXORA is an AI-powered Product Intelligence platform for industrial commerce. It transforms fragmented and messy industrial product data into structured, normalized, validated and commerce-ready product intelligence.
+🔗 **Live frontend:** https://nexora-ai-opal-tau.vercel.app/
 
-CORE DESIGN DIRECTION:
+> **Honest status:** the live site is the React frontend only. Pages marked
+> **Sample data** show illustrative records. The real pipeline (upload → Gemini
+> extraction → validation → MongoDB → delivery CSV) runs when you start the
+> FastAPI backend locally — see [Run locally](#run-locally). A hosted backend is
+> planned (see [Roadmap](#roadmap)).
 
-Create a futuristic, premium, technical and sophisticated interface.
+---
 
-The UI should feel like:
+## What it does
 
-- A high-end AI infrastructure startup
+1. **Ingest** — validate file type and size, parse CSV/XLSX with Pandas, profile columns, empty columns and duplicates.
+2. **Map** — map supplier headers to product fields with deterministic rules (exact match + curated aliases). Unclear headers are marked `AMBIGUOUS`, never guessed.
+3. **Extract** — send each row to Gemini with a **Pydantic JSON schema** as the response format, so the model must return a valid `Product`. Deterministic mappings override the model's output.
+4. **Validate** — required-field checks, confidence score, `VALID` / `NEEDS_REVIEW` status.
+5. **Store** — save to MongoDB (async PyMongo). If the database is down, rows still process and the run reports why nothing was saved.
+6. **Deliver** — export a flat delivery-format CSV.
 
-- Enterprise data intelligence software
+Failures are recorded per row. The pipeline never turns a failed row into a fake success.
 
-- Modern developer tooling
+## Architecture
 
-- Premium B2B SaaS
-
-- Technically impressive and trustworthy
-
-DO NOT make it look like a generic admin dashboard or a typical college project.
-
-VISUAL STYLE:
-
-- Extremely polished dark mode as the primary experience
-
-- Also provide a beautiful light mode
-
-- Add a clearly visible theme toggle in the sidebar/header
-
-- Dark mode should use near-black / deep charcoal backgrounds
-
-- Use subtle electric blue / violet / cyan accent lighting
-
-- Use tasteful gradients
-
-- Subtle glassmorphism where appropriate
-
-- Thin borders
-
-- Soft shadows
-
-- Elegant cards
-
-- High-quality typography
-
-- Excellent spacing
-
-- Strong visual hierarchy
-
-- Subtle glow effects around important interactive elements
-
-- Minimal but sophisticated animations
-
-- Smooth hover states
-
-- Smooth page transitions
-
-- Micro-interactions on buttons, cards and status indicators
-
-IMPORTANT:
-
-Do NOT overuse gradients, neon colors, glass effects or animations.
-
-The result must remain professional and enterprise-grade.
-
-BRANDING:
-
-Brand:
-
-NEXORA
-
-Tagline:
-
-"AI-Powered Product Intelligence for Industrial Commerce"
-
-Create a sophisticated NEXORA logo/wordmark using typography and a minimal geometric symbol.
-
-Use the branding consistently throughout the application.
-
-LAYOUT:
-
-Create a persistent premium sidebar.
-
-Sidebar:
-
-- NEXORA logo
-
-- Dashboard
-
-- Ingestion
-
-- Products
-
-- Review Queue
-
-- Evaluation
-
-- Export
-
-- Settings
-
-Bottom of sidebar:
-
-- Theme toggle
-
-- User profile
-
-TOP HEADER:
-
-- Breadcrumb
-
-- Search
-
-- Notifications
-
-- User avatar
-
-DASHBOARD:
-
-Create a cinematic but professional analytics dashboard.
-
-Hero section:
-
-"Product Intelligence, Automated."
-
-Subtitle:
-
-"Transform fragmented industrial product data into trusted, commerce-ready intelligence."
-
-Primary CTA:
-
-"Enrich Products"
-
-Secondary CTA:
-
-"View Evaluation"
-
-Metrics cards:
-
-- Products Processed
-
-- Commerce Ready
-
-- Needs Review
-
-- LOV Compliance
-
-Each card should have:
-
-- Large metric
-
-- Percentage change
-
-- Small contextual description
-
-- Subtle visual indicator
-
-Create beautiful charts for:
-
-- Processing volume
-
-- Validation status
-
-- Attribute completeness
-
-- LOV/UOM compliance
-
-Add a "Recent Enrichment Jobs" table.
-
-PRODUCT INGESTION:
-
-Create a beautiful drag-and-drop upload experience.
-
-Large central upload zone with:
-
-"Drop your catalogue here"
-
-Support:
-
-CSV
-
-XLSX
-
-Show:
-
-- File name
-
-- File size
-
-- Rows detected
-
-- Validation status
-
-CTA:
-
-"Start Enrichment"
-
-When processing:
-
-show a sophisticated pipeline visualization:
-
-INGEST
-
-→ EXTRACT
-
-→ NORMALIZE
-
-→ VALIDATE
-
-→ ENRICH
-
-→ READY
-
-Each stage should have a status indicator.
-
-PRODUCT INTELLIGENCE:
-
-Create a premium product detail page.
-
-Top:
-
-Manufacturer logo/name
-
-Brand
-
-MPN
-
-Product title
-
-Validation status
-
-Overall confidence score
-
-Create sections:
-
-CLASSIFICATION
-
-ATTRIBUTES
-
-COMMERCE CONTENT
-
-EVIDENCE
-
-DIGITAL ASSETS
-
-For every attribute display:
-
-Attribute Name
-
-Raw Value
-
-Normalized Value
-
-UOM
-
-Confidence
-
-Validation status
-
-Example:
-
-Voltage Rating
-
-120 volts → 120 V
-
-99% confidence
-
-✓ LOV compliant
-
-Make confidence visually intuitive.
-
-EVIDENCE:
-
-Create an elegant evidence panel.
-
-Example:
-
-Voltage Rating
-
-120 V
-
-Source:
-
-Manufacturer documentation
-
-Evidence:
-
-"Rated voltage: 120 volts"
-
-Confidence:
-
-96%
-
-Show a "View Source" button.
-
-HUMAN REVIEW:
-
-Create a sophisticated review queue.
-
-Each review card should clearly show:
-
-WHY THIS NEEDS REVIEW
-
-Field
-
-AI Value
-
-Expected/Allowed Value
-
-Confidence
-
-Evidence
-
-Actions:
-
-Approve
-
-Edit
-
-Reject
-
-Use different visual states for:
-
-VALID
-
-WARNING
-
-NEEDS REVIEW
-
-INVALID
-
-EVALUATION:
-
-This page is extremely important.
-
-Create an impressive evaluation dashboard showing actual measurable system performance.
-
-Metrics:
-
-- Required Field Completion
-
-- Attribute Normalization
-
-- LOV Compliance
-
-- UOM Compliance
-
-- Validation Rate
-
-- Human Review Rate
-
-Include:
-
-- Accuracy charts
-
-- Compliance charts
-
-- Processing performance
-
-- Field-level breakdown
-
-Add a section:
-
-"Evaluation Dataset"
-
-with:
-
-Products evaluated
-
-Fields evaluated
-
-Validation checks performed
-
-Clearly design this as an engineering evaluation dashboard, not marketing analytics.
-
-EXPORT:
-
-Create an elegant export interface.
-
-Options:
-
-JSON
-
-CSV
-
-Filters:
-
-Approved
-
-Needs Review
-
-All Products
-
-CTA:
-
-"Export Catalogue"
-
-PRODUCT TABLE:
-
-Create a powerful searchable/filterable product table.
-
-Columns:
-
-Product
-
-Manufacturer
-
-MPN
-
-Category
-
-Attributes
-
-Confidence
-
-Validation
-
-Last Updated
-
-Use badges and compact status indicators.
-
-INTERACTIONS:
-
-Add:
-
-- Tooltips
-
-- Hover states
-
-- Dropdowns
-
-- Search
-
-- Filters
-
-- Sort controls
-
-- Tabs
-
-- Modals where appropriate
-
-- Toast notifications
-
-- Loading states
-
-- Empty states
-
-- Error states
-
-DARK/LIGHT MODE:
-
-Implement a real theme toggle.
-
-Dark mode:
-
-Premium near-black enterprise aesthetic with subtle blue/violet/cyan accents.
-
-Light mode:
-
-Clean white/off-white workspace with subtle blue accents and excellent contrast.
-
-Both themes must look intentionally designed.
-
-Do NOT simply invert colors.
-
-RESPONSIVENESS:
-
-Desktop-first because this is an enterprise data platform, but ensure tablet and mobile layouts remain usable.
-
-MOCK DATA:
-
-Use realistic industrial products:
-
-- Dishwashers
-
-- Pipe fittings
-
-- Valves
-
-- Pumps
-
-- Industrial motors
-
-Use realistic product attributes and validation states.
-
-ARCHITECTURE:
-
-Create reusable React components.
-
-Keep pages modular.
-
-Keep mock data separated from UI components.
-
-Structure the frontend so it can later consume REST APIs from a FastAPI backend.
-
-IMPORTANT:
-
-This is FRONTEND ONLY for now.
-
-Do NOT implement real Gemini API calls.
-
-Do NOT implement MongoDB.
-
-Do NOT implement authentication.
-
-Do NOT invent a backend.
-
-Focus heavily on visual quality, UX, polish and professional presentation.
-
-The final result should be something I could confidently show to:
-
-- Hackathon judges
-
-- Recruiters
-
-- FAANG interviewers
-
-- Enterprise software engineers
-
-It should look like a serious product, not a student dashboard.
-
-This project was built with [Lovable](https://lovable.dev).
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/47191ef6-6eef-4c2e-bcbc-09256d3d0db5).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+```mermaid
+flowchart LR
+    UI[React + TanStack Start<br/>Vercel] -->|REST / JSON| API[FastAPI]
+    API --> ING[Ingest<br/>Pandas]
+    ING --> MAP[Map columns<br/>rules + aliases]
+    MAP --> EXT[Extract<br/>Gemini + Pydantic schema]
+    EXT --> VAL[Validate<br/>quality score]
+    VAL --> DB[(MongoDB)]
+    VAL --> CSV[Delivery CSV]
 ```
+
+## Tech stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React 19, TypeScript (strict), TanStack Start/Router, Vite, Tailwind CSS 4, shadcn/ui (Radix), Recharts |
+| Backend | Python 3.11, FastAPI, Pydantic v2, Pandas, openpyxl |
+| AI | Google Gemini (`google-genai`) with schema-constrained JSON output |
+| Database | MongoDB (PyMongo async client) |
+| Hosting | Vercel (frontend) |
+
+## Run locally
+
+**Prerequisites:** Node.js 20+, Python 3.11+, optionally MongoDB (local or Atlas free tier) and a free Gemini API key.
+
+```powershell
+# 1) Backend (terminal 1)
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+copy .env.example .env        # then set GEMINI_API_KEY and MONGODB_URI
+uvicorn app.main:app --reload --port 8000
+
+# 2) Frontend (terminal 2, repo root)
+npm install
+npm run dev                   # http://localhost:8080 — talks to http://127.0.0.1:8000
+```
+
+API docs: http://127.0.0.1:8000/docs
+
+To point a deployed frontend at a hosted backend, set `VITE_API_BASE` (for example in Vercel → Project → Environment Variables). Without it, the production build shows a "Backend not connected" notice instead of calling `localhost`.
+
+## Test
+
+```powershell
+# Backend checks (offline: Gemini and MongoDB tests skip automatically if not configured)
+cd backend
+python tests\validate_ingestion.py
+python tests\validate_mapping.py
+python tests\validate_extraction.py
+python tests\validate_pipeline.py
+
+# Frontend
+npm run lint
+npx tsc --noEmit
+npm run build
+```
+
+## Results
+
+Every number here is produced by a script in this repo and saved under [`results/`](results/).
+
+| Metric | Value | Source |
+|---|---|---|
+| Pipeline throughput, simulated 200 ms LLM latency, 50 rows, sequential | 4.80 records/s (before), 4.93 records/s (after Phase 0) | [`scripts/benchmark.py`](scripts/benchmark.py) → `results/benchmark_*.json` |
+
+The extractor in the benchmark is **simulated** (`time.sleep`), not a real Gemini call. That makes runs repeatable and free. Accuracy and quality metrics will be added by the evaluation script (Phase 3).
+
+Re-run: `backend\.venv\Scripts\python.exe scripts\benchmark.py --label mine`
+
+## Roadmap
+
+- [x] **Phase 0** — fix MongoDB persistence, non-blocking pipeline, XLSX in the pipeline, honest UI, remove committed virtualenv
+- [ ] **Phase 1** — pytest + ruff/black, Docker, GitHub Actions CI, hosted backend (Render free tier + MongoDB Atlas free)
+- [ ] **Phase 2** — clear pipeline stages, real LOV/UOM normalization, data-quality report per run
+- [ ] **Phase 3** — evaluation script → `results/metrics.json`
+- [ ] **Phase 4** — async batched Gemini calls with rate limiting; before/after benchmark
+- [ ] **Phase 5** — PostgreSQL analytics layer (SQLAlchemy, Alembic, analytics SQL)
+- [ ] **Phase 6** — EDA notebook, Excel export, Metabase dashboard
+- [ ] **Phase 7** — Airflow DAG orchestration
+- [ ] **Phase 8** — event-driven ingestion (S3 → SQS on LocalStack, Terraform)
+- [ ] **Phase 9** — "Ask your catalogue" RAG with citations
+- [ ] **Phase 10** — frontend on live data everywhere, final docs
+
+Design decisions are recorded in [`docs/DECISIONS.md`](docs/DECISIONS.md).
+
+---
+
+Frontend scaffolded with [Lovable](https://lovable.dev); changes pushed to `main` sync back to the Lovable editor.

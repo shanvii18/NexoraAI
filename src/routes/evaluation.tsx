@@ -2,11 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Target, Gauge, FlaskConical } from "lucide-react";
 import { AppShell, PageHeader } from "@/components/layout/AppShell";
 import { AccuracyChart, LatencyChart, Legend } from "@/components/charts/Charts";
-import {
-  evaluationMetrics,
-  fieldBreakdown,
-  evaluationDataset,
-} from "@/data/mock";
+import { evaluationMetrics, fieldBreakdown, evaluationDataset } from "@/data/mock";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/evaluation")({
@@ -21,7 +17,8 @@ export const Route = createFileRoute("/evaluation")({
       { property: "og:title", content: "Model Evaluation — NEXORA" },
       {
         property: "og:description",
-        content: "Precision, recall, latency and field-level quality for the NEXORA enrichment engine.",
+        content:
+          "Precision, recall, latency and field-level quality for the NEXORA enrichment engine.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -34,6 +31,7 @@ function EvaluationPage() {
   return (
     <AppShell>
       <PageHeader
+        sampleData
         eyebrow="Quality / Evaluation"
         title="Model Evaluation"
         description="Benchmark run v1.0 against the curated industrial gold set. All figures computed on held-out products."
@@ -63,9 +61,7 @@ function EvaluationPage() {
                 <span
                   className={cn(
                     "mono-label rounded-md px-2 py-1",
-                    pass
-                      ? "bg-emerald-500/10 text-emerald-400"
-                      : "bg-amber-500/10 text-amber-400",
+                    pass ? "bg-emerald-500/10 text-emerald-400" : "bg-amber-500/10 text-amber-400",
                   )}
                 >
                   {m.delta}
@@ -75,7 +71,10 @@ function EvaluationPage() {
               <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-muted">
                 <div
                   className="h-full rounded-full"
-                  style={{ width: `${Math.min(m.value, 100)}%`, background: "var(--gradient-brand)" }}
+                  style={{
+                    width: `${Math.min(m.value, 100)}%`,
+                    background: "var(--gradient-brand)",
+                  }}
                 />
               </div>
               <p className="mt-2 font-mono text-[11px] text-muted-foreground">

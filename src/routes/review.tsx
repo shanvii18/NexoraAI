@@ -57,6 +57,7 @@ function ReviewPage() {
   return (
     <AppShell>
       <PageHeader
+        sampleData
         eyebrow="Human in the loop"
         title="Review Queue"
         description="Attributes the pipeline could not auto-accept, surfaced with the exact reason, evidence and allowed values."

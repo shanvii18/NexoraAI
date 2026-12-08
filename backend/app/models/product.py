@@ -199,3 +199,21 @@ class Product(BaseModel):
     source: ProductSource = Field(default_factory=ProductSource)
 
     model_config = ConfigDict(populate_by_name=True)
+
+
+class StoredProduct(Product):
+    """
+    A Product that has been persisted and therefore has a stable ``product_id``.
+
+    Kept separate from ``Product`` on purpose: ``Product`` is also the JSON
+    schema sent to Gemini, and the model must never invent a database ID.
+    """
+
+    product_id: str
+
+    @classmethod
+    def from_product(cls, product: Product, product_id: str) -> "StoredProduct":
+        """Attach a storage ID to an extracted Product."""
+        data = product.model_dump(mode="python", by_alias=True)
+        data["product_id"] = product_id
+        return cls.model_validate(data)

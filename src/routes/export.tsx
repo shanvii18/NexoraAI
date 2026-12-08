@@ -59,11 +59,7 @@ const history = [
 function ExportPage() {
   const [format, setFormat] = useState<string>("json");
   const [destination, setDestination] = useState<string>("s3");
-  const [groups, setGroups] = useState<string[]>([
-    "classification",
-    "attributes",
-    "commerce",
-  ]);
+  const [groups, setGroups] = useState<string[]>(["classification", "attributes", "commerce"]);
 
   const toggle = (key: string) =>
     setGroups((g) => (g.includes(key) ? g.filter((x) => x !== key) : [...g, key]));
@@ -75,6 +71,7 @@ function ExportPage() {
   return (
     <AppShell>
       <PageHeader
+        sampleData
         eyebrow="Distribution / Export"
         title="Export commerce-ready data"
         description="Compose a feed from validated records and deliver it to downstream ERP, PIM and marketplace systems."
@@ -112,7 +109,9 @@ function ExportPage() {
                         : "border-hairline bg-surface hover:border-accent/40",
                     )}
                   >
-                    <Icon className={cn("h-4 w-4", active ? "text-accent" : "text-muted-foreground")} />
+                    <Icon
+                      className={cn("h-4 w-4", active ? "text-accent" : "text-muted-foreground")}
+                    />
                     <p className="mt-3 text-sm font-medium">{f.label}</p>
                     <p className="mt-1 text-xs text-muted-foreground">{f.detail}</p>
                   </button>
@@ -208,17 +207,17 @@ function ExportPage() {
               <p>target: {destination}</p>
             </div>
             <pre className="mt-4 max-h-64 overflow-auto rounded-lg border border-hairline bg-surface p-4 font-mono text-[11px] leading-relaxed">
-{JSON.stringify(
-  {
-    id: products[0]?.id,
-    mpn: products[0]?.mpn,
-    category: products[0]?.category,
-    unspsc: products[0]?.unspsc,
-    confidence: products[0]?.confidence,
-  },
-  null,
-  2,
-)}
+              {JSON.stringify(
+                {
+                  id: products[0]?.id,
+                  mpn: products[0]?.mpn,
+                  category: products[0]?.category,
+                  unspsc: products[0]?.unspsc,
+                  confidence: products[0]?.confidence,
+                },
+                null,
+                2,
+              )}
             </pre>
           </section>
         </div>

@@ -46,11 +46,7 @@ function ProductsPage() {
       .filter(
         (p) =>
           statuses.includes(p.status) &&
-          (!q ||
-            [p.title, p.manufacturer, p.mpn, p.category]
-              .join(" ")
-              .toLowerCase()
-              .includes(q)),
+          (!q || [p.title, p.manufacturer, p.mpn, p.category].join(" ").toLowerCase().includes(q)),
       )
       .sort((a, b) => (sortDesc ? b.confidence - a.confidence : a.confidence - b.confidence));
   }, [query, statuses, sortDesc]);
@@ -58,6 +54,7 @@ function ProductsPage() {
   return (
     <AppShell>
       <PageHeader
+        sampleData
         eyebrow="Catalogue"
         title="Products"
         description="Every record NEXORA has normalized, validated and enriched, with field-level provenance."
@@ -88,9 +85,7 @@ function ProductsPage() {
                     key={s}
                     checked={statuses.includes(s)}
                     onCheckedChange={(v) =>
-                      setStatuses((prev) =>
-                        v ? [...prev, s] : prev.filter((x) => x !== s),
-                      )
+                      setStatuses((prev) => (v ? [...prev, s] : prev.filter((x) => x !== s)))
                     }
                     className="capitalize"
                   >

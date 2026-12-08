@@ -1,6 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft, ExternalLink, FileText, ImageIcon, Quote, ShieldCheck } from "lucide-react";
-import { AppShell } from "@/components/layout/AppShell";
+import { AppShell, SampleDataBadge } from "@/components/layout/AppShell";
 import { StatusBadge, ConfidenceMeter } from "@/components/common/status";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { products, type Attribute } from "@/data/mock";
@@ -100,6 +100,9 @@ function ProductDetail() {
       >
         <ArrowLeft className="h-3.5 w-3.5" /> Back to products
       </Link>
+      <div className="mb-4">
+        <SampleDataBadge />
+      </div>
 
       <section className="panel relative overflow-hidden p-6 lg:p-8 animate-rise">
         <div
@@ -170,13 +173,15 @@ function ProductDetail() {
 
       <Tabs defaultValue="classification" className="mt-6">
         <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 rounded-xl border border-hairline bg-surface p-1">
-          {([
-            ["classification", "Classification"],
-            ["attributes", "Attributes"],
-            ["commerce", "Commerce Content"],
-            ["evidence", "Evidence"],
-            ["assets", "Digital Assets"],
-          ] as [string, string][]).map(([v, l]: [string, string]) => (
+          {(
+            [
+              ["classification", "Classification"],
+              ["attributes", "Attributes"],
+              ["commerce", "Commerce Content"],
+              ["evidence", "Evidence"],
+              ["assets", "Digital Assets"],
+            ] as [string, string][]
+          ).map(([v, l]: [string, string]) => (
             <TabsTrigger
               key={v}
               value={v}

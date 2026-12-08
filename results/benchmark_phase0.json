@@ -1,0 +1,32 @@
+{
+  "label": "phase0",
+  "commit": "09c5556",
+  "timestamp_utc": "2026-12-08T14:47:01+00:00",
+  "python": "3.11.9",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "rows": 50,
+  "repeats": 3,
+  "note": "Extractor is SIMULATED (time.sleep), not a real Gemini call. persist=False. Median of repeats.",
+  "scenarios": {
+    "simulated_llm_latency": {
+      "simulated_latency_ms": 200.0,
+      "wall_seconds_median": 10.1379,
+      "wall_seconds_all": [
+        10.8507,
+        10.1379,
+        10.1077
+      ],
+      "records_per_second": 4.93
+    },
+    "zero_latency_overhead": {
+      "simulated_latency_ms": 0.0,
+      "wall_seconds_median": 0.0767,
+      "wall_seconds_all": [
+        0.0671,
+        0.0767,
+        0.0919
+      ],
+      "records_per_second": 652.27
+    }
+  }
+}

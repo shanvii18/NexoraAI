@@ -54,7 +54,16 @@ const attr = (
   group: Attribute["group"],
   uom?: string,
   lov = true,
-): Attribute => ({ name, raw, normalized, confidence, status, group, lov, ...(uom !== undefined ? { uom } : {}) });
+): Attribute => ({
+  name,
+  raw,
+  normalized,
+  confidence,
+  status,
+  group,
+  lov,
+  ...(uom !== undefined ? { uom } : {}),
+});
 
 export const products: Product[] = [
   {
@@ -73,16 +82,37 @@ export const products: Product[] = [
     description:
       "Built-in dishwasher with third rack, PrecisionWash sensors and a stainless steel tub rated at 44 dBA for low-noise commercial pantry installations.",
     attributes: [
-      attr("Product Category", "dishwasher, built in", "Built-In Dishwasher", 0.99, "valid", "classification"),
+      attr(
+        "Product Category",
+        "dishwasher, built in",
+        "Built-In Dishwasher",
+        0.99,
+        "valid",
+        "classification",
+      ),
       attr("UNSPSC Code", "52141505", "52141505", 1, "valid", "classification"),
       attr("Voltage Rating", "120 volts", "120", 0.99, "valid", "attributes", "V"),
       attr("Amperage", "12A", "12", 0.98, "valid", "attributes", "A"),
       attr("Sound Level", "44 dba", "44", 0.96, "valid", "attributes", "dBA"),
       attr("Width", '23.5"', "596.9", 0.97, "valid", "attributes", "mm"),
       attr("Place Settings", "16 place settings", "16", 0.94, "valid", "attributes", "count"),
-      attr("Energy Certification", "energy star qualified", "ENERGY STAR", 0.91, "valid", "attributes"),
+      attr(
+        "Energy Certification",
+        "energy star qualified",
+        "ENERGY STAR",
+        0.91,
+        "valid",
+        "attributes",
+      ),
       attr("Tub Material", "s/s tub", "Stainless Steel", 0.88, "warning", "attributes"),
-      attr("Marketing Description", "—", "Quiet 44 dBA operation with a third rack…", 0.93, "valid", "commerce"),
+      attr(
+        "Marketing Description",
+        "—",
+        "Quiet 44 dBA operation with a third rack…",
+        0.93,
+        "valid",
+        "commerce",
+      ),
       attr("Warranty", "1 yr limited", "12", 0.9, "valid", "commerce", "months"),
     ],
     evidence: [
@@ -119,7 +149,7 @@ export const products: Product[] = [
   },
   {
     id: "prd-84121",
-    title: '2 in. 316 Stainless Steel Full Port Ball Valve, 1000 WOG, Threaded NPT',
+    title: "2 in. 316 Stainless Steel Full Port Ball Valve, 1000 WOG, Threaded NPT",
     manufacturer: "Swagelok",
     brand: "Swagelok",
     mpn: "SS-65TF32",
@@ -139,9 +169,25 @@ export const products: Product[] = [
       attr("Pressure Rating", "1000 wog", "6895", 0.86, "warning", "attributes", "kPa"),
       attr("Seat Material", "ptfe", "PTFE", 0.93, "valid", "attributes"),
       attr("End Connection", "npt threaded", "NPT Threaded", 0.91, "valid", "attributes"),
-      attr("Temp Range", "-20F to 450F", "-28.9 – 232.2", 0.74, "needs_review", "attributes", "°C", false),
+      attr(
+        "Temp Range",
+        "-20F to 450F",
+        "-28.9 – 232.2",
+        0.74,
+        "needs_review",
+        "attributes",
+        "°C",
+        false,
+      ),
       attr("Actuation", "manual lever", "Manual", 0.9, "valid", "attributes"),
-      attr("Marketing Description", "—", "Full port flow with low-torque PTFE seats…", 0.88, "valid", "commerce"),
+      attr(
+        "Marketing Description",
+        "—",
+        "Full port flow with low-torque PTFE seats…",
+        0.88,
+        "valid",
+        "commerce",
+      ),
     ],
     evidence: [
       {
@@ -182,16 +228,39 @@ export const products: Product[] = [
     description:
       "Totally enclosed fan-cooled three-phase induction motor with cast iron frame for continuous industrial duty.",
     attributes: [
-      attr("Product Category", "electric motor", "AC Induction Motor", 0.97, "valid", "classification"),
+      attr(
+        "Product Category",
+        "electric motor",
+        "AC Induction Motor",
+        0.97,
+        "valid",
+        "classification",
+      ),
       attr("Power Rating", "3 hp", "2.24", 0.96, "valid", "attributes", "kW"),
       attr("Speed", "1750 rpm", "1750", 0.95, "valid", "attributes", "RPM"),
       attr("Voltage Rating", "230/460", "230/460", 0.81, "warning", "attributes", "V"),
       attr("Frame Size", "182T", "NEMA 182T", 0.93, "valid", "attributes"),
       attr("Enclosure", "tefc", "TEFC", 0.92, "valid", "attributes"),
-      attr("Efficiency Class", "prem eff", "IE3 Premium", 0.68, "needs_review", "attributes", undefined, false),
+      attr(
+        "Efficiency Class",
+        "prem eff",
+        "IE3 Premium",
+        0.68,
+        "needs_review",
+        "attributes",
+        undefined,
+        false,
+      ),
       attr("Insulation Class", "class f", "F", 0.89, "valid", "attributes"),
       attr("Service Factor", "1.15", "1.15", 0.94, "valid", "attributes"),
-      attr("Marketing Description", "—", "Premium efficiency TEFC motor built for…", 0.84, "valid", "commerce"),
+      attr(
+        "Marketing Description",
+        "—",
+        "Premium efficiency TEFC motor built for…",
+        0.84,
+        "valid",
+        "commerce",
+      ),
     ],
     evidence: [
       {
@@ -207,7 +276,7 @@ export const products: Product[] = [
   },
   {
     id: "prd-84123",
-    title: '1-1/2 in. Carbon Steel 90° Long Radius Elbow, Schedule 40, Butt Weld',
+    title: "1-1/2 in. Carbon Steel 90° Long Radius Elbow, Schedule 40, Butt Weld",
     manufacturer: "Anvil International",
     brand: "Anvil",
     mpn: "ANV-LR90-150-S40",
@@ -227,7 +296,14 @@ export const products: Product[] = [
       attr("Material Grade", "a234 wpb", "ASTM A234 WPB", 0.96, "valid", "attributes"),
       attr("Angle", "90 deg", "90", 0.99, "valid", "attributes", "°"),
       attr("Standard", "asme b16.9", "ASME B16.9", 0.95, "valid", "attributes"),
-      attr("Marketing Description", "—", "Long radius elbow engineered for…", 0.92, "valid", "commerce"),
+      attr(
+        "Marketing Description",
+        "—",
+        "Long radius elbow engineered for…",
+        0.92,
+        "valid",
+        "commerce",
+      ),
     ],
     evidence: [
       {
@@ -262,7 +338,16 @@ export const products: Product[] = [
       attr("Discharge Size", '2"', "50.8", 0.92, "valid", "attributes", "mm"),
       attr("Max Flow", "220 gpm", "13.9", 0.71, "needs_review", "attributes", "L/s", false),
       attr("Max Head", "—", "", 0.0, "invalid", "attributes", "m", false),
-      attr("Impeller Material", "bronze?", "Bronze", 0.52, "invalid", "attributes", undefined, false),
+      attr(
+        "Impeller Material",
+        "bronze?",
+        "Bronze",
+        0.52,
+        "invalid",
+        "attributes",
+        undefined,
+        false,
+      ),
       attr("Seal Type", "mech seal", "Mechanical Seal", 0.86, "valid", "attributes"),
       attr("Marketing Description", "—", "", 0.0, "invalid", "commerce", undefined, false),
     ],
@@ -294,12 +379,26 @@ export const products: Product[] = [
     description:
       "High-temperature undercounter glasswasher with built-in booster heater for foodservice environments.",
     attributes: [
-      attr("Product Category", "glasswasher", "Commercial Dishwasher", 0.96, "valid", "classification"),
+      attr(
+        "Product Category",
+        "glasswasher",
+        "Commercial Dishwasher",
+        0.96,
+        "valid",
+        "classification",
+      ),
       attr("Voltage Rating", "208-240v", "208–240", 0.93, "valid", "attributes", "V"),
       attr("Throughput", "30 racks/hr", "30", 0.94, "valid", "attributes", "racks/h"),
       attr("Water Consumption", "0.74 gal/rack", "2.8", 0.89, "valid", "attributes", "L/rack"),
       attr("Booster Heater", "built-in", "Integrated", 0.9, "valid", "attributes"),
-      attr("Marketing Description", "—", "High-temp sanitizing in an undercounter…", 0.87, "valid", "commerce"),
+      attr(
+        "Marketing Description",
+        "—",
+        "High-temp sanitizing in an undercounter…",
+        0.87,
+        "valid",
+        "commerce",
+      ),
     ],
     evidence: [
       {
@@ -472,7 +571,7 @@ export const reviewQueue: ReviewItem[] = [
   },
   {
     id: "rev-2203",
-    product: '2 in. 316 Stainless Steel Ball Valve',
+    product: "2 in. 316 Stainless Steel Ball Valve",
     mpn: "SS-65TF32",
     field: "Temp Range",
     aiValue: "-28.9 – 232.2 °C",
@@ -548,11 +647,13 @@ export const evaluationDataset = [
   { label: "Validation checks performed", value: "3,876,455" },
 ];
 
+// Stages shown on the Ingestion page. Each one matches a real step in
+// backend/app/services/pipeline.py — keep them in sync.
 export const pipelineStages = [
-  { key: "INGEST", detail: "Parse, dedupe & profile source rows" },
-  { key: "EXTRACT", detail: "Structure attributes from free text & docs" },
-  { key: "NORMALIZE", detail: "Canonicalize values, units & vocabularies" },
-  { key: "VALIDATE", detail: "Run LOV, UOM & required-field checks" },
-  { key: "ENRICH", detail: "Generate commerce content & assets" },
-  { key: "READY", detail: "Publish commerce-ready product records" },
+  { key: "INGEST", detail: "Validate type & size, parse CSV/XLSX rows" },
+  { key: "MAP", detail: "Deterministic header → field mapping" },
+  { key: "EXTRACT", detail: "Gemini structured JSON, schema-validated" },
+  { key: "VALIDATE", detail: "Required-field checks & confidence score" },
+  { key: "STORE", detail: "Persist products to MongoDB" },
+  { key: "DELIVER", detail: "Build the delivery-format CSV" },
 ];
