@@ -1,0 +1,36 @@
+# Local stack: MongoDB + NEXORA API.
+#   docker compose up --build
+# API: http://localhost:8010/docs   (frontend: npm run dev → http://localhost:8080)
+# Put GEMINI_API_KEY in backend/.env first (copy backend/.env.example).
+services:
+  mongo:
+    image: mongo:7
+    container_name: nexora-compose-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - nexora-mongo:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    container_name: nexora-compose-api
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      MONGODB_URI: mongodb://mongo:27017
+      MONGODB_DATABASE: nexora
+      PORT: "8010"
+    ports:
+      - "8010:8010"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  nexora-mongo:

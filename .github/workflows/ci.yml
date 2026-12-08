@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "phase-*", "feature/**"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend checks (Python + MongoDB)
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports: ["27017:27017"]
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ping:1}).ok'"
+          --health-interval 10s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      MONGODB_URI: mongodb://localhost:27017
+      MONGODB_DATABASE: nexora_ci
+      GEMINI_API_KEY: "" # real-Gemini checks skip; all others run offline
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Ingestion checks
+        run: python tests/validate_ingestion.py
+      - name: Column mapping checks
+        run: python tests/validate_mapping.py
+      - name: Extraction checks (Gemini mocked)
+        run: python tests/validate_extraction.py
+      - name: Pipeline checks (incl. real MongoDB persistence)
+        run: python tests/validate_pipeline.py
+      - name: Feature checks (normalizer, review, stats, export)
+        run: python tests/validate_features.py
+      - name: Benchmark (simulated LLM latency)
+        working-directory: .
+        run: python scripts/benchmark.py --label ci --rows 50
+
+  frontend:
+    name: Frontend (lint, types, build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - run: npm run build
+
+  docker:
+    name: Backend Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t nexora-api:ci ./backend
+      - name: Smoke test the container
+        run: |
+          docker run -d --name api -p 8010:8010 nexora-api:ci
+          for i in $(seq 1 30); do curl -fs localhost:8010/health && break; sleep 1; done
+          curl -fs localhost:8010/health | grep -q nexora-backend

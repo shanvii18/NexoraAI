@@ -6,7 +6,8 @@ Connects the existing building blocks:
     CSV/XLSX bytes
       -> ingestion (validate type/size, preserve original rows)
       -> column mapping (deterministic)
-      -> Gemini extraction (per row, in a worker thread)
+      -> Gemini extraction (per row, in a worker thread, bounded concurrency)
+      -> unit normalization (deterministic rules)
       -> validation / quality scoring
       -> MongoDB persistence (best-effort, never blocks success)
       -> delivery-format CSV
@@ -23,6 +24,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
+import uuid
 from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import Any
@@ -36,14 +39,21 @@ from app.services.column_mapper import map_columns
 from app.services.delivery import products_to_delivery_csv
 from app.services.gemini import extract_product
 from app.services.ingestion import (
+    IngestionError,
     read_catalogue_file,
     sanitize_filename,
     validate_extension,
     validate_file_size,
 )
+from app.services.normalizer import normalize_product
 from app.services.validation import validate_product
 
 logger = logging.getLogger(__name__)
+
+def repository_new_id() -> str:
+    """New run id (kept here so runs get ids even when MongoDB is down)."""
+    return uuid.uuid4().hex
+
 
 RowExtractor = Callable[[dict[str, Any], list[ColumnMappingResult]], Product]
 
@@ -53,6 +63,7 @@ class PipelineRowStatus:
 
     SUCCESS = "success"
     ERROR = "error"
+    SKIPPED = "skipped"  # exact duplicate of an earlier row: no LLM call, no product
 
 
 class PipelineRowResult(BaseModel):
@@ -69,15 +80,19 @@ class PipelineRowResult(BaseModel):
 class PipelineResult(BaseModel):
     """Aggregated outcome of a full catalogue run."""
 
+    run_id: str | None = None
     filename: str
     total_rows: int
     succeeded: int
     failed: int
+    skipped: int = 0
     delivery_csv: str
     rows: list[PipelineRowResult] = Field(default_factory=list)
     product_count: int = 0
     persisted_count: int = 0
     persistence_error: str | None = None
+    status_counts: dict[str, int] = Field(default_factory=dict)
+    duration_s: float | None = None
 
 
 def _row_to_dict(row: Any) -> dict[str, Any]:
@@ -107,7 +122,7 @@ async def _prepare_persistence() -> str | None:
         logger.warning("MongoDB ping failed: %s", error)
         return "Database unavailable — products were processed but not saved."
     try:
-        await repository.ensure_product_indexes()
+        await repository.ensure_indexes()
     except Exception as exc:  # noqa: BLE001 — indexes are best-effort
         logger.warning("Could not ensure product indexes: %s", exc)
     return None
@@ -134,10 +149,20 @@ async def run_pipeline(
     Raises:
         IngestionError: The file type, size, or contents are invalid.
     """
+    started_at = datetime.now(timezone.utc)
+    clock = time.perf_counter()
+    run_id = repository_new_id()
+
     safe_filename = sanitize_filename(filename)
     file_type = validate_extension(safe_filename)
     validate_file_size(len(content))
     dataframe = read_catalogue_file(content, file_type)
+    if len(dataframe) > settings.max_rows_per_run:
+        raise IngestionError(
+            f"This catalogue has {len(dataframe)} rows; the limit per run is "
+            f"{settings.max_rows_per_run}. Split the file and upload the parts.",
+            status_code=413,
+        )
 
     mappings = map_columns([str(column) for column in dataframe.columns])
 
@@ -152,14 +177,23 @@ async def run_pipeline(
     can_persist = persist and persistence_error is None
     semaphore = asyncio.Semaphore(max(1, concurrency or settings.pipeline_concurrency))
 
+    # Exact duplicate rows are skipped: they would cost an LLM call and create
+    # a second copy of the same product.
+    duplicate_mask = dataframe.duplicated(keep="first").tolist()
+
     async def process_row(position: int, raw_row: Any) -> tuple[PipelineRowResult, Product | None]:
-        """Extract, validate and (optionally) persist one row. Never raises."""
+        """Extract -> normalize -> validate -> (persist) one row. Never raises."""
         source_row = position + 2  # +1 for 1-based rows, +1 for the header row
+        row = _row_to_dict(raw_row)
         row_result = PipelineRowResult(row_index=source_row, status=PipelineRowStatus.SUCCESS)
+        if duplicate_mask[position]:
+            row_result.status = PipelineRowStatus.SKIPPED
+            row_result.error = "Exact duplicate of an earlier row — skipped"
+            return row_result, None
         try:
             async with semaphore:  # bound concurrent LLM calls (free-tier rate limits)
-                product = await asyncio.to_thread(extractor, _row_to_dict(raw_row), mappings)
-            product = validate_product(product)
+                product = await asyncio.to_thread(extractor, row, mappings)
+            product = validate_product(normalize_product(product))
             product.source.source_file = safe_filename
             product.source.source_row = source_row
             product.source.source_type = file_type
@@ -167,9 +201,16 @@ async def run_pipeline(
 
             if can_persist:
                 try:
-                    product_id = await repository.save_product(product)
-                    product = StoredProduct.from_product(product, product_id)
-                    row_result.product_id = product_id
+                    stored = StoredProduct.from_product(
+                        product,
+                        repository.new_id(),
+                        raw_source=row,
+                        run_id=run_id,
+                        ingested_at=datetime.now(timezone.utc),
+                    )
+                    await repository.save_stored_product(stored)
+                    product = stored
+                    row_result.product_id = stored.product_id
                     row_result.persisted = True
                 except Exception as exc:  # noqa: BLE001 — DB failure must not fail the row
                     logger.warning("Row %s not persisted: %s", source_row, exc)
@@ -190,14 +231,44 @@ async def run_pipeline(
     products = [product for _, product in outcomes if product is not None]
 
     succeeded = sum(1 for r in row_results if r.status == PipelineRowStatus.SUCCESS)
-    return PipelineResult(
+    skipped = sum(1 for r in row_results if r.status == PipelineRowStatus.SKIPPED)
+    status_counts: dict[str, int] = {}
+    for r in row_results:
+        if r.validation_status:
+            status_counts[r.validation_status] = status_counts.get(r.validation_status, 0) + 1
+
+    result = PipelineResult(
+        run_id=run_id,
         filename=safe_filename,
         total_rows=len(dataframe),
         succeeded=succeeded,
-        failed=len(row_results) - succeeded,
+        failed=len(row_results) - succeeded - skipped,
+        skipped=skipped,
         delivery_csv=products_to_delivery_csv(products),
         rows=row_results,
         product_count=len(products),
         persisted_count=sum(1 for r in row_results if r.persisted),
         persistence_error=persistence_error if persist else None,
+        status_counts=status_counts,
+        duration_s=round(time.perf_counter() - clock, 2),
     )
+
+    if can_persist:
+        try:
+            await repository.save_run(
+                {
+                    "run_id": run_id,
+                    "filename": safe_filename,
+                    "started_at": started_at,
+                    "duration_s": result.duration_s,
+                    "total_rows": result.total_rows,
+                    "succeeded": result.succeeded,
+                    "failed": result.failed,
+                    "skipped": result.skipped,
+                    "status_counts": status_counts,
+                }
+            )
+        except Exception as exc:  # noqa: BLE001 — the run summary is best-effort
+            logger.warning("Run summary not saved: %s", exc)
+
+    return result

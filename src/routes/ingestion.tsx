@@ -23,6 +23,8 @@ import {
   type PipelineResult,
 } from "@/lib/api";
 import { resetBackendStatus, useBackendStatus } from "@/hooks/use-backend-status";
+import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/ingestion")({
   head: () => ({
@@ -56,6 +58,8 @@ interface StagedFile {
 }
 
 const SUPPORTED = /\.(csv|xlsx)$/i;
+const SAMPLE_NAME = "riverside_supply_catalogue.csv";
+const SAMPLE_URL = `/samples/${SAMPLE_NAME}`;
 
 function formatSize(bytes: number): string {
   return bytes < 1024 * 1024
@@ -69,6 +73,7 @@ function errorMessage(err: unknown): string {
 
 function IngestionPage() {
   const backend = useBackendStatus();
+  const queryClient = useQueryClient();
   const [files, setFiles] = useState<StagedFile[]>([]);
   const [dragging, setDragging] = useState(false);
   const [phase, setPhase] = useState<RunPhase>("idle");
@@ -103,7 +108,7 @@ function IngestionPage() {
   );
 
   const addFiles = useCallback(
-    (list: FileList | null) => {
+    (list: FileList | File[] | null) => {
       const incoming = Array.from(list ?? []).map<StagedFile>((file) => {
         const supported = SUPPORTED.test(file.name);
         return {
@@ -125,6 +130,17 @@ function IngestionPage() {
   const target = files.find((f) => f.state === "valid");
   const canRun = backend === "online" && !!target && phase !== "running";
 
+  const loadSample = useCallback(async () => {
+    try {
+      const response = await fetch(SAMPLE_URL);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const blob = await response.blob();
+      addFiles([new File([blob], SAMPLE_NAME, { type: "text/csv" })]);
+    } catch (err) {
+      toast.error(`Could not load the sample: ${errorMessage(err)}`);
+    }
+  }, [addFiles]);
+
   const handleStart = useCallback(async () => {
     if (!target) return;
     setPhase("running");
@@ -133,6 +149,8 @@ function IngestionPage() {
     try {
       const res = await runPipeline(target.file, true);
       setResult(res);
+      // Products, review queue and dashboard all change after a run.
+      void queryClient.invalidateQueries();
       setPhase("done");
       toast.success(
         `Processed ${res.total_rows} rows — ${res.succeeded} succeeded, ${res.failed} failed`,
@@ -142,7 +160,7 @@ function IngestionPage() {
       setPhase("failed");
       toast.error(`Pipeline error: ${errorMessage(err)}`);
     }
-  }, [target]);
+  }, [target, queryClient]);
 
   return (
     <AppShell>
@@ -175,6 +193,32 @@ function IngestionPage() {
       />
 
       <BackendNotice status={backend} />
+
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hairline bg-surface p-4">
+        <div className="min-w-0">
+          <p className="text-sm font-medium">No catalogue handy?</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Use a realistic messy supplier file: 14 rows of pumps, valves, motors and fittings with
+            mixed units, a duplicate and missing fields. Brands are fictional.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <a
+            href={SAMPLE_URL}
+            download
+            className="rounded-lg border border-hairline px-3 py-2 text-xs transition-colors hover:border-primary/45"
+          >
+            Download CSV
+          </a>
+          <button
+            onClick={() => void loadSample()}
+            disabled={phase === "running"}
+            className="rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-xs font-medium text-primary transition-colors hover:bg-primary/15 disabled:opacity-50"
+          >
+            Use sample catalogue
+          </button>
+        </div>
+      </div>
 
       <div
         onDragOver={(e) => {
@@ -418,6 +462,7 @@ function RunSummary({ result, sourceName }: { result: PipelineResult; sourceName
     { label: "Rows", value: result.total_rows },
     { label: "Succeeded", value: result.succeeded },
     { label: "Failed", value: result.failed },
+    { label: "Duplicates skipped", value: result.skipped },
     { label: "Saved to DB", value: result.persisted_count },
   ];
   return (
@@ -446,7 +491,7 @@ function RunSummary({ result, sourceName }: { result: PipelineResult; sourceName
           </button>
         )}
       </div>
-      <dl className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <dl className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-5">
         {stats.map((s) => (
           <div key={s.label} className="rounded-xl border border-hairline bg-surface-raised p-4">
             <dt className="mono-label">{s.label}</dt>
@@ -454,6 +499,26 @@ function RunSummary({ result, sourceName }: { result: PipelineResult; sourceName
           </div>
         ))}
       </dl>
+      {result.persisted_count > 0 && (
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Link
+            to="/products"
+            className="rounded-lg border border-hairline px-3 py-2 text-xs transition-colors hover:border-primary/45"
+          >
+            View {result.persisted_count} products →
+          </Link>
+          {(result.status_counts.NEEDS_REVIEW ?? 0) + (result.status_counts.WARNING ?? 0) > 0 && (
+            <Link
+              to="/review"
+              className="rounded-lg border border-[color-mix(in_oklab,var(--warning)_35%,transparent)] px-3 py-2 text-xs text-warning transition-colors hover:bg-[color-mix(in_oklab,var(--warning)_10%,transparent)]"
+            >
+              Review{" "}
+              {(result.status_counts.NEEDS_REVIEW ?? 0) + (result.status_counts.WARNING ?? 0)}{" "}
+              flagged records →
+            </Link>
+          )}
+        </div>
+      )}
       {failedRows.length > 0 && (
         <div className="mt-5">
           <p className="mono-label">Failed rows</p>

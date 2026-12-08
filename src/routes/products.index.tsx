@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
-import { ArrowUpDown, Search, SlidersHorizontal, Boxes } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowUpDown, Search, SlidersHorizontal, Boxes, Loader2 } from "lucide-react";
 import { AppShell, PageHeader } from "@/components/layout/AppShell";
 import { StatusBadge, ConfidenceMeter } from "@/components/common/status";
-import { products, type ValidationStatus } from "@/data/mock";
+import { type ValidationStatus } from "@/data/mock";
+import { useCatalogue } from "@/lib/live-data";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -15,6 +16,10 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 export const Route = createFileRoute("/products/")({
+  // ?q=… comes from the header search box.
+  validateSearch: (search: Record<string, unknown>): { q?: string | undefined } => ({
+    q: typeof search["q"] === "string" ? search["q"] : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Products — NEXORA Product Intelligence" },
@@ -34,11 +39,16 @@ export const Route = createFileRoute("/products/")({
 });
 
 const allStatuses: ValidationStatus[] = ["valid", "warning", "needs_review", "invalid"];
+const PAGE_SIZE = 25;
 
 function ProductsPage() {
-  const [query, setQuery] = useState("");
+  const { products, source, error } = useCatalogue();
+  const { q } = Route.useSearch();
+  const [query, setQuery] = useState(q ?? "");
+  useEffect(() => setQuery(q ?? ""), [q]);
   const [statuses, setStatuses] = useState<ValidationStatus[]>(allStatuses);
   const [sortDesc, setSortDesc] = useState(true);
+  const [page, setPage] = useState(0);
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -49,12 +59,16 @@ function ProductsPage() {
           (!q || [p.title, p.manufacturer, p.mpn, p.category].join(" ").toLowerCase().includes(q)),
       )
       .sort((a, b) => (sortDesc ? b.confidence - a.confidence : a.confidence - b.confidence));
-  }, [query, statuses, sortDesc]);
+  }, [products, query, statuses, sortDesc]);
+
+  useEffect(() => setPage(0), [query, statuses, sortDesc]);
+  const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const pageRows = rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
   return (
     <AppShell>
       <PageHeader
-        sampleData
+        sampleData={source === "sample"}
         eyebrow="Catalogue"
         title="Products"
         description="Every record NEXORA has normalized, validated and enriched, with field-level provenance."
@@ -124,7 +138,7 @@ function ProductsPage() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((p) => (
+              {pageRows.map((p) => (
                 <tr
                   key={p.id}
                   className="group border-b border-hairline/70 transition-colors last:border-0 hover:bg-accent/40"
@@ -161,10 +175,12 @@ function ProductsPage() {
                     <StatusBadge status={p.status} />
                   </td>
                   <td className="px-5 py-3.5 font-mono text-[11px] text-muted-foreground">
-                    {new Date(p.updated).toLocaleDateString(undefined, {
-                      month: "short",
-                      day: "numeric",
-                    })}
+                    {p.updated
+                      ? new Date(p.updated).toLocaleDateString(undefined, {
+                          month: "short",
+                          day: "numeric",
+                        })
+                      : "—"}
                   </td>
                 </tr>
               ))}
@@ -172,25 +188,58 @@ function ProductsPage() {
           </table>
         </div>
 
-        {rows.length === 0 && (
+        {source === "loading" && (
+          <div className="flex items-center justify-center gap-2 px-5 py-16 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" /> Loading products…
+          </div>
+        )}
+
+        {error && (
+          <p className="px-5 py-4 text-sm text-destructive">Could not load products: {error}</p>
+        )}
+
+        {source !== "loading" && !error && rows.length === 0 && (
           <div className="px-5 py-16 text-center">
             <Boxes className="mx-auto h-8 w-8 text-muted-foreground/50" />
-            <p className="mt-3 text-sm font-medium">No products match your filters</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Try a broader search term or re-enable validation states.
-            </p>
+            {products.length === 0 ? (
+              <>
+                <p className="mt-3 text-sm font-medium">No products yet</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Run a catalogue through the pipeline — try the sample on the{" "}
+                  <Link to="/ingestion" className="text-primary hover:underline">
+                    Ingestion
+                  </Link>{" "}
+                  page.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="mt-3 text-sm font-medium">No products match your filters</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Try a broader search term or re-enable validation states.
+                </p>
+              </>
+            )}
           </div>
         )}
 
         <div className="flex items-center justify-between border-t border-hairline px-5 py-3">
           <p className="font-mono text-[11px] text-muted-foreground">
-            {rows.length} of {products.length} records
+            {rows.length} of {products.length} records · page {page + 1} of {pageCount}
           </p>
           <div className="flex gap-1">
-            <button className="rounded-md border border-hairline px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/45">
+            <button
+              onClick={() => setPage((p) => Math.max(0, p - 1))}
+              disabled={page === 0}
+              className="rounded-md border border-hairline px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/45 disabled:opacity-40"
+            >
               Prev
             </button>
-            <button className="rounded-md border border-hairline px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/45">
+            <button
+              onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
+              disabled={page >= pageCount - 1}
+              className="rounded-md border border-hairline px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/45 disabled:opacity-40"
+            >
               Next
             </button>
           </div>

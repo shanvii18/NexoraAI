@@ -9,24 +9,33 @@ import {
   Settings,
   Moon,
   Sun,
+  Lightbulb,
+  Github,
 } from "lucide-react";
 import { NexoraLogo } from "@/components/brand/Logo";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { useStats } from "@/lib/live-data";
+
+const REPO_URL = "https://github.com/shanvii18/NexoraAI";
 
 export const navItems = [
+  { to: "/story", label: "Why NEXORA", icon: Lightbulb },
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
   { to: "/ingestion", label: "Ingestion", icon: UploadCloud },
   { to: "/products", label: "Products", icon: Boxes },
-  { to: "/review", label: "Review Queue", icon: ClipboardCheck, badge: "5" },
+  { to: "/review", label: "Review Queue", icon: ClipboardCheck },
   { to: "/evaluation", label: "Evaluation", icon: Gauge },
   { to: "/export", label: "Export", icon: Download },
-  { to: "/settings", label: "Settings", icon: Settings },
+  { to: "/settings", label: "System", icon: Settings },
 ] as const;
 
 export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { theme, toggle } = useTheme();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { stats } = useStats();
+  // Live count of records waiting for a human; hidden when unknown or zero.
+  const pending = stats?.pending_review ?? 0;
 
   return (
     <div className="flex h-full flex-col bg-sidebar">
@@ -65,9 +74,9 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                 )}
               />
               <span className="flex-1 font-medium">{item.label}</span>
-              {"badge" in item && item.badge && (
+              {item.to === "/review" && pending > 0 && (
                 <span className="rounded-full border border-hairline bg-surface-raised px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                  {item.badge}
+                  {pending}
                 </span>
               )}
             </Link>
@@ -105,18 +114,20 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           </span>
         </button>
 
-        <div className="flex items-center gap-3 rounded-lg px-2 py-2">
-          <span
-            className="grid h-9 w-9 place-items-center rounded-full font-mono text-xs font-semibold text-primary-foreground"
-            style={{ background: "var(--gradient-brand)" }}
-          >
-            SR
+        <a
+          href={REPO_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-sidebar-accent/60"
+        >
+          <span className="grid h-9 w-9 place-items-center rounded-full border border-hairline bg-surface-raised">
+            <Github className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">
+            <p className="truncate font-mono text-[10px] text-muted-foreground">Built by</p>
             <p className="truncate text-sm font-medium">Shanvi Verma</p>
-            <p className="truncate font-mono text-[10px] text-muted-foreground">Lead Developer</p>
           </div>
-        </div>
+        </a>
       </div>
     </div>
   );

@@ -1,11 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import { toast } from "sonner";
-import { Download, FileJson, FileSpreadsheet, FileCode2, Share2 } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { Download, FileJson, FileSpreadsheet, Loader2 } from "lucide-react";
 import { AppShell, PageHeader } from "@/components/layout/AppShell";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { products } from "@/data/mock";
+import { StatusBadge } from "@/components/common/status";
+import { exportUrl, useCatalogue } from "@/lib/live-data";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/export")({
@@ -15,213 +13,201 @@ export const Route = createFileRoute("/export")({
       {
         name: "description",
         content:
-          "Export commerce-ready product intelligence as CSV, JSON, or channel-mapped feeds for ERP, PIM and marketplace destinations.",
+          "Export validated product records as a flat delivery CSV or full JSON with evidence and review history.",
       },
       { property: "og:title", content: "Export — NEXORA" },
       {
         property: "og:description",
-        content: "Ship structured product data to ERP, PIM and marketplace channels.",
+        content: "Download commerce-ready product data as CSV or JSON.",
       },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: ExportPage,
 });
 
-const formats = [
-  { key: "csv", label: "CSV", detail: "Flat file, one row per product", icon: FileSpreadsheet },
-  { key: "json", label: "JSON", detail: "Nested attributes + evidence", icon: FileJson },
-  { key: "xml", label: "XML", detail: "Channel-mapped catalog feed", icon: FileCode2 },
-] as const;
+type Format = "csv" | "json";
+type Scope = "all" | "approved" | "needs_review";
 
-const destinations = [
-  { key: "sap", label: "SAP ERP", detail: "Material master sync" },
-  { key: "pim", label: "Akeneo PIM", detail: "Attribute + asset push" },
-  { key: "amazon", label: "Amazon Business", detail: "Marketplace listing feed" },
-  { key: "s3", label: "S3 Bucket", detail: "nexora-exports/prod" },
+const FORMATS: { key: Format; label: string; detail: string; icon: typeof FileJson }[] = [
+  {
+    key: "csv",
+    label: "CSV",
+    detail: "Delivery format: one row per product, attributes as JSON in one column",
+    icon: FileSpreadsheet,
+  },
+  {
+    key: "json",
+    label: "JSON",
+    detail: "Full records: attributes, quality, original supplier row, review history",
+    icon: FileJson,
+  },
 ];
 
-const fieldGroups = [
-  { key: "classification", label: "Classification", count: 6 },
-  { key: "attributes", label: "Technical attributes", count: 42 },
-  { key: "commerce", label: "Commerce content", count: 11 },
-  { key: "evidence", label: "Evidence & provenance", count: 4 },
-  { key: "assets", label: "Digital assets", count: 3 },
-];
-
-const history = [
-  { id: "exp-2291", format: "JSON", scope: "All valid products", rows: "24,860", when: "2h ago" },
-  { id: "exp-2287", format: "CSV", scope: "Dishwashers", rows: "1,204", when: "Yesterday" },
-  { id: "exp-2280", format: "XML", scope: "Valves & fittings", rows: "3,912", when: "3 days ago" },
+const SCOPES: { key: Scope; label: string; detail: string }[] = [
+  { key: "approved", label: "Approved", detail: "VALID records, ready to publish" },
+  { key: "needs_review", label: "Needs review", detail: "NEEDS_REVIEW and WARNING" },
+  { key: "all", label: "All products", detail: "Every stored record" },
 ];
 
 function ExportPage() {
-  const [format, setFormat] = useState<string>("json");
-  const [destination, setDestination] = useState<string>("s3");
-  const [groups, setGroups] = useState<string[]>(["classification", "attributes", "commerce"]);
+  const { products, source } = useCatalogue();
+  const [format, setFormat] = useState<Format>("csv");
+  const [scope, setScope] = useState<Scope>("approved");
 
-  const toggle = (key: string) =>
-    setGroups((g) => (g.includes(key) ? g.filter((x) => x !== key) : [...g, key]));
+  const matching = useMemo(
+    () =>
+      products.filter((p) =>
+        scope === "all"
+          ? true
+          : scope === "approved"
+            ? p.status === "valid"
+            : p.status === "needs_review" || p.status === "warning",
+      ),
+    [products, scope],
+  );
 
-  const fieldCount = fieldGroups
-    .filter((g) => groups.includes(g.key))
-    .reduce((a, g) => a + g.count, 0);
+  const url = source === "live" ? exportUrl(scope, format) : null;
 
   return (
     <AppShell>
       <PageHeader
-        sampleData
+        sampleData={source === "sample"}
         eyebrow="Distribution / Export"
         title="Export commerce-ready data"
-        description="Compose a feed from validated records and deliver it to downstream ERP, PIM and marketplace systems."
+        description="Download validated records for a web store, PIM or ERP import."
         actions={
-          <Button
-            onClick={() =>
-              toast.success("Export queued", {
-                description: `${format.toUpperCase()} · ${fieldCount} fields · ${destination.toUpperCase()}`,
-              })
-            }
-          >
-            <Download className="mr-2 h-4 w-4" />
-            Generate export
-          </Button>
+          url ? (
+            <a
+              href={url}
+              download
+              className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-primary-foreground transition-all hover:glow-ring"
+              style={{ background: "var(--gradient-brand)" }}
+            >
+              <Download className="h-4 w-4" /> Download {format.toUpperCase()} ({matching.length})
+            </a>
+          ) : (
+            <button
+              disabled
+              title="Connect the backend to export real records"
+              className="inline-flex cursor-not-allowed items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-primary-foreground opacity-50"
+              style={{ background: "var(--gradient-brand)" }}
+            >
+              <Download className="h-4 w-4" /> Download
+            </button>
+          )
         }
       />
 
-      <div className="grid gap-3 xl:grid-cols-[1.6fr_1fr]">
-        <div className="space-y-3">
-          <section className="panel p-5">
-            <p className="mono-label">Format</p>
-            <div className="mt-3 grid gap-3 sm:grid-cols-3">
-              {formats.map((f) => {
-                const Icon = f.icon;
-                const active = format === f.key;
-                return (
-                  <button
-                    key={f.key}
-                    type="button"
-                    onClick={() => setFormat(f.key)}
-                    className={cn(
-                      "rounded-xl border p-4 text-left transition-all duration-200",
-                      active
-                        ? "border-accent bg-accent/10"
-                        : "border-hairline bg-surface hover:border-accent/40",
-                    )}
-                  >
-                    <Icon
-                      className={cn("h-4 w-4", active ? "text-accent" : "text-muted-foreground")}
-                    />
-                    <p className="mt-3 text-sm font-medium">{f.label}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">{f.detail}</p>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
+      {source === "sample" && (
+        <p className="mb-4 rounded-xl border border-hairline bg-surface p-4 text-xs text-muted-foreground">
+          Exports come from the backend database. Connect the backend and run a catalogue on the{" "}
+          <Link to="/ingestion" className="text-primary hover:underline">
+            Ingestion
+          </Link>{" "}
+          page to download real files. The preview below uses sample records.
+        </p>
+      )}
 
-          <section className="panel p-5">
-            <p className="mono-label">Field groups</p>
-            <div className="mt-3 space-y-2">
-              {fieldGroups.map((g) => (
-                <label
-                  key={g.key}
-                  className="flex cursor-pointer items-center justify-between rounded-lg border border-hairline bg-surface px-4 py-3"
-                >
-                  <span className="flex items-center gap-3">
-                    <Checkbox
-                      checked={groups.includes(g.key)}
-                      onCheckedChange={() => toggle(g.key)}
-                    />
-                    <span className="text-sm">{g.label}</span>
-                  </span>
-                  <span className="font-mono text-xs text-muted-foreground">{g.count} fields</span>
-                </label>
-              ))}
-            </div>
-          </section>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="panel p-5">
+          <h3 className="text-sm font-semibold">Format</h3>
+          <div className="mt-4 grid gap-3">
+            {FORMATS.map((f) => (
+              <button
+                key={f.key}
+                onClick={() => setFormat(f.key)}
+                className={cn(
+                  "flex items-start gap-3 rounded-xl border p-4 text-left transition-colors",
+                  format === f.key
+                    ? "border-primary/50 bg-primary/5"
+                    : "border-hairline hover:border-primary/30",
+                )}
+              >
+                <f.icon className="mt-0.5 h-5 w-5 text-primary" />
+                <span>
+                  <span className="block text-sm font-medium">{f.label}</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">{f.detail}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
 
-          <section className="panel overflow-hidden">
-            <div className="border-b border-hairline px-5 py-4">
-              <h2 className="text-sm font-medium">Recent exports</h2>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-hairline text-left">
-                    <th className="mono-label px-5 py-3">ID</th>
-                    <th className="mono-label px-5 py-3">Format</th>
-                    <th className="mono-label px-5 py-3">Scope</th>
-                    <th className="mono-label px-5 py-3">Rows</th>
-                    <th className="mono-label px-5 py-3">When</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {history.map((h) => (
-                    <tr key={h.id} className="border-b border-hairline/60 last:border-0">
-                      <td className="px-5 py-3.5 font-mono text-xs">{h.id}</td>
-                      <td className="px-5 py-3.5">{h.format}</td>
-                      <td className="px-5 py-3.5 text-muted-foreground">{h.scope}</td>
-                      <td className="px-5 py-3.5 font-mono">{h.rows}</td>
-                      <td className="px-5 py-3.5 text-muted-foreground">{h.when}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </div>
-
-        <div className="space-y-3">
-          <section className="panel p-5">
-            <div className="flex items-center gap-2">
-              <Share2 className="h-4 w-4 text-muted-foreground" />
-              <p className="mono-label">Destination</p>
-            </div>
-            <div className="mt-3 space-y-2">
-              {destinations.map((d) => (
-                <button
-                  key={d.key}
-                  type="button"
-                  onClick={() => setDestination(d.key)}
-                  className={cn(
-                    "w-full rounded-lg border px-4 py-3 text-left transition-all duration-200",
-                    destination === d.key
-                      ? "border-accent bg-accent/10"
-                      : "border-hairline bg-surface hover:border-accent/40",
-                  )}
-                >
-                  <p className="text-sm font-medium">{d.label}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{d.detail}</p>
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <section className="panel p-5">
-            <p className="mono-label">Payload preview</p>
-            <div className="mt-3 space-y-2 font-mono text-xs text-muted-foreground">
-              <p>records: {products.length.toLocaleString()} (sampled)</p>
-              <p>fields: {fieldCount}</p>
-              <p>format: {format}</p>
-              <p>target: {destination}</p>
-            </div>
-            <pre className="mt-4 max-h-64 overflow-auto rounded-lg border border-hairline bg-surface p-4 font-mono text-[11px] leading-relaxed">
-              {JSON.stringify(
-                {
-                  id: products[0]?.id,
-                  mpn: products[0]?.mpn,
-                  category: products[0]?.category,
-                  unspsc: products[0]?.unspsc,
-                  confidence: products[0]?.confidence,
-                },
-                null,
-                2,
-              )}
-            </pre>
-          </section>
-        </div>
+        <section className="panel p-5">
+          <h3 className="text-sm font-semibold">Records</h3>
+          <div className="mt-4 grid gap-3">
+            {SCOPES.map((s) => (
+              <button
+                key={s.key}
+                onClick={() => setScope(s.key)}
+                className={cn(
+                  "flex items-center justify-between rounded-xl border p-4 text-left transition-colors",
+                  scope === s.key
+                    ? "border-primary/50 bg-primary/5"
+                    : "border-hairline hover:border-primary/30",
+                )}
+              >
+                <span>
+                  <span className="block text-sm font-medium">{s.label}</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">{s.detail}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
       </div>
+
+      <section className="panel mt-4 overflow-hidden">
+        <div className="flex items-center justify-between border-b border-hairline px-5 py-4">
+          <div>
+            <h3 className="text-sm font-semibold">Preview</h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {matching.length} record{matching.length === 1 ? "" : "s"} will be exported
+            </p>
+          </div>
+        </div>
+        {source === "loading" ? (
+          <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+          </div>
+        ) : matching.length === 0 ? (
+          <p className="px-5 py-12 text-center text-sm text-muted-foreground">
+            No records match this filter yet.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] text-sm">
+              <thead>
+                <tr className="border-b border-hairline">
+                  {["MPN", "Product", "Manufacturer", "Attributes", "Status"].map((h) => (
+                    <th key={h} className="mono-label px-5 py-2.5 text-left font-normal">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {matching.slice(0, 8).map((p) => (
+                  <tr key={p.id} className="border-b border-hairline/70 last:border-0">
+                    <td className="px-5 py-3 font-mono text-xs">{p.mpn}</td>
+                    <td className="max-w-[300px] truncate px-5 py-3">{p.title}</td>
+                    <td className="px-5 py-3 text-muted-foreground">{p.manufacturer}</td>
+                    <td className="px-5 py-3 font-mono text-xs">{p.attributeCount}</td>
+                    <td className="px-5 py-3">
+                      <StatusBadge status={p.status} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {matching.length > 8 && (
+              <p className="border-t border-hairline px-5 py-3 font-mono text-[11px] text-muted-foreground">
+                …and {matching.length - 8} more in the file
+              </p>
+            )}
+          </div>
+        )}
+      </section>
     </AppShell>
   );
 }

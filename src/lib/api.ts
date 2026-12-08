@@ -92,13 +92,17 @@ export interface PipelineRowResult {
 export interface PipelineResult {
   filename: string;
   total_rows: number;
+  run_id: string | null;
   succeeded: number;
   failed: number;
+  skipped: number;
   delivery_csv: string;
   rows: PipelineRowResult[];
   product_count: number;
   persisted_count: number;
   persistence_error: string | null;
+  status_counts: Partial<Record<"VALID" | "WARNING" | "NEEDS_REVIEW" | "INVALID", number>>;
+  duration_s: number | null;
 }
 
 async function asJson(response: Response) {

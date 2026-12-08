@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     # How many rows are extracted at the same time. Keep low on free tiers
     # (requests-per-minute limits); 429s are retried with backoff anyway.
     pipeline_concurrency: int = 4
+    # Guard for the public demo: each row is one LLM call.
+    max_rows_per_run: int = 200
 
     @property
     def gemini_model_chain(self) -> list[str]:

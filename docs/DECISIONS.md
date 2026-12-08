@@ -40,3 +40,59 @@ Each entry: **what** we chose, **why**, and the **trade-off**. Newest phase at t
 - **What:** Force LF line endings in the repo and working tree.
 - **Why:** On Windows with `core.autocrlf=true`, Prettier reported 7,931 `Delete ␍` lint errors.
 - **Trade-off:** None in practice. Windows editors handle LF fine.
+
+---
+
+## Phase 0.1 — Hotfixes found while testing for real
+
+### D8. Default model `gemini-3.5-flash-lite` + fallback chain
+- **What:** Try models in order. 404 (retired) skips to the next model at once; 429/503 retry with exponential backoff; 401/403 fail fast.
+- **Why:** `gemini-2.0-flash` was retired by Google, so every extraction failed with 404. Busy models also return 503 at peak times.
+- **Trade-off:** Different models can extract slightly differently. The model used is configurable (`GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS`).
+
+### D9. Bounded concurrency with `asyncio.Semaphore`
+- **What:** Up to `PIPELINE_CONCURRENCY` (default 4) rows are extracted at once, and results keep source-row order (`asyncio.gather`).
+- **Why:** LLM calls are slow and I/O-bound. Benchmark: 4.80 → 18.53 rows/s with 200 ms simulated latency.
+- **Trade-off:** More parallel calls hit free-tier rate limits sooner. Kept low on purpose; 429s are retried.
+
+### D10. Backend on port 8010, and the health check verifies identity
+- **What:** Dev API on 8010. The frontend only trusts `/health` if it returns `service: "nexora-backend"`.
+- **Why:** Another local project held port 8000, so uploads went to the wrong app (HTTP 413).
+- **Trade-off:** None.
+
+## Phase 1 — Usable product
+
+### D11. Rules normalize units, not the LLM
+- **What:** A deterministic normalizer turns raw text into value + canonical unit, and checks the unit against the attribute (Voltage must be V).
+- **Why:** Units must be exact and repeatable. Rules are free, fast, testable (18 table-driven cases) and never invent values. Unknown text is kept and flagged.
+- **Trade-off:** New units need a code change (`UNIT_ALIASES`). We do not convert between unit systems.
+
+### D12. Skip exact duplicate rows before extraction
+- **What:** `DataFrame.duplicated()` rows are reported as `skipped`.
+- **Why:** A duplicate costs an LLM call and creates a second copy of the same product.
+- **Trade-off:** Near-duplicates (different spacing or case) are still processed. That needs fuzzy matching later.
+
+### D13. Store the raw supplier row with each product
+- **What:** `StoredProduct.raw_source` keeps the row exactly as uploaded.
+- **Why:** It powers the Before → After view and the evidence panel, and makes every value traceable.
+- **Trade-off:** Roughly doubles document size. Fine at this scale.
+
+### D14. Review = product-level decision with an audit record
+- **What:** `POST /api/products/{id}/review` sets VALID/INVALID, applies optional identity corrections, and stores `previous_status`, the corrections, a note and a timestamp.
+- **Why:** Human-in-the-loop decisions must be explainable later ("who changed this and why").
+- **Trade-off:** No user accounts yet, so the audit record has no reviewer identity.
+
+### D15. Extractor injected as a FastAPI dependency
+- **What:** `Depends(get_row_extractor)`. Tests use `app.dependency_overrides` to run the API offline.
+- **Why:** Tests stay free and deterministic without monkey-patching.
+- **Trade-off:** None.
+
+### D16. Remove UI that pretended to work
+- **What:** Removed fake notifications, the fake user menu and API keys, a settings form that saved nothing, export "destinations" naming real companies, and dead pagination. Replaced them with real data or a read-only `/api/config` view.
+- **Why:** A demo that is honest about what it does is more convincing than one that looks bigger than it is. It also removed a personal email from the public site.
+- **Trade-off:** Fewer surface features until they are actually built.
+
+### D17. Public-demo guards
+- **What:** `MAX_ROWS_PER_RUN` (Render: 50) and a 25 MB upload limit.
+- **Why:** Each row is one LLM call on a free quota, and a public link can be used by anyone.
+- **Trade-off:** Large catalogues must be split.

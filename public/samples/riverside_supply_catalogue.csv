@@ -1,0 +1,15 @@
+Mfr Part #,Brand Name,Manufacturer,Item Description,Voltage,Power,Size,Pressure Rating,Weight,UPC
+AFT-CP-150,Acme Fluidtech,Acme Fluidtech Inc.,"Centrifugal pump, cast iron housing, 1-1/2 in NPT",120 volts,1.5 HP,1-1/2 in,150 PSI,38 lbs,012345678905
+AFT-CP-300,Acme Fluidtech,Acme Fluidtech Inc.,"CENTRIFUGAL PUMP 3HP 230V SINGLE PHASE",230V,3 horsepower,2 in,10 bar,24.5 kg,
+VM-AC-0750,Volta Motors,,"AC induction motor, TEFC enclosure, 1800 RPM",460 V,0.75 kW,56C frame,,19 lb,
+VM-AC-2200,Volta Motors,Volta Motors Ltd,"ac motor 3 phase 2.2kw 4 pole",400v,2.2 kilowatts,90L frame,,17 kg,
+KV-BV-075,Kestrel,Kestrel Valves,"Ball valve, full port, lead-free brass, threaded",,,3/4 in,600 psi WOG,1.2 lbs,
+KV-BV-200,Kestrel,Kestrel Valves,"2"" stainless steel ball valve 1000 WOG",,,2 inch,1000 PSI,4.8 lb,
+KV-GV-100,Kestrel,Kestrel Valves,Gate valve bronze 1 inch,,,25 mm,200 psi,,
+NF-EL-90-050,Northline,Northline Fittings Co.,"90 degree elbow, schedule 40 PVC, 1/2 in socket",,,1/2 in,,0.05 kg,
+NF-TE-075,Northline,Northline Fittings Co.,"PVC tee fitting sch 80, 3/4""",,,19 mm,,,
+BRP-SUB-050,BlueRidge Pumps,BlueRidge Pumps,"Submersible sump pump with vertical float switch",115 Volt,1/2 HP,1-1/2 in,,21 lbs,
+BRP-SUB-100,BlueRidge,BlueRidge Pumps,"submersible sewage pump, 1 hp, cast iron",230 volts,1 hp,2 in,,46 lb,
+AFT-CP-150,Acme Fluidtech,Acme Fluidtech Inc.,"Centrifugal pump, cast iron housing, 1-1/2 in NPT",120 volts,1.5 HP,1-1/2 in,150 PSI,38 lbs,012345678905
+,Volta Motors,Volta Motors Ltd,"Motor, unknown spec — supplier to confirm",,,,,,
+DW-COM-24,Hearthline,Hearthline Appliances,"Commercial dishwasher, undercounter, high-temp sanitizing",208-240 V,,24 in,,165 lbs,
