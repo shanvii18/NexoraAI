@@ -73,19 +73,19 @@ The backend uses **PyMongo's native `AsyncMongoClient`** (not Motor) so async da
 Make sure your virtual environment is active and you are inside the `backend` folder:
 
 ```powershell
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8010
 ```
 
 - `--reload` restarts the server when you change code (development only).
-- API base URL: `http://127.0.0.1:8000`
+- API base URL: `http://127.0.0.1:8010`
 
 ## Test the health endpoints
 
 In a second terminal (or a browser):
 
 ```powershell
-curl http://127.0.0.1:8000/health
-curl http://127.0.0.1:8000/health/db
+curl http://127.0.0.1:8010/health
+curl http://127.0.0.1:8010/health/db
 ```
 
 Expected responses:
@@ -108,8 +108,8 @@ When MongoDB is unavailable (app still runs; endpoint returns HTTP 503):
 
 Interactive API docs (built into FastAPI):
 
-- Swagger UI: http://127.0.0.1:8000/docs
-- ReDoc: http://127.0.0.1:8000/redoc
+- Swagger UI: http://127.0.0.1:8010/docs
+- ReDoc: http://127.0.0.1:8010/redoc
 
 ## Main endpoints
 

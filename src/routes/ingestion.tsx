@@ -337,7 +337,18 @@ function IngestionPage() {
 }
 
 function BackendNotice({ status }: { status: ReturnType<typeof useBackendStatus> }) {
-  if (status === "online" || status === "checking") return null;
+  if (status === "online") return null;
+  if (status === "checking") {
+    return (
+      <div className="mb-6 flex items-center gap-3 rounded-xl border border-hairline bg-surface-raised p-4 text-sm">
+        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
+        <p className="text-xs text-muted-foreground">
+          Connecting to the backend… the free hosting tier sleeps when idle and can take up to a
+          minute to wake.
+        </p>
+      </div>
+    );
+  }
   return (
     <div className="mb-6 flex flex-wrap items-start gap-3 rounded-xl border border-[color-mix(in_oklab,var(--warning)_35%,transparent)] bg-[color-mix(in_oklab,var(--warning)_8%,transparent)] p-4 text-sm">
       <PlugZap className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
@@ -346,7 +357,7 @@ function BackendNotice({ status }: { status: ReturnType<typeof useBackendStatus>
         <p className="mt-1 text-xs text-muted-foreground">
           {status === "not-configured"
             ? "This deployment has no API configured, so catalogues can't be processed here. Run the FastAPI backend locally (see the README) to try the full pipeline."
-            : `The API at ${API_BASE} is not responding. Start the backend and retry.`}
+            : `The NEXORA API at ${API_BASE} is not responding (or a different app is using that port). Start the backend and retry.`}
         </p>
       </div>
       {status === "offline" && (

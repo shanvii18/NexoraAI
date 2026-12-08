@@ -57,14 +57,14 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 copy .env.example .env        # then set GEMINI_API_KEY and MONGODB_URI
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:app --reload --port 8010
 
 # 2) Frontend (terminal 2, repo root)
 npm install
-npm run dev                   # http://localhost:8080 — talks to http://127.0.0.1:8000
+npm run dev                   # http://localhost:8080 — talks to http://127.0.0.1:8010
 ```
 
-API docs: http://127.0.0.1:8000/docs
+API docs: http://127.0.0.1:8010/docs
 
 To point a deployed frontend at a hosted backend, set `VITE_API_BASE` (for example in Vercel → Project → Environment Variables). Without it, the production build shows a "Backend not connected" notice instead of calling `localhost`.
 

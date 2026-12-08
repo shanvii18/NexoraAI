@@ -15,7 +15,8 @@ Failures are captured per row and never converted into fake successes.
 
 Design note: ``run_pipeline`` is ``async`` so it can be awaited directly from a
 FastAPI route. The Gemini SDK call is blocking, so each row's extractor runs
-in ``asyncio.to_thread`` to keep the event loop free for other requests.
+in ``asyncio.to_thread`` to keep the event loop free for other requests, and
+up to ``PIPELINE_CONCURRENCY`` rows are extracted at the same time.
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from app.core.config import settings
 from app.models.mapping import ColumnMappingResult
 from app.models.product import Product, StoredProduct
 from app.services.column_mapper import map_columns
@@ -116,6 +118,7 @@ async def run_pipeline(
     filename: str,
     extractor: RowExtractor = extract_product,
     persist: bool = True,
+    concurrency: int | None = None,
 ) -> PipelineResult:
     """
     Run the full enrichment pipeline over an uploaded catalogue.
@@ -126,6 +129,7 @@ async def run_pipeline(
         extractor: Row -> Product function. Defaults to the live Gemini
             extractor; tests and benchmarks pass an offline stand-in.
         persist: When True, store each product in MongoDB (if reachable).
+        concurrency: Max rows extracted at once (default: PIPELINE_CONCURRENCY).
 
     Raises:
         IngestionError: The file type, size, or contents are invalid.
@@ -145,22 +149,23 @@ async def run_pipeline(
 
     from app.services import repository
 
-    products: list[Product] = []
-    row_results: list[PipelineRowResult] = []
+    can_persist = persist and persistence_error is None
+    semaphore = asyncio.Semaphore(max(1, concurrency or settings.pipeline_concurrency))
 
-    for position, (_, raw_row) in enumerate(dataframe.iterrows()):
+    async def process_row(position: int, raw_row: Any) -> tuple[PipelineRowResult, Product | None]:
+        """Extract, validate and (optionally) persist one row. Never raises."""
         source_row = position + 2  # +1 for 1-based rows, +1 for the header row
         row_result = PipelineRowResult(row_index=source_row, status=PipelineRowStatus.SUCCESS)
-
         try:
-            product = await asyncio.to_thread(extractor, _row_to_dict(raw_row), mappings)
+            async with semaphore:  # bound concurrent LLM calls (free-tier rate limits)
+                product = await asyncio.to_thread(extractor, _row_to_dict(raw_row), mappings)
             product = validate_product(product)
             product.source.source_file = safe_filename
             product.source.source_row = source_row
             product.source.source_type = file_type
             product.source.processed_at = datetime.now(timezone.utc)
 
-            if persist and persistence_error is None:
+            if can_persist:
                 try:
                     product_id = await repository.save_product(product)
                     product = StoredProduct.from_product(product, product_id)
@@ -171,13 +176,18 @@ async def run_pipeline(
 
             status = product.quality.validation_status
             row_result.validation_status = status.value if status else None
-            products.append(product)
+            return row_result, product
         except Exception as exc:  # noqa: BLE001 — record the failure, never fake success
             row_result.status = PipelineRowStatus.ERROR
             row_result.error = str(exc) or exc.__class__.__name__
             logger.info("Row %s failed: %s", source_row, row_result.error)
+            return row_result, None
 
-        row_results.append(row_result)
+    outcomes = await asyncio.gather(
+        *(process_row(position, raw) for position, (_, raw) in enumerate(dataframe.iterrows()))
+    )  # gather preserves input order, so rows stay in source order
+    row_results = [result for result, _ in outcomes]
+    products = [product for _, product in outcomes if product is not None]
 
     succeeded = sum(1 for r in row_results if r.status == PipelineRowStatus.SUCCESS)
     return PipelineResult(

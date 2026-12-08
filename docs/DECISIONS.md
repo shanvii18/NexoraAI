@@ -27,7 +27,7 @@ Each entry: **what** we chose, **why**, and the **trade-off**. Newest phase at t
 - **Trade-off:** Very large catalogues must be split, or go through the event-driven S3 path planned for Phase 8.
 
 ### D5. No `localhost` fallback in production builds
-- **What:** The frontend uses `VITE_API_BASE`. Only `npm run dev` falls back to `127.0.0.1:8000`.
+- **What:** The frontend uses `VITE_API_BASE`. Only `npm run dev` falls back to `127.0.0.1:8010` (8010, not 8000, so it does not clash with other local projects).
 - **Why:** The live site was calling `127.0.0.1:8000`, which on a visitor's machine is their own laptop, so uploads always failed.
 - **Trade-off:** Without a hosted backend, the live Ingestion page shows "Backend not connected" instead of a working upload. That is honest until Phase 1 deploys the API.
 

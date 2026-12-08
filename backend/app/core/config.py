@@ -37,12 +37,28 @@ class Settings(BaseSettings):
     ingestion_preview_rows: int = 5
 
     gemini_api_key: str | None = None
-    gemini_model: str = "gemini-2.0-flash"
+    # gemini-2.0-flash was retired by Google (404). Flash-Lite has the most
+    # generous free-tier quota and handles schema-constrained JSON well.
+    gemini_model: str = "gemini-3.5-flash-lite"
+    # Tried in order when the primary model is retired (404) or keeps failing.
+    gemini_fallback_models: str = "gemini-flash-lite-latest,gemini-3.5-flash"
 
-    # Reliability knobs for the Gemini extraction call.
+    # Reliability knobs for the Gemini extraction call (per model).
     gemini_max_retries: int = 3
-    gemini_retry_backoff_s: float = 1.0
+    gemini_retry_backoff_s: float = 2.0
     gemini_request_timeout_s: int = 120
+
+    # How many rows are extracted at the same time. Keep low on free tiers
+    # (requests-per-minute limits); 429s are retried with backoff anyway.
+    pipeline_concurrency: int = 4
+
+    @property
+    def gemini_model_chain(self) -> list[str]:
+        """Primary model followed by de-duplicated fallbacks."""
+        chain = [self.gemini_model] + [
+            m.strip() for m in self.gemini_fallback_models.split(",") if m.strip()
+        ]
+        return list(dict.fromkeys(chain))
 
     @property
     def cors_origin_list(self) -> list[str]:

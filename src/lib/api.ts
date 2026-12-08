@@ -8,7 +8,7 @@
  *      as "not configured" — we never call 127.0.0.1 from a visitor's browser.
  */
 
-const DEV_API_BASE = "http://127.0.0.1:8000";
+const DEV_API_BASE = "http://127.0.0.1:8010";
 
 export const API_BASE: string | null =
   (import.meta.env["VITE_API_BASE"] as string | undefined)?.replace(/\/$/, "") ||
@@ -26,8 +26,20 @@ function apiUrl(path: string): string {
   return `${API_BASE}${path}`;
 }
 
-/** Ping GET /health with a timeout. Resolves true only on HTTP 200. */
-export async function checkBackendHealth(timeoutMs = 4000): Promise<boolean> {
+/** Value returned by GET /health; used to make sure we reached NEXORA, not another app. */
+const SERVICE_ID = "nexora-backend";
+
+/**
+ * Ping GET /health with a timeout. Resolves true only when the response is
+ * HTTP 200 *and* identifies itself as the NEXORA backend — another local app
+ * listening on the same port must never receive our uploads.
+ *
+ * Hosted free tiers (Render) sleep when idle and can take ~1 minute to wake,
+ * so production builds wait longer than local dev.
+ */
+export async function checkBackendHealth(
+  timeoutMs = import.meta.env.DEV ? 4000 : 75000,
+): Promise<boolean> {
   if (!API_BASE) return false;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -35,7 +47,9 @@ export async function checkBackendHealth(timeoutMs = 4000): Promise<boolean> {
     const response = await fetch(`${API_BASE}/health`, {
       signal: controller.signal,
     });
-    return response.ok;
+    if (!response.ok) return false;
+    const body = (await response.json()) as { service?: string };
+    return body.service === SERVICE_ID;
   } catch {
     return false;
   } finally {

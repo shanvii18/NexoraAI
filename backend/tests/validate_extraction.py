@@ -217,7 +217,135 @@ def test_real_gemini_extraction_if_configured() -> None:
     print("PASS  real Gemini extraction")
 
 
+class _FakeAPIError(Exception):
+    """Mimics google-genai errors, which expose an HTTP ``code``."""
+
+    def __init__(self, code: int) -> None:
+        super().__init__(f"HTTP {code}")
+        self.code = code
+
+
+class _FakeResponse:
+    def __init__(self, product: Product) -> None:
+        self.parsed = product
+        self.text = None
+
+
+def _with_fake_gemini(script: dict[str, list]) -> tuple[list[str], object]:
+    """
+    Patch the Gemini client so each model returns/raises a scripted sequence.
+    Returns (call log, restore function).
+    """
+    from types import SimpleNamespace
+
+    from app.services import gemini as gemini_service
+
+    calls: list[str] = []
+
+    def generate_content(model: str, contents: str, config: object) -> _FakeResponse:
+        calls.append(model)
+        outcome = script[model].pop(0)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return _FakeResponse(outcome)
+
+    fake_client = SimpleNamespace(models=SimpleNamespace(generate_content=generate_content))
+    fake_types = SimpleNamespace(GenerateContentConfig=lambda **kw: kw)
+    saved = (
+        gemini_service._client,
+        gemini_service._genai_types,
+        settings.gemini_api_key,
+        settings.gemini_model,
+        settings.gemini_fallback_models,
+        settings.gemini_retry_backoff_s,
+    )
+    gemini_service._client = fake_client
+    gemini_service._genai_types = fake_types
+    settings.gemini_api_key = "test-key"
+    settings.gemini_model = "model-a"
+    settings.gemini_fallback_models = "model-b"
+    settings.gemini_retry_backoff_s = 0.0
+
+    def restore() -> None:
+        (
+            gemini_service._client,
+            gemini_service._genai_types,
+            settings.gemini_api_key,
+            settings.gemini_model,
+            settings.gemini_fallback_models,
+            settings.gemini_retry_backoff_s,
+        ) = saved
+
+    return calls, restore
+
+
+def test_retired_model_falls_back() -> None:
+    from app.services.gemini import call_gemini_for_product
+
+    good = Product()
+    good.identity.brand_name = "Acme"
+    calls, restore = _with_fake_gemini({"model-a": [_FakeAPIError(404)], "model-b": [good]})
+    try:
+        product = call_gemini_for_product("{}")
+    finally:
+        restore()
+    assert_true(product.identity.brand_name == "Acme", "Fallback model result expected")
+    assert_true(calls == ["model-a", "model-b"], f"404 should skip immediately, got {calls}")
+    print("PASS  retired model (404) skips straight to fallback")
+
+
+def test_busy_model_retries_then_succeeds() -> None:
+    from app.services.gemini import call_gemini_for_product
+
+    good = Product()
+    calls, restore = _with_fake_gemini(
+        {"model-a": [_FakeAPIError(503), _FakeAPIError(429), good], "model-b": []}
+    )
+    try:
+        call_gemini_for_product("{}")
+    finally:
+        restore()
+    assert_true(calls == ["model-a"] * 3, f"503/429 should retry same model, got {calls}")
+    print("PASS  busy/rate-limited model (503/429) retried with backoff")
+
+
+def test_bad_key_fails_fast() -> None:
+    from app.services.gemini import call_gemini_for_product
+
+    calls, restore = _with_fake_gemini({"model-a": [_FakeAPIError(403)], "model-b": [Product()]})
+    try:
+        call_gemini_for_product("{}")
+        raise AssertionError("A rejected key must raise ExtractionError")
+    except ExtractionError as exc:
+        assert_true("API key" in exc.message, "Error should mention the API key")
+    finally:
+        restore()
+    assert_true(calls == ["model-a"], f"Bad key should not try other models, got {calls}")
+    print("PASS  rejected API key (403) fails fast with clear message")
+
+
+def test_all_models_failing_raises() -> None:
+    from app.services.gemini import call_gemini_for_product
+
+    calls, restore = _with_fake_gemini(
+        {"model-a": [_FakeAPIError(503)] * 3, "model-b": [_FakeAPIError(503)] * 3}
+    )
+    try:
+        call_gemini_for_product("{}")
+        raise AssertionError("Exhausted models must raise, never fake a Product")
+    except ExtractionError as exc:
+        assert_true(exc.status_code == 502, "Exhausted models should be a 502")
+    finally:
+        restore()
+    assert_true(len(calls) == 6, f"Expected 3 attempts x 2 models, got {len(calls)}")
+    print("PASS  every model failing raises ExtractionError (no fake product)")
+
+
 def main() -> None:
+    test_retired_model_falls_back()
+    test_busy_model_retries_then_succeeds()
+    test_bad_key_fails_fast()
+    test_all_models_failing_raises()
     test_config_loads_correctly()
     test_missing_api_key_error()
     test_product_validation_works()
