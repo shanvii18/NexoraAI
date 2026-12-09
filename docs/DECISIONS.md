@@ -166,3 +166,18 @@ Each entry: **what** we chose, **why**, and the **trade-off**. Newest phase at t
 - **What:** The Gemini client is created with `HttpOptions(timeout=60 s, retry_options=attempts=1)`. Retries and model fallback stay in our own code.
 - **Why:** `gemini_request_timeout_s` was defined but never passed to the client, and the SDK retried 503 "high demand" responses internally: one RAG answer took 248 s before our fallback ever ran. This also affected enrichment latency.
 - **Trade-off:** A slow but valid response over 60 s is cut off and retried on the next model. Extraction calls in the evaluations finish well under that.
+
+### D32. JWT bearer tokens with three roles; no self-registration
+- **What:** `POST /api/auth/login` returns a signed JWT (HS256, 60 min) carrying email and role. Roles are viewer < reviewer < admin. With `AUTH_ENABLED=true`, running enrichment, single-row extraction and approving/rejecting need a reviewer; managing users needs an admin. Reading and asking stay public. Accounts come from an admin or from environment variables (admin, plus an optional public demo reviewer).
+- **Why:** Enrichment spends AI quota and reviews change data, so they need an identity; the review record now stores `reviewed_by`, which turns the audit trail from "approved at 10:42" into "approved by whom". Stateless tokens need no session store, which suits one free instance. Open sign-up would let anyone spend the quota.
+- **Trade-off:** A token cannot be revoked before it expires (60 minutes); a deny-list would need shared state. Auth is off by default so local development and tests need no setup, and `check_secret()` refuses to start with auth on and a JWT secret shorter than 32 characters.
+
+### D33. scrypt from the standard library for passwords
+- **What:** `hashlib.scrypt` (n=2^14, r=8, p=1, 16-byte random salt), stored with its parameters; verification with `hmac.compare_digest`. Unknown emails still run one hash so response time does not reveal which accounts exist, and both cases return the same message.
+- **Why:** scrypt is memory-hard and on OWASP's recommended list; using the standard library avoids an extra dependency and its native build on Windows.
+- **Trade-off:** Argon2id is OWASP's first choice; switching later is possible because the scheme name is stored with every hash.
+
+### D34. In-memory sliding-window rate limits per client IP
+- **What:** `/api/ask`, single-row extraction, enrichment runs and login are limited per IP (configurable; login is on by default at 10/min, the rest are set in `render.yaml`). A 429 carries `Retry-After`. Behind Render's proxy the client IP is the last `X-Forwarded-For` entry, because earlier entries can be forged by the caller.
+- **Why:** The public demo runs on a free Gemini quota that a single script could drain in minutes.
+- **Trade-off:** Counters live in process memory: they reset on restart and are not shared across replicas. One free instance makes that acceptable; several instances would need Redis.

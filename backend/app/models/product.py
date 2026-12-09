@@ -217,6 +217,8 @@ class ReviewRecord(BaseModel):
     previous_status: ValidationStatus | None = None
     corrected_fields: dict[str, str] = Field(default_factory=dict)
     reviewed_at: datetime
+    # Email of the signed-in reviewer; None when authentication is off.
+    reviewed_by: str | None = None
 
 
 class StoredProduct(Product):

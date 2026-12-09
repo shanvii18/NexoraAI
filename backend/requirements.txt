@@ -30,3 +30,6 @@ langgraph>=1.3.0,<2.0.0
 
 # Vector maths for embedding search (already installed by pandas; pinned explicitly)
 numpy>=2.0.0,<3.0.0
+
+# Authentication: signed JWT access tokens (passwords use stdlib scrypt)
+PyJWT>=2.10.0,<3.0.0

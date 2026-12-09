@@ -150,6 +150,7 @@ async def review_product(
     action: ReviewAction,
     note: str | None = None,
     corrections: dict[str, str] | None = None,
+    reviewed_by: str | None = None,
 ) -> StoredProduct | None:
     """
     Record a human review decision and return the updated product.
@@ -175,6 +176,7 @@ async def review_product(
         previous_status=current.quality.validation_status,
         corrected_fields=corrections,
         reviewed_at=_now(),
+        reviewed_by=reviewed_by,
     )
     current.quality.missing_fields = [
         f for f in REQUIRED_IDENTITY_FIELDS if not getattr(current.identity, f)

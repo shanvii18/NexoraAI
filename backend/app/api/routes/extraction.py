@@ -3,12 +3,15 @@
 import asyncio
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, ValidationError
 
+from app.api.deps import require_role
+from app.core.rate_limit import rate_limit
 from app.models.mapping import ColumnMappingResult
 from app.models.product import Product
+from app.models.user import Role
 from app.services.gemini import ExtractionError, extract_product
 
 router = APIRouter(prefix="/api/extraction", tags=["extraction"])
@@ -21,7 +24,14 @@ class ExtractProductRequest(BaseModel):
     mappings: list[ColumnMappingResult] = Field(default_factory=list)
 
 
-@router.post("/product", response_model=Product)
+@router.post(
+    "/product",
+    response_model=Product,
+    dependencies=[
+        Depends(require_role(Role.REVIEWER)),
+        Depends(rate_limit("extract", "rate_limit_ask_per_minute", 60)),
+    ],
+)
 async def extract_product_from_row(
     request: ExtractProductRequest,
 ) -> Product | JSONResponse:

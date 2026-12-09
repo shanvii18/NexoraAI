@@ -8,6 +8,8 @@
  *      as "not configured" — we never call 127.0.0.1 from a visitor's browser.
  */
 
+import { authHeaders, handleUnauthorized } from "@/lib/auth";
+
 const DEV_API_BASE = "http://127.0.0.1:8010";
 
 export const API_BASE: string | null =
@@ -144,8 +146,10 @@ export async function runPipeline(file: File, persist = true): Promise<PipelineR
   form.append("file", file);
   const response = await fetch(apiUrl(`/api/pipeline/run?persist=${persist}`), {
     method: "POST",
+    headers: authHeaders(), // required when the server has AUTH_ENABLED=true
     body: form,
   });
+  handleUnauthorized(response.status);
   return (await asJson(response)) as PipelineResult;
 }
 

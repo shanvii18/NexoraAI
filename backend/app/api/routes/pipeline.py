@@ -10,7 +10,10 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from pydantic import BaseModel, Field
 
+from app.api.deps import require_role
+from app.core.rate_limit import rate_limit
 from app.models.product import ReviewAction, StoredProduct, ValidationStatus
+from app.models.user import Role, UserPublic
 from app.services import repository
 from app.services.delivery import products_to_delivery_csv
 from app.services.ingestion import IngestionError
@@ -34,7 +37,14 @@ def get_row_extractor() -> RowExtractor:
     return extract_product
 
 
-@router.post("/pipeline/run", response_model=PipelineResult)
+@router.post(
+    "/pipeline/run",
+    response_model=PipelineResult,
+    dependencies=[
+        Depends(require_role(Role.REVIEWER)),
+        Depends(rate_limit("runs", "rate_limit_runs_per_hour", 3600)),
+    ],
+)
 async def run_enrichment_pipeline(
     file: UploadFile = File(..., description="Supplier catalogue CSV or XLSX"),
     persist: bool = Query(True, description="Persist extracted products to MongoDB"),
@@ -113,11 +123,19 @@ class ReviewRequest(BaseModel):
 
 
 @router.post("/products/{product_id}/review", response_model=StoredProduct)
-async def review_product(product_id: str, request: ReviewRequest) -> StoredProduct:
+async def review_product(
+    product_id: str,
+    request: ReviewRequest,
+    user: UserPublic | None = Depends(require_role(Role.REVIEWER)),
+) -> StoredProduct:
     """Approve (-> VALID) or reject (-> INVALID) a product, with an audit record."""
     try:
         product = await repository.review_product(
-            product_id, request.action, request.note, request.corrections
+            product_id,
+            request.action,
+            request.note,
+            request.corrections,
+            reviewed_by=user.email if user else None,
         )
     except Exception as exc:  # noqa: BLE001
         logger.warning("review_product failed: %s", exc)
