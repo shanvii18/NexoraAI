@@ -4,7 +4,12 @@ Application settings loaded from environment variables.
 Values can be set in a `.env` file (see `.env.example`) or exported in your shell.
 """
 
+from pathlib import Path
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# backend/.env, wherever the process is started from (repo root, backend/, eval/).
+BACKEND_ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
 DEFAULT_CORS_ORIGINS = (
     "http://localhost:8080,http://127.0.0.1:8080,"
@@ -18,7 +23,7 @@ class Settings(BaseSettings):
     """Central place for backend configuration."""
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=BACKEND_ENV_FILE,
         env_file_encoding="utf-8",
         extra="ignore",
     )

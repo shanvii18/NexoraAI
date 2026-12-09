@@ -1,0 +1,3613 @@
+{
+  "meta": {
+    "generated_at": "2026-12-08T21:01:30+00:00",
+    "git_commit": "6304f85",
+    "model_chain": [
+      "gemini-3.5-flash-lite",
+      "gemini-flash-lite-latest",
+      "gemini-3.5-flash"
+    ],
+    "models_served": {
+      "gemini-3.5-flash-lite": 9,
+      "gemini-3.5-flash": 13,
+      "gemini-flash-lite-latest": 3
+    },
+    "concurrency": 4
+  },
+  "datasets": {
+    "harbor_industrial_catalogue": {
+      "dataset": "harbor_industrial_catalogue",
+      "total_rows": 15,
+      "duration_s": 92.01,
+      "latencies_s": [
+        15.224,
+        18.201,
+        19.868,
+        10.661,
+        6.746,
+        44.784,
+        25.187,
+        30.56,
+        24.711,
+        20.21,
+        22.394,
+        23.009,
+        24.458,
+        25.601
+      ],
+      "skipped_rows": [
+        12
+      ],
+      "failed_rows": {
+        "16": "Gemini extraction failed on every configured model (gemini-3.5-flash-lite, gemini-flash-lite-latest, gemini-3.5-flash). The service may be busy or rate limited; please retry shortly."
+      },
+      "rows": {
+        "3": {
+          "raw": {
+            "identity": {
+              "manufacturer_name": "Torrent Pump Works",
+              "brand_name": "Torrent",
+              "manufacturer_part_number": "HX-PMP-110",
+              "product_name": "Utility pump, portable",
+              "trade_name": null,
+              "alternate_part_numbers": []
+            },
+            "classification": {
+              "department": null,
+              "class": null,
+              "fine": null,
+              "classpath": null,
+              "unspsc": null
+            },
+            "descriptions": {
+              "mobile_description": null,
+              "invoice_description": null,
+              "short_description": "Utility pump, portable",
+              "long_description": null,
+              "retail_description": null,
+              "marketing_description": null
+            },
+            "features": {
+              "features": [],
+              "applications": []
+            },
+            "attributes": [
+              {
+                "label": "Voltage",
+                "raw_value": "110V",
+                "value": "110",
+                "normalized_value": "110",
+                "uom": "V",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Horsepower",
+                "raw_value": "0.33 HP",
+                "value": "0.33",
+                "normalized_value": "0.33",
+                "uom": "HP",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Flow Rate",
+                "raw_value": "flow 12 GPM",
+                "value": "12",
+                "normalized_value": "12",
+                "uom": "GPM",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              }
+            ],
+            "metadata": {
+              "standards_approvals": [],
+              "includes": [],
+              "warranty": null,
+              "country_of_origin": null,
+              "discontinued": null
+            },
+            "identifiers": {
+              "upc": null,
+              "ean": null,
+              "gtin": null,
+              "part_number": "HX-PMP-110"
+            },
+            "physical_specifications": {
+              "length": null,
+              "length_uom": null,
+              "width": null,
+              "width_uom": null,
+              "height": null,
+              "height_uom": null,
+              "weight": 9.0,
+              "weight_uom": "lbs",
+              "volume": null,
+              "volume_uom": null
+            },
+            "assets": {
+              "manufacturer_urls": [],
+              "reference_urls": [],
+              "product_images": [],
+              "alternate_images": [],
+              "sds_documents": [],
+              "warranty_documents": [],
+              "catalogs": [],
+              "specification_sheets": [],
+              "installation_manuals": [],
+              "service_manuals": [],
+              "user_manuals": [],
+              "engineering_drawings": [],
+              "compliance_documents": [],
+              "technical_bulletins": [],
+              "submittals": [],
+              "compatibility_charts": [],
+              "size_charts": [],
+              "videos": []
+            },
+            "quality": {
+              "confidence_score": 0.95,
+              "validation_status": "VALID",
+              "human_review_required": false,
+              "missing_fields": [],
+              "validation_errors": [],
+              "warnings": []
+            },
+            "source": {
+              "source_file": null,
+              "source_row": null,
+              "source_type": "supplier_row",
+              "source_url": null,
+              "processed_at": null,
+              "schema_version": null
+            }
+          }
+        },
+        "5": {
+          "raw": {
+            "identity": {
+              "manufacturer_name": "Orbit Drives",
+              "brand_name": "Orbit Drives",
+              "manufacturer_part_number": "HX-MTR-15",
+              "product_name": "Gear motor 1.5 kW 1450 rpm",
+              "trade_name": null,
+              "alternate_part_numbers": []
+            },
+            "classification": {
+              "department": null,
+              "class": null,
+              "fine": null,
+              "classpath": null,
+              "unspsc": null
+            },
+            "descriptions": {
+              "mobile_description": null,
+              "invoice_description": null,
+              "short_description": "Gear motor 1.5 kW 1450 rpm",
+              "long_description": "Gear motor 1.5 kW 1450 rpm, 400 V three phase",
+              "retail_description": null,
+              "marketing_description": null
+            },
+            "features": {
+              "features": [
+                "400 V three phase"
+              ],
+              "applications": []
+            },
+            "attributes": [
+              {
+                "label": "Power",
+                "raw_value": "1.5 kW",
+                "value": "1.5",
+                "normalized_value": "1.5",
+                "uom": "kW",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Product"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Speed",
+                "raw_value": "1450 rpm",
+                "value": "1450",
+                "normalized_value": "1450",
+                "uom": "rpm",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Product"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Voltage",
+                "raw_value": "400 V",
+                "value": "400",
+                "normalized_value": "400",
+                "uom": "V",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Phase",
+                "raw_value": "three phase",
+                "value": "three",
+                "normalized_value": "3",
+                "uom": null,
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              }
+            ],
+            "metadata": {
+              "standards_approvals": [],
+              "includes": [],
+              "warranty": null,
+              "country_of_origin": null,
+              "discontinued": null
+            },
+            "identifiers": {
+              "upc": null,
+              "ean": null,
+              "gtin": null,
+              "part_number": "HX-MTR-15"
+            },
+            "physical_specifications": {
+              "length": null,
+              "length_uom": null,
+              "width": null,
+              "width_uom": null,
+              "height": null,
+              "height_uom": null,
+              "weight": 42.0,
+              "weight_uom": "kg",
+              "volume": null,
+              "volume_uom": null
+            },
+            "assets": {
+              "manufacturer_urls": [],
+              "reference_urls": [],
+              "product_images": [],
+              "alternate_images": [],
+              "sds_documents": [],
+              "warranty_documents": [],
+              "catalogs": [],
+              "specification_sheets": [],
+              "installation_manuals": [],
+              "service_manuals": [],
+              "user_manuals": [],
+              "engineering_drawings": [],
+              "compliance_documents": [],
+              "technical_bulletins": [],
+              "submittals": [],
+              "compatibility_charts": [],
+              "size_charts": [],
+              "videos": []
+            },
+            "quality": {
+              "confidence_score": 0.95,
+              "validation_status": "VALID",
+              "human_review_required": false,
+              "missing_fields": [],
+              "validation_errors": [],
+              "warnings": []
+            },
+            "source": {
+              "source_file": null,
+              "source_row": null,
+              "source_type": null,
+              "source_url": null,
+              "processed_at": null,
+              "schema_version": null
+            }
+          }
+        },
+        "2": {
+          "raw": {
+            "identity": {
+              "manufacturer_name": "Torrent Pump Works",
+              "brand_name": "Torrent",
+              "manufacturer_part_number": "HX-PMP-220",
+              "product_name": "Self-priming transfer pump",
+              "trade_name": null,
+              "alternate_part_numbers": []
+            },
+            "classification": {
+              "department": null,
+              "class": null,
+              "fine": null,
+              "classpath": null,
+              "unspsc": null
+            },
+            "descriptions": {
+              "mobile_description": null,
+              "invoice_description": null,
+              "short_description": null,
+              "long_description": null,
+              "retail_description": null,
+              "marketing_description": null
+            },
+            "features": {
+              "features": [],
+              "applications": []
+            },
+            "attributes": [
+              {
+                "label": "Voltage",
+                "raw_value": "220 volts",
+                "value": "220",
+                "normalized_value": "220",
+                "uom": "V",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Power",
+                "raw_value": "2 horsepower",
+                "value": "2",
+                "normalized_value": "2",
+                "uom": "HP",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Max pressure",
+                "raw_value": "4 bar",
+                "value": "4",
+                "normalized_value": "4",
+                "uom": "bar",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              }
+            ],
+            "metadata": {
+              "standards_approvals": [],
+              "includes": [],
+              "warranty": null,
+              "country_of_origin": null,
+              "discontinued": null
+            },
+            "identifiers": {
+              "upc": null,
+              "ean": null,
+              "gtin": null,
+              "part_number": "HX-PMP-220"
+            },
+            "physical_specifications": {
+              "length": null,
+              "length_uom": null,
+              "width": null,
+              "width_uom": null,
+              "height": null,
+              "height_uom": null,
+              "weight": 31.0,
+              "weight_uom": "kg",
+              "volume": null,
+              "volume_uom": null
+            },
+            "assets": {
+              "manufacturer_urls": [],
+              "reference_urls": [],
+              "product_images": [],
+              "alternate_images": [],
+              "sds_documents": [],
+              "warranty_documents": [],
+              "catalogs": [],
+              "specification_sheets": [],
+              "installation_manuals": [],
+              "service_manuals": [],
+              "user_manuals": [],
+              "engineering_drawings": [],
+              "compliance_documents": [],
+              "technical_bulletins": [],
+              "submittals": [],
+              "compatibility_charts": [],
+              "size_charts": [],
+              "videos": []
+            },
+            "quality": {
+              "confidence_score": 0.95,
+              "validation_status": "VALID",
+              "human_review_required": false,
+              "missing_fields": [],
+              "validation_errors": [],
+              "warnings": []
+            },
+            "source": {
+              "source_file": null,
+              "source_row": null,
+              "source_type": "supplier_row",
+              "source_url": null,
+              "processed_at": null,
+              "schema_version": null
+            }
+          }
+        },
+        "7": {
+          "raw": {
+            "identity": {
+              "manufacturer_name": "Zephyr Air Systems",
+              "brand_name": "Zephyr Air",
+              "manufacturer_part_number": "HX-FAN-300",
+              "product_name": "Axial exhaust fan 300 mm",
+              "trade_name": null,
+              "alternate_part_numbers": []
+            },
+            "classification": {
+              "department": null,
+              "class": null,
+              "fine": null,
+              "classpath": null,
+              "unspsc": null
+            },
+            "descriptions": {
+              "mobile_description": null,
+              "invoice_description": null,
+              "short_description": "Axial exhaust fan 300 mm",
+              "long_description": null,
+              "retail_description": null,
+              "marketing_description": null
+            },
+            "features": {
+              "features": [],
+              "applications": []
+            },
+            "attributes": [
+              {
+                "label": "Voltage",
+                "raw_value": "120V",
+                "value": "120",
+                "normalized_value": "120",
+                "uom": "V",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Noise Level",
+                "raw_value": "noise 65 dBA",
+                "value": "65",
+                "normalized_value": "65",
+                "uom": "dBA",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              }
+            ],
+            "metadata": {
+              "standards_approvals": [],
+              "includes": [],
+              "warranty": null,
+              "country_of_origin": null,
+              "discontinued": null
+            },
+            "identifiers": {
+              "upc": null,
+              "ean": null,
+              "gtin": null,
+              "part_number": "HX-FAN-300"
+            },
+            "physical_specifications": {
+              "length": null,
+              "length_uom": null,
+              "width": null,
+              "width_uom": null,
+              "height": null,
+              "height_uom": null,
+              "weight": 7.0,
+              "weight_uom": "kg",
+              "volume": null,
+              "volume_uom": null
+            },
+            "assets": {
+              "manufacturer_urls": [],
+              "reference_urls": [],
+              "product_images": [],
+              "alternate_images": [],
+              "sds_documents": [],
+              "warranty_documents": [],
+              "catalogs": [],
+              "specification_sheets": [],
+              "installation_manuals": [],
+              "service_manuals": [],
+              "user_manuals": [],
+              "engineering_drawings": [],
+              "compliance_documents": [],
+              "technical_bulletins": [],
+              "submittals": [],
+              "compatibility_charts": [],
+              "size_charts": [],
+              "videos": []
+            },
+            "quality": {
+              "confidence_score": 0.9,
+              "validation_status": "VALID",
+              "human_review_required": false,
+              "missing_fields": [],
+              "validation_errors": [],
+              "warnings": []
+            },
+            "source": {
+              "source_file": null,
+              "source_row": 1,
+              "source_type": "supplier_import",
+              "source_url": null,
+              "processed_at": null,
+              "schema_version": "1.0"
+            }
+          }
+        },
+        "9": {
+          "raw": {
+            "identity": {
+              "manufacturer_name": "Brightline Controls",
+              "brand_name": "Brightline",
+              "manufacturer_part_number": "HX-GAU-100",
+              "product_name": "Pressure gauge 2.5 in dial",
+              "trade_name": null,
+              "alternate_part_numbers": []
+            },
+            "classification": {
+              "department": null,
+              "class": null,
+              "fine": null,
+              "classpath": null,
+              "unspsc": null
+            },
+            "descriptions": {
+              "mobile_description": null,
+              "invoice_description": null,
+              "short_description": "Pressure gauge 2.5 in dial",
+              "long_description": null,
+              "retail_description": null,
+              "marketing_description": null
+            },
+            "features": {
+              "features": [],
+              "applications": []
+            },
+            "attributes": [
+              {
+                "label": "Pressure Range",
+                "raw_value": "Range 0-100 psi",
+                "value": "0-100",
+                "normalized_value": "0-100",
+                "uom": "psi",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Dial Size",
+                "raw_value": "2.5 in",
+                "value": "2.5",
+                "normalized_value": "2.5",
+                "uom": "in",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Product"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              }
+            ],
+            "metadata": {
+              "standards_approvals": [],
+              "includes": [],
+              "warranty": null,
+              "country_of_origin": null,
+              "discontinued": null
+            },
+            "identifiers": {
+              "upc": null,
+              "ean": null,
+              "gtin": null,
+              "part_number": "HX-GAU-100"
+            },
+            "physical_specifications": {
+              "length": null,
+              "length_uom": null,
+              "width": null,
+              "width_uom": null,
+              "height": null,
+              "height_uom": null,
+              "weight": 0.3,
+              "weight_uom": "lb",
+              "volume": null,
+              "volume_uom": null
+            },
+            "assets": {
+              "manufacturer_urls": [],
+              "reference_urls": [],
+              "product_images": [],
+              "alternate_images": [],
+              "sds_documents": [],
+              "warranty_documents": [],
+              "catalogs": [],
+              "specification_sheets": [],
+              "installation_manuals": [],
+              "service_manuals": [],
+              "user_manuals": [],
+              "engineering_drawings": [],
+              "compliance_documents": [],
+              "technical_bulletins": [],
+              "submittals": [],
+              "compatibility_charts": [],
+              "size_charts": [],
+              "videos": []
+            },
+            "quality": {
+              "confidence_score": 0.9,
+              "validation_status": "VALID",
+              "human_review_required": false,
+              "missing_fields": [],
+              "validation_errors": [],
+              "warnings": []
+            },
+            "source": {
+              "source_file": null,
+              "source_row": null,
+              "source_type": null,
+              "source_url": null,
+              "processed_at": null,
+              "schema_version": null
+            }
+          }
+        },
+        "4": {
+          "raw": {
+            "identity": {
+              "manufacturer_name": "Brightline Controls",
+              "brand_name": "Brightline",
+              "manufacturer_part_number": "HX-SOL-24",
+              "product_name": "Solenoid valve 1/2 inch normally closed",
+              "trade_name": null,
+              "alternate_part_numbers": []
+            },
+            "classification": {
+              "department": null,
+              "class": null,
+              "fine": null,
+              "classpath": null,
+              "unspsc": null
+            },
+            "descriptions": {
+              "mobile_description": null,
+              "invoice_description": null,
+              "short_description": "Solenoid valve 1/2 inch normally closed",
+              "long_description": "Solenoid valve 1/2 inch normally closed, Coil 24 VDC, 150 psi max",
+              "retail_description": null,
+              "marketing_description": null
+            },
+            "features": {
+              "features": [
+                "Coil 24 VDC",
+                "150 psi max"
+              ],
+              "applications": []
+            },
+            "attributes": [
+              {
+                "label": "Valve Size",
+                "raw_value": "1/2 inch",
+                "value": "1/2 inch",
+                "normalized_value": "0.5",
+                "uom": "in",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Product"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Valve Action",
+                "raw_value": "normally closed",
+                "value": "Normally Closed",
+                "normalized_value": "NC",
+                "uom": null,
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Product"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Coil Voltage",
+                "raw_value": "24 VDC",
+                "value": "24 VDC",
+                "normalized_value": "24",
+                "uom": "VDC",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Maximum Pressure",
+                "raw_value": "150 psi max",
+                "value": "150 psi",
+                "normalized_value": "150",
+                "uom": "psi",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              }
+            ],
+            "metadata": {
+              "standards_approvals": [],
+              "includes": [],
+              "warranty": null,
+              "country_of_origin": null,
+              "discontinued": null
+            },
+            "identifiers": {
+              "upc": null,
+              "ean": null,
+              "gtin": null,
+              "part_number": "HX-SOL-24"
+            },
+            "physical_specifications": {
+              "length": null,
+              "length_uom": null,
+              "width": null,
+              "width_uom": null,
+              "height": null,
+              "height_uom": null,
+              "weight": 0.6,
+              "weight_uom": "kg",
+              "volume": null,
+              "volume_uom": null
+            },
+            "assets": {
+              "manufacturer_urls": [],
+              "reference_urls": [],
+              "product_images": [],
+              "alternate_images": [],
+              "sds_documents": [],
+              "warranty_documents": [],
+              "catalogs": [],
+              "specification_sheets": [],
+              "installation_manuals": [],
+              "service_manuals": [],
+              "user_manuals": [],
+              "engineering_drawings": [],
+              "compliance_documents": [],
+              "technical_bulletins": [],
+              "submittals": [],
+              "compatibility_charts": [],
+              "size_charts": [],
+              "videos": []
+            },
+            "quality": {
+              "confidence_score": 0.95,
+              "validation_status": "VALID",
+              "human_review_required": false,
+              "missing_fields": [],
+              "validation_errors": [],
+              "warnings": []
+            },
+            "source": {
+              "source_file": null,
+              "source_row": null,
+              "source_type": "supplier_row",
+              "source_url": null,
+              "processed_at": null,
+              "schema_version": null
+            }
+          }
+        },
+        "8": {
+          "raw": {
+            "identity": {
+              "manufacturer_name": "Hearthline Appliances",
+              "brand_name": "Hearthline",
+              "manufacturer_part_number": "HX-HTR-2K",
+              "product_name": "Immersion heater",
+              "trade_name": null,
+              "alternate_part_numbers": []
+            },
+            "classification": {
+              "department": null,
+              "class": null,
+              "fine": null,
+              "classpath": null,
+              "unspsc": null
+            },
+            "descriptions": {
+              "mobile_description": null,
+              "invoice_description": null,
+              "short_description": "Immersion heater",
+              "long_description": null,
+              "retail_description": null,
+              "marketing_description": null
+            },
+            "features": {
+              "features": [],
+              "applications": []
+            },
+            "attributes": [
+              {
+                "label": "Power",
+                "raw_value": "2 kW element",
+                "value": "2 kW",
+                "normalized_value": "2",
+                "uom": "kW",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Voltage",
+                "raw_value": "240 V",
+                "value": "240 V",
+                "normalized_value": "240",
+                "uom": "V",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Maximum Temperature",
+                "raw_value": "max temp 90 °C",
+                "value": "90 °C",
+                "normalized_value": "90",
+                "uom": "°C",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              }
+            ],
+            "metadata": {
+              "standards_approvals": [],
+              "includes": [],
+              "warranty": null,
+              "country_of_origin": null,
+              "discontinued": null
+            },
+            "identifiers": {
+              "upc": null,
+              "ean": null,
+              "gtin": null,
+              "part_number": "HX-HTR-2K"
+            },
+            "physical_specifications": {
+              "length": null,
+              "length_uom": null,
+              "width": null,
+              "width_uom": null,
+              "height": null,
+              "height_uom": null,
+              "weight": 3.2,
+              "weight_uom": "kg",
+              "volume": null,
+              "volume_uom": null
+            },
+            "assets": {
+              "manufacturer_urls": [],
+              "reference_urls": [],
+              "product_images": [],
+              "alternate_images": [],
+              "sds_documents": [],
+              "warranty_documents": [],
+              "catalogs": [],
+              "specification_sheets": [],
+              "installation_manuals": [],
+              "service_manuals": [],
+              "user_manuals": [],
+              "engineering_drawings": [],
+              "compliance_documents": [],
+              "technical_bulletins": [],
+              "submittals": [],
+              "compatibility_charts": [],
+              "size_charts": [],
+              "videos": []
+            },
+            "quality": {
+              "confidence_score": 0.9,
+              "validation_status": "VALID",
+              "human_review_required": false,
+              "missing_fields": [],
+              "validation_errors": [],
+              "warnings": []
+            },
+            "source": {
+              "source_file": null,
+              "source_row": null,
+              "source_type": "supplier_row",
+              "source_url": null,
+              "processed_at": null,
+              "schema_version": "1.0"
+            }
+          }
+        },
+        "6": {
+          "raw": {
+            "identity": {
+              "manufacturer_name": "Orbit Drives GmbH",
+              "brand_name": "Orbit Drives",
+              "manufacturer_part_number": "HX-MTR-07",
+              "product_name": "Compact motor",
+              "trade_name": null,
+              "alternate_part_numbers": []
+            },
+            "classification": {
+              "department": null,
+              "class": null,
+              "fine": null,
+              "classpath": null,
+              "unspsc": null
+            },
+            "descriptions": {
+              "mobile_description": null,
+              "invoice_description": null,
+              "short_description": "Compact motor",
+              "long_description": null,
+              "retail_description": null,
+              "marketing_description": null
+            },
+            "features": {
+              "features": [],
+              "applications": []
+            },
+            "attributes": [
+              {
+                "label": "Power Rating",
+                "raw_value": "0.75 kilowatt",
+                "value": "0.75",
+                "normalized_value": "0.75",
+                "uom": "kW",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Voltage",
+                "raw_value": "230 volt",
+                "value": "230",
+                "normalized_value": "230",
+                "uom": "V",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Speed",
+                "raw_value": "2850 RPM",
+                "value": "2850",
+                "normalized_value": "2850",
+                "uom": "RPM",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Weight",
+                "raw_value": "11.5 kg",
+                "value": "11.5",
+                "normalized_value": "11.5",
+                "uom": "kg",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Wt"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              }
+            ],
+            "metadata": {
+              "standards_approvals": [],
+              "includes": [],
+              "warranty": null,
+              "country_of_origin": null,
+              "discontinued": null
+            },
+            "identifiers": {
+              "upc": null,
+              "ean": null,
+              "gtin": null,
+              "part_number": "HX-MTR-07"
+            },
+            "physical_specifications": {
+              "length": null,
+              "length_uom": null,
+              "width": null,
+              "width_uom": null,
+              "height": null,
+              "height_uom": null,
+              "weight": 11.5,
+              "weight_uom": "kg",
+              "volume": null,
+              "volume_uom": null
+            },
+            "assets": {
+              "manufacturer_urls": [],
+              "reference_urls": [],
+              "product_images": [],
+              "alternate_images": [],
+              "sds_documents": [],
+              "warranty_documents": [],
+              "catalogs": [],
+              "specification_sheets": [],
+              "installation_manuals": [],
+              "service_manuals": [],
+              "user_manuals": [],
+              "engineering_drawings": [],
+              "compliance_documents": [],
+              "technical_bulletins": [],
+              "submittals": [],
+              "compatibility_charts": [],
+              "size_charts": [],
+              "videos": []
+            },
+            "quality": {
+              "confidence_score": 0.95,
+              "validation_status": "VALID",
+              "human_review_required": false,
+              "missing_fields": [],
+              "validation_errors": [],
+              "warnings": []
+            },
+            "source": {
+              "source_file": null,
+              "source_row": null,
+              "source_type": null,
+              "source_url": null,
+              "processed_at": null,
+              "schema_version": null
+            }
+          }
+        },
+        "10": {
+          "raw": {
+            "identity": {
+              "manufacturer_name": "Torrent Pump Works",
+              "brand_name": "Torrent",
+              "manufacturer_part_number": "HX-HOS-50",
+              "product_name": "Discharge hose 50 ft",
+              "trade_name": null,
+              "alternate_part_numbers": []
+            },
+            "classification": {
+              "department": null,
+              "class": null,
+              "fine": null,
+              "classpath": null,
+              "unspsc": null
+            },
+            "descriptions": {
+              "mobile_description": null,
+              "invoice_description": null,
+              "short_description": "Discharge hose 50 ft",
+              "long_description": null,
+              "retail_description": null,
+              "marketing_description": null
+            },
+            "features": {
+              "features": [],
+              "applications": []
+            },
+            "attributes": [
+              {
+                "label": "Inner Diameter",
+                "raw_value": "1-1/2 inch ID",
+                "value": "1-1/2 inch",
+                "normalized_value": "1.5",
+                "uom": "in",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Pressure Rating",
+                "raw_value": "60 psi",
+                "value": "60 psi",
+                "normalized_value": "60",
+                "uom": "psi",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Hose Length",
+                "raw_value": "50 ft",
+                "value": "50 ft",
+                "normalized_value": "50",
+                "uom": "ft",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Product"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Weight",
+                "raw_value": "8 lbs",
+                "value": "8 lbs",
+                "normalized_value": "8",
+                "uom": "lbs",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Wt"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              }
+            ],
+            "metadata": {
+              "standards_approvals": [],
+              "includes": [],
+              "warranty": null,
+              "country_of_origin": null,
+              "discontinued": null
+            },
+            "identifiers": {
+              "upc": null,
+              "ean": null,
+              "gtin": null,
+              "part_number": "HX-HOS-50"
+            },
+            "physical_specifications": {
+              "length": 50.0,
+              "length_uom": "ft",
+              "width": null,
+              "width_uom": null,
+              "height": null,
+              "height_uom": null,
+              "weight": 8.0,
+              "weight_uom": "lbs",
+              "volume": null,
+              "volume_uom": null
+            },
+            "assets": {
+              "manufacturer_urls": [],
+              "reference_urls": [],
+              "product_images": [],
+              "alternate_images": [],
+              "sds_documents": [],
+              "warranty_documents": [],
+              "catalogs": [],
+              "specification_sheets": [],
+              "installation_manuals": [],
+              "service_manuals": [],
+              "user_manuals": [],
+              "engineering_drawings": [],
+              "compliance_documents": [],
+              "technical_bulletins": [],
+              "submittals": [],
+              "compatibility_charts": [],
+              "size_charts": [],
+              "videos": []
+            },
+            "quality": {
+              "confidence_score": 0.95,
+              "validation_status": "VALID",
+              "human_review_required": false,
+              "missing_fields": [],
+              "validation_errors": [],
+              "warnings": []
+            },
+            "source": {
+              "source_file": null,
+              "source_row": null,
+              "source_type": null,
+              "source_url": null,
+              "processed_at": null,
+              "schema_version": null
+            }
+          }
+        },
+        "11": {
+          "raw": {
+            "identity": {
+              "manufacturer_name": "Zephyr Air Systems",
+              "brand_name": "Zephyr Air",
+              "manufacturer_part_number": null,
+              "product_name": "Inline duct fan",
+              "trade_name": null,
+              "alternate_part_numbers": []
+            },
+            "classification": {
+              "department": null,
+              "class": null,
+              "fine": null,
+              "classpath": null,
+              "unspsc": null
+            },
+            "descriptions": {
+              "mobile_description": null,
+              "invoice_description": null,
+              "short_description": null,
+              "long_description": null,
+              "retail_description": null,
+              "marketing_description": null
+            },
+            "features": {
+              "features": [],
+              "applications": []
+            },
+            "attributes": [
+              {
+                "label": "Diameter",
+                "raw_value": "150 mm",
+                "value": "150",
+                "normalized_value": "150",
+                "uom": "mm",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Voltage",
+                "raw_value": "230 V",
+                "value": "230",
+                "normalized_value": "230",
+                "uom": "V",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              }
+            ],
+            "metadata": {
+              "standards_approvals": [],
+              "includes": [],
+              "warranty": null,
+              "country_of_origin": null,
+              "discontinued": null
+            },
+            "identifiers": {
+              "upc": null,
+              "ean": null,
+              "gtin": null,
+              "part_number": null
+            },
+            "physical_specifications": {
+              "length": null,
+              "length_uom": null,
+              "width": null,
+              "width_uom": null,
+              "height": null,
+              "height_uom": null,
+              "weight": 2.1,
+              "weight_uom": "kg",
+              "volume": null,
+              "volume_uom": null
+            },
+            "assets": {
+              "manufacturer_urls": [],
+              "reference_urls": [],
+              "product_images": [],
+              "alternate_images": [],
+              "sds_documents": [],
+              "warranty_documents": [],
+              "catalogs": [],
+              "specification_sheets": [],
+              "installation_manuals": [],
+              "service_manuals": [],
+              "user_manuals": [],
+              "engineering_drawings": [],
+              "compliance_documents": [],
+              "technical_bulletins": [],
+              "submittals": [],
+              "compatibility_charts": [],
+              "size_charts": [],
+              "videos": []
+            },
+            "quality": {
+              "confidence_score": 0.9,
+              "validation_status": "VALID",
+              "human_review_required": false,
+              "missing_fields": [
+                "manufacturer_part_number"
+              ],
+              "validation_errors": [],
+              "warnings": []
+            },
+            "source": {
+              "source_file": null,
+              "source_row": null,
+              "source_type": "supplier_row",
+              "source_url": null,
+              "processed_at": null,
+              "schema_version": "1.0.0"
+            }
+          }
+        },
+        "13": {
+          "raw": {
+            "identity": {
+              "manufacturer_name": "Aeroforge Compressors",
+              "brand_name": "Aeroforge",
+              "manufacturer_part_number": "HX-CMP-05",
+              "product_name": "Air compressor 5 HP",
+              "trade_name": null,
+              "alternate_part_numbers": []
+            },
+            "classification": {
+              "department": null,
+              "class": null,
+              "fine": null,
+              "classpath": null,
+              "unspsc": null
+            },
+            "descriptions": {
+              "mobile_description": null,
+              "invoice_description": null,
+              "short_description": "Air compressor 5 HP",
+              "long_description": "Air compressor 5 HP, 230 volts single phase; 175 PSI",
+              "retail_description": null,
+              "marketing_description": null
+            },
+            "features": {
+              "features": [],
+              "applications": []
+            },
+            "attributes": [
+              {
+                "label": "Horsepower",
+                "raw_value": "5 HP",
+                "value": "5 HP",
+                "normalized_value": "5",
+                "uom": "HP",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Product"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Voltage",
+                "raw_value": "230 volts",
+                "value": "230 V",
+                "normalized_value": "230",
+                "uom": "V",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Phase",
+                "raw_value": "single phase",
+                "value": "Single Phase",
+                "normalized_value": "1",
+                "uom": null,
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Maximum Pressure",
+                "raw_value": "175 PSI",
+                "value": "175 PSI",
+                "normalized_value": "175",
+                "uom": "PSI",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              }
+            ],
+            "metadata": {
+              "standards_approvals": [],
+              "includes": [],
+              "warranty": null,
+              "country_of_origin": null,
+              "discontinued": null
+            },
+            "identifiers": {
+              "upc": null,
+              "ean": null,
+              "gtin": null,
+              "part_number": "HX-CMP-05"
+            },
+            "physical_specifications": {
+              "length": null,
+              "length_uom": null,
+              "width": null,
+              "width_uom": null,
+              "height": null,
+              "height_uom": null,
+              "weight": null,
+              "weight_uom": null,
+              "volume": null,
+              "volume_uom": null
+            },
+            "assets": {
+              "manufacturer_urls": [],
+              "reference_urls": [],
+              "product_images": [],
+              "alternate_images": [],
+              "sds_documents": [],
+              "warranty_documents": [],
+              "catalogs": [],
+              "specification_sheets": [],
+              "installation_manuals": [],
+              "service_manuals": [],
+              "user_manuals": [],
+              "engineering_drawings": [],
+              "compliance_documents": [],
+              "technical_bulletins": [],
+              "submittals": [],
+              "compatibility_charts": [],
+              "size_charts": [],
+              "videos": []
+            },
+            "quality": {
+              "confidence_score": 0.9,
+              "validation_status": "VALID",
+              "human_review_required": false,
+              "missing_fields": [],
+              "validation_errors": [],
+              "warnings": []
+            },
+            "source": {
+              "source_file": null,
+              "source_row": null,
+              "source_type": null,
+              "source_url": null,
+              "processed_at": null,
+              "schema_version": null
+            }
+          }
+        },
+        "14": {
+          "raw": {
+            "identity": {
+              "manufacturer_name": "Kestrel Valves",
+              "brand_name": "Kestrel",
+              "manufacturer_part_number": "HX-VLV-BF4",
+              "product_name": "Butterfly valve, 4 inch",
+              "trade_name": null,
+              "alternate_part_numbers": []
+            },
+            "classification": {
+              "department": null,
+              "class": null,
+              "fine": null,
+              "classpath": null,
+              "unspsc": null
+            },
+            "descriptions": {
+              "mobile_description": null,
+              "invoice_description": null,
+              "short_description": "Butterfly valve, 4 inch",
+              "long_description": null,
+              "retail_description": null,
+              "marketing_description": null
+            },
+            "features": {
+              "features": [],
+              "applications": []
+            },
+            "attributes": [
+              {
+                "label": "Pressure Rating",
+                "raw_value": "Rated 16 bar",
+                "value": "16 bar",
+                "normalized_value": "16",
+                "uom": "bar",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Valve Size",
+                "raw_value": "4 inch",
+                "value": "4 in",
+                "normalized_value": "4",
+                "uom": "in",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Product"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Valve Type",
+                "raw_value": "Butterfly valve",
+                "value": "Butterfly valve",
+                "normalized_value": "Butterfly Valve",
+                "uom": null,
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Product"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              }
+            ],
+            "metadata": {
+              "standards_approvals": [],
+              "includes": [],
+              "warranty": null,
+              "country_of_origin": null,
+              "discontinued": null
+            },
+            "identifiers": {
+              "upc": null,
+              "ean": null,
+              "gtin": null,
+              "part_number": "HX-VLV-BF4"
+            },
+            "physical_specifications": {
+              "length": null,
+              "length_uom": null,
+              "width": null,
+              "width_uom": null,
+              "height": null,
+              "height_uom": null,
+              "weight": 14.0,
+              "weight_uom": "kg",
+              "volume": null,
+              "volume_uom": null
+            },
+            "assets": {
+              "manufacturer_urls": [],
+              "reference_urls": [],
+              "product_images": [],
+              "alternate_images": [],
+              "sds_documents": [],
+              "warranty_documents": [],
+              "catalogs": [],
+              "specification_sheets": [],
+              "installation_manuals": [],
+              "service_manuals": [],
+              "user_manuals": [],
+              "engineering_drawings": [],
+              "compliance_documents": [],
+              "technical_bulletins": [],
+              "submittals": [],
+              "compatibility_charts": [],
+              "size_charts": [],
+              "videos": []
+            },
+            "quality": {
+              "confidence_score": 0.95,
+              "validation_status": "VALID",
+              "human_review_required": false,
+              "missing_fields": [],
+              "validation_errors": [],
+              "warnings": []
+            },
+            "source": {
+              "source_file": null,
+              "source_row": null,
+              "source_type": "supplier_row",
+              "source_url": null,
+              "processed_at": null,
+              "schema_version": null
+            }
+          }
+        },
+        "15": {
+          "raw": {
+            "identity": {
+              "manufacturer_name": "Brightline Controls",
+              "brand_name": "Brightline",
+              "manufacturer_part_number": "HX-SNS-T1",
+              "product_name": "Temperature sensor PT100",
+              "trade_name": null,
+              "alternate_part_numbers": []
+            },
+            "classification": {
+              "department": null,
+              "class": null,
+              "fine": null,
+              "classpath": null,
+              "unspsc": null
+            },
+            "descriptions": {
+              "mobile_description": null,
+              "invoice_description": null,
+              "short_description": "Temperature sensor PT100",
+              "long_description": null,
+              "retail_description": null,
+              "marketing_description": null
+            },
+            "features": {
+              "features": [],
+              "applications": []
+            },
+            "attributes": [
+              {
+                "label": "Max temperature",
+                "raw_value": "Max temperature 200 \u0000C",
+                "value": "200",
+                "normalized_value": "200",
+                "uom": "\u0000C",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Supply voltage",
+                "raw_value": "24 V supply",
+                "value": "24",
+                "normalized_value": "24",
+                "uom": "V",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Specifications"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              }
+            ],
+            "metadata": {
+              "standards_approvals": [],
+              "includes": [],
+              "warranty": null,
+              "country_of_origin": null,
+              "discontinued": null
+            },
+            "identifiers": {
+              "upc": null,
+              "ean": null,
+              "gtin": null,
+              "part_number": "HX-SNS-T1"
+            },
+            "physical_specifications": {
+              "length": null,
+              "length_uom": null,
+              "width": null,
+              "width_uom": null,
+              "height": null,
+              "height_uom": null,
+              "weight": 0.1,
+              "weight_uom": "kg",
+              "volume": null,
+              "volume_uom": null
+            },
+            "assets": {
+              "manufacturer_urls": [],
+              "reference_urls": [],
+              "product_images": [],
+              "alternate_images": [],
+              "sds_documents": [],
+              "warranty_documents": [],
+              "catalogs": [],
+              "specification_sheets": [],
+              "installation_manuals": [],
+              "service_manuals": [],
+              "user_manuals": [],
+              "engineering_drawings": [],
+              "compliance_documents": [],
+              "technical_bulletins": [],
+              "submittals": [],
+              "compatibility_charts": [],
+              "size_charts": [],
+              "videos": []
+            },
+            "quality": {
+              "confidence_score": 0.9,
+              "validation_status": "VALID",
+              "human_review_required": false,
+              "missing_fields": [],
+              "validation_errors": [],
+              "warnings": []
+            },
+            "source": {
+              "source_file": null,
+              "source_row": null,
+              "source_type": "supplier_row",
+              "source_url": null,
+              "processed_at": null,
+              "schema_version": null
+            }
+          }
+        }
+      }
+    },
+    "riverside_supply_catalogue": {
+      "dataset": "riverside_supply_catalogue",
+      "total_rows": 14,
+      "duration_s": 85.82,
+      "latencies_s": [
+        24.13,
+        29.158,
+        31.416,
+        32.618,
+        9.917,
+        9.721,
+        22.282,
+        6.912,
+        9.109,
+        24.159,
+        15.309,
+        24.651,
+        33.959
+      ],
+      "skipped_rows": [
+        13
+      ],
+      "failed_rows": {
+        "15": "Gemini extraction failed on every configured model (gemini-3.5-flash-lite, gemini-flash-lite-latest, gemini-3.5-flash). The service may be busy or rate limited; please retry shortly."
+      },
+      "rows": {
+        "5": {
+          "raw": {
+            "identity": {
+              "manufacturer_name": "Volta Motors Ltd",
+              "brand_name": "Volta Motors",
+              "manufacturer_part_number": "VM-AC-2200",
+              "product_name": "ac motor 3 phase 2.2kw 4 pole",
+              "trade_name": null,
+              "alternate_part_numbers": []
+            },
+            "classification": {
+              "department": null,
+              "class": null,
+              "fine": null,
+              "classpath": null,
+              "unspsc": null
+            },
+            "descriptions": {
+              "mobile_description": null,
+              "invoice_description": null,
+              "short_description": "ac motor 3 phase 2.2kw 4 pole",
+              "long_description": null,
+              "retail_description": null,
+              "marketing_description": null
+            },
+            "features": {
+              "features": [],
+              "applications": []
+            },
+            "attributes": [
+              {
+                "label": "Voltage",
+                "raw_value": "400v",
+                "value": "400",
+                "normalized_value": "400",
+                "uom": "V",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Voltage"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Power",
+                "raw_value": "2.2 kilowatts",
+                "value": "2.2",
+                "normalized_value": "2.2",
+                "uom": "kW",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Power"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Frame Size",
+                "raw_value": "90L frame",
+                "value": "90L",
+                "normalized_value": "90L",
+                "uom": null,
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Size"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Phase",
+                "raw_value": "3 phase",
+                "value": "3",
+                "normalized_value": "3",
+                "uom": "phase",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Item Description"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Number of Poles",
+                "raw_value": "4 pole",
+                "value": "4",
+                "normalized_value": "4",
+                "uom": null,
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Item Description"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              }
+            ],
+            "metadata": {
+              "standards_approvals": [],
+              "includes": [],
+              "warranty": null,
+              "country_of_origin": null,
+              "discontinued": null
+            },
+            "identifiers": {
+              "upc": null,
+              "ean": null,
+              "gtin": null,
+              "part_number": "VM-AC-2200"
+            },
+            "physical_specifications": {
+              "length": null,
+              "length_uom": null,
+              "width": null,
+              "width_uom": null,
+              "height": null,
+              "height_uom": null,
+              "weight": 17.0,
+              "weight_uom": "kg",
+              "volume": null,
+              "volume_uom": null
+            },
+            "assets": {
+              "manufacturer_urls": [],
+              "reference_urls": [],
+              "product_images": [],
+              "alternate_images": [],
+              "sds_documents": [],
+              "warranty_documents": [],
+              "catalogs": [],
+              "specification_sheets": [],
+              "installation_manuals": [],
+              "service_manuals": [],
+              "user_manuals": [],
+              "engineering_drawings": [],
+              "compliance_documents": [],
+              "technical_bulletins": [],
+              "submittals": [],
+              "compatibility_charts": [],
+              "size_charts": [],
+              "videos": []
+            },
+            "quality": {
+              "confidence_score": 0.95,
+              "validation_status": "VALID",
+              "human_review_required": false,
+              "missing_fields": [],
+              "validation_errors": [],
+              "warnings": []
+            },
+            "source": {
+              "source_file": null,
+              "source_row": null,
+              "source_type": "supplier_row",
+              "source_url": null,
+              "processed_at": null,
+              "schema_version": "1.0.0"
+            }
+          }
+        },
+        "2": {
+          "raw": {
+            "identity": {
+              "manufacturer_name": "Acme Fluidtech Inc.",
+              "brand_name": "Acme Fluidtech",
+              "manufacturer_part_number": "AFT-CP-150",
+              "product_name": "Centrifugal pump, cast iron housing, 1-1/2 in NPT",
+              "trade_name": null,
+              "alternate_part_numbers": []
+            },
+            "classification": {
+              "department": null,
+              "class": null,
+              "fine": null,
+              "classpath": null,
+              "unspsc": null
+            },
+            "descriptions": {
+              "mobile_description": null,
+              "invoice_description": null,
+              "short_description": "Centrifugal pump, cast iron housing, 1-1/2 in NPT",
+              "long_description": null,
+              "retail_description": null,
+              "marketing_description": null
+            },
+            "features": {
+              "features": [],
+              "applications": []
+            },
+            "attributes": [
+              {
+                "label": "Voltage",
+                "raw_value": "120 volts",
+                "value": "120",
+                "normalized_value": "120",
+                "uom": "V",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Voltage"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Power",
+                "raw_value": "1.5 HP",
+                "value": "1.5",
+                "normalized_value": "1.5",
+                "uom": "HP",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Power"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Size",
+                "raw_value": "1-1/2 in",
+                "value": "1-1/2",
+                "normalized_value": "1.5",
+                "uom": "in",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Size"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Pressure Rating",
+                "raw_value": "150 PSI",
+                "value": "150",
+                "normalized_value": "150",
+                "uom": "PSI",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Pressure Rating"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Housing Material",
+                "raw_value": "cast iron housing",
+                "value": "Cast Iron",
+                "normalized_value": "Cast Iron",
+                "uom": null,
+                "status": "INFERRED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Item Description"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              }
+            ],
+            "metadata": {
+              "standards_approvals": [],
+              "includes": [],
+              "warranty": null,
+              "country_of_origin": null,
+              "discontinued": null
+            },
+            "identifiers": {
+              "upc": "012345678905",
+              "ean": null,
+              "gtin": null,
+              "part_number": "AFT-CP-150"
+            },
+            "physical_specifications": {
+              "length": null,
+              "length_uom": null,
+              "width": null,
+              "width_uom": null,
+              "height": null,
+              "height_uom": null,
+              "weight": 38.0,
+              "weight_uom": "lbs",
+              "volume": null,
+              "volume_uom": null
+            },
+            "assets": {
+              "manufacturer_urls": [],
+              "reference_urls": [],
+              "product_images": [],
+              "alternate_images": [],
+              "sds_documents": [],
+              "warranty_documents": [],
+              "catalogs": [],
+              "specification_sheets": [],
+              "installation_manuals": [],
+              "service_manuals": [],
+              "user_manuals": [],
+              "engineering_drawings": [],
+              "compliance_documents": [],
+              "technical_bulletins": [],
+              "submittals": [],
+              "compatibility_charts": [],
+              "size_charts": [],
+              "videos": []
+            },
+            "quality": {
+              "confidence_score": 0.98,
+              "validation_status": "VALID",
+              "human_review_required": false,
+              "missing_fields": [],
+              "validation_errors": [],
+              "warnings": []
+            },
+            "source": {
+              "source_file": null,
+              "source_row": null,
+              "source_type": null,
+              "source_url": null,
+              "processed_at": null,
+              "schema_version": null
+            }
+          }
+        },
+        "3": {
+          "raw": {
+            "identity": {
+              "manufacturer_name": "Acme Fluidtech Inc.",
+              "brand_name": "Acme Fluidtech",
+              "manufacturer_part_number": "AFT-CP-300",
+              "product_name": "CENTRIFUGAL PUMP 3HP 230V SINGLE PHASE",
+              "trade_name": null,
+              "alternate_part_numbers": []
+            },
+            "classification": {
+              "department": null,
+              "class": null,
+              "fine": null,
+              "classpath": null,
+              "unspsc": null
+            },
+            "descriptions": {
+              "mobile_description": null,
+              "invoice_description": null,
+              "short_description": "CENTRIFUGAL PUMP 3HP 230V SINGLE PHASE",
+              "long_description": null,
+              "retail_description": null,
+              "marketing_description": null
+            },
+            "features": {
+              "features": [],
+              "applications": []
+            },
+            "attributes": [
+              {
+                "label": "Voltage",
+                "raw_value": "230V",
+                "value": "230",
+                "normalized_value": "230",
+                "uom": "V",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Voltage"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Power",
+                "raw_value": "3 horsepower",
+                "value": "3",
+                "normalized_value": "3",
+                "uom": "HP",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Power"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Size",
+                "raw_value": "2 in",
+                "value": "2",
+                "normalized_value": "2",
+                "uom": "in",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Size"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Pressure Rating",
+                "raw_value": "10 bar",
+                "value": "10",
+                "normalized_value": "10",
+                "uom": "bar",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Pressure Rating"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Phase",
+                "raw_value": "SINGLE PHASE",
+                "value": "1",
+                "normalized_value": "1",
+                "uom": null,
+                "status": "INFERRED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Item Description"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              }
+            ],
+            "metadata": {
+              "standards_approvals": [],
+              "includes": [],
+              "warranty": null,
+              "country_of_origin": null,
+              "discontinued": null
+            },
+            "identifiers": {
+              "upc": null,
+              "ean": null,
+              "gtin": null,
+              "part_number": "AFT-CP-300"
+            },
+            "physical_specifications": {
+              "length": null,
+              "length_uom": null,
+              "width": null,
+              "width_uom": null,
+              "height": null,
+              "height_uom": null,
+              "weight": 24.5,
+              "weight_uom": "kg",
+              "volume": null,
+              "volume_uom": null
+            },
+            "assets": {
+              "manufacturer_urls": [],
+              "reference_urls": [],
+              "product_images": [],
+              "alternate_images": [],
+              "sds_documents": [],
+              "warranty_documents": [],
+              "catalogs": [],
+              "specification_sheets": [],
+              "installation_manuals": [],
+              "service_manuals": [],
+              "user_manuals": [],
+              "engineering_drawings": [],
+              "compliance_documents": [],
+              "technical_bulletins": [],
+              "submittals": [],
+              "compatibility_charts": [],
+              "size_charts": [],
+              "videos": []
+            },
+            "quality": {
+              "confidence_score": 0.98,
+              "validation_status": "VALID",
+              "human_review_required": false,
+              "missing_fields": [],
+              "validation_errors": [],
+              "warnings": []
+            },
+            "source": {
+              "source_file": null,
+              "source_row": null,
+              "source_type": null,
+              "source_url": null,
+              "processed_at": null,
+              "schema_version": null
+            }
+          }
+        },
+        "4": {
+          "raw": {
+            "identity": {
+              "manufacturer_name": null,
+              "brand_name": "Volta Motors",
+              "manufacturer_part_number": "VM-AC-0750",
+              "product_name": "AC induction motor, TEFC enclosure, 1800 RPM",
+              "trade_name": null,
+              "alternate_part_numbers": []
+            },
+            "classification": {
+              "department": null,
+              "class": null,
+              "fine": null,
+              "classpath": null,
+              "unspsc": null
+            },
+            "descriptions": {
+              "mobile_description": null,
+              "invoice_description": null,
+              "short_description": "AC induction motor, TEFC enclosure, 1800 RPM",
+              "long_description": null,
+              "retail_description": null,
+              "marketing_description": null
+            },
+            "features": {
+              "features": [
+                "AC induction motor",
+                "TEFC enclosure",
+                "1800 RPM"
+              ],
+              "applications": []
+            },
+            "attributes": [
+              {
+                "label": "Voltage",
+                "raw_value": "460 V",
+                "value": "460",
+                "normalized_value": "460",
+                "uom": "V",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Voltage"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Power",
+                "raw_value": "0.75 kW",
+                "value": "0.75",
+                "normalized_value": "0.75",
+                "uom": "kW",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Power"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Frame Size",
+                "raw_value": "56C frame",
+                "value": "56C",
+                "normalized_value": "56C",
+                "uom": null,
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Size"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Enclosure Type",
+                "raw_value": "TEFC enclosure",
+                "value": "TEFC",
+                "normalized_value": "TEFC",
+                "uom": null,
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Item Description"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Speed",
+                "raw_value": "1800 RPM",
+                "value": "1800",
+                "normalized_value": "1800",
+                "uom": "RPM",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Item Description"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              }
+            ],
+            "metadata": {
+              "standards_approvals": [],
+              "includes": [],
+              "warranty": null,
+              "country_of_origin": null,
+              "discontinued": null
+            },
+            "identifiers": {
+              "upc": null,
+              "ean": null,
+              "gtin": null,
+              "part_number": "VM-AC-0750"
+            },
+            "physical_specifications": {
+              "length": null,
+              "length_uom": null,
+              "width": null,
+              "width_uom": null,
+              "height": null,
+              "height_uom": null,
+              "weight": 19.0,
+              "weight_uom": "lb",
+              "volume": null,
+              "volume_uom": null
+            },
+            "assets": {
+              "manufacturer_urls": [],
+              "reference_urls": [],
+              "product_images": [],
+              "alternate_images": [],
+              "sds_documents": [],
+              "warranty_documents": [],
+              "catalogs": [],
+              "specification_sheets": [],
+              "installation_manuals": [],
+              "service_manuals": [],
+              "user_manuals": [],
+              "engineering_drawings": [],
+              "compliance_documents": [],
+              "technical_bulletins": [],
+              "submittals": [],
+              "compatibility_charts": [],
+              "size_charts": [],
+              "videos": []
+            },
+            "quality": {
+              "confidence_score": 0.95,
+              "validation_status": "VALID",
+              "human_review_required": false,
+              "missing_fields": [],
+              "validation_errors": [],
+              "warnings": []
+            },
+            "source": {
+              "source_file": null,
+              "source_row": null,
+              "source_type": "supplier_row",
+              "source_url": null,
+              "processed_at": null,
+              "schema_version": "1.0.0"
+            }
+          }
+        },
+        "8": {
+          "raw": {
+            "identity": {
+              "manufacturer_name": "Kestrel Valves",
+              "brand_name": "Kestrel",
+              "manufacturer_part_number": "KV-GV-100",
+              "product_name": "Gate valve bronze 1 inch",
+              "trade_name": null,
+              "alternate_part_numbers": []
+            },
+            "classification": {
+              "department": null,
+              "class": null,
+              "fine": null,
+              "classpath": null,
+              "unspsc": null
+            },
+            "descriptions": {
+              "mobile_description": null,
+              "invoice_description": null,
+              "short_description": "Gate valve bronze 1 inch",
+              "long_description": null,
+              "retail_description": null,
+              "marketing_description": null
+            },
+            "features": {
+              "features": [],
+              "applications": []
+            },
+            "attributes": [
+              {
+                "label": "Size",
+                "raw_value": "25 mm",
+                "value": "25",
+                "normalized_value": "25",
+                "uom": "mm",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Size"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Pressure Rating",
+                "raw_value": "200 psi",
+                "value": "200",
+                "normalized_value": "200",
+                "uom": "psi",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Pressure Rating"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              }
+            ],
+            "metadata": {
+              "standards_approvals": [],
+              "includes": [],
+              "warranty": null,
+              "country_of_origin": null,
+              "discontinued": null
+            },
+            "identifiers": {
+              "upc": null,
+              "ean": null,
+              "gtin": null,
+              "part_number": "KV-GV-100"
+            },
+            "physical_specifications": {
+              "length": null,
+              "length_uom": null,
+              "width": null,
+              "width_uom": null,
+              "height": null,
+              "height_uom": null,
+              "weight": null,
+              "weight_uom": null,
+              "volume": null,
+              "volume_uom": null
+            },
+            "assets": {
+              "manufacturer_urls": [],
+              "reference_urls": [],
+              "product_images": [],
+              "alternate_images": [],
+              "sds_documents": [],
+              "warranty_documents": [],
+              "catalogs": [],
+              "specification_sheets": [],
+              "installation_manuals": [],
+              "service_manuals": [],
+              "user_manuals": [],
+              "engineering_drawings": [],
+              "compliance_documents": [],
+              "technical_bulletins": [],
+              "submittals": [],
+              "compatibility_charts": [],
+              "size_charts": [],
+              "videos": []
+            },
+            "quality": {
+              "confidence_score": 1.0,
+              "validation_status": "VALID",
+              "human_review_required": false,
+              "missing_fields": [],
+              "validation_errors": [],
+              "warnings": []
+            },
+            "source": {
+              "source_file": null,
+              "source_row": null,
+              "source_type": null,
+              "source_url": null,
+              "processed_at": null,
+              "schema_version": null
+            }
+          }
+        },
+        "9": {
+          "raw": {
+            "identity": {
+              "manufacturer_name": "Northline Fittings Co.",
+              "brand_name": "Northline",
+              "manufacturer_part_number": "NF-EL-90-050",
+              "product_name": "90 degree elbow, schedule 40 PVC, 1/2 in socket",
+              "trade_name": null,
+              "alternate_part_numbers": []
+            },
+            "classification": {
+              "department": null,
+              "class": null,
+              "fine": null,
+              "classpath": null,
+              "unspsc": null
+            },
+            "descriptions": {
+              "mobile_description": null,
+              "invoice_description": null,
+              "short_description": "90 degree elbow, schedule 40 PVC, 1/2 in socket",
+              "long_description": null,
+              "retail_description": null,
+              "marketing_description": null
+            },
+            "features": {
+              "features": [],
+              "applications": []
+            },
+            "attributes": [
+              {
+                "label": "Size",
+                "raw_value": "1/2 in",
+                "value": "1/2",
+                "normalized_value": "1/2",
+                "uom": "in",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Size"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Weight",
+                "raw_value": "0.05 kg",
+                "value": "0.05",
+                "normalized_value": "0.05",
+                "uom": "kg",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Weight"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              }
+            ],
+            "metadata": {
+              "standards_approvals": [],
+              "includes": [],
+              "warranty": null,
+              "country_of_origin": null,
+              "discontinued": null
+            },
+            "identifiers": {
+              "upc": null,
+              "ean": null,
+              "gtin": null,
+              "part_number": "NF-EL-90-050"
+            },
+            "physical_specifications": {
+              "length": null,
+              "length_uom": null,
+              "width": null,
+              "width_uom": null,
+              "height": null,
+              "height_uom": null,
+              "weight": 0.05,
+              "weight_uom": "kg",
+              "volume": null,
+              "volume_uom": null
+            },
+            "assets": {
+              "manufacturer_urls": [],
+              "reference_urls": [],
+              "product_images": [],
+              "alternate_images": [],
+              "sds_documents": [],
+              "warranty_documents": [],
+              "catalogs": [],
+              "specification_sheets": [],
+              "installation_manuals": [],
+              "service_manuals": [],
+              "user_manuals": [],
+              "engineering_drawings": [],
+              "compliance_documents": [],
+              "technical_bulletins": [],
+              "submittals": [],
+              "compatibility_charts": [],
+              "size_charts": [],
+              "videos": []
+            },
+            "quality": {
+              "confidence_score": 1.0,
+              "validation_status": "VALID",
+              "human_review_required": false,
+              "missing_fields": [],
+              "validation_errors": [],
+              "warnings": []
+            },
+            "source": {
+              "source_file": null,
+              "source_row": null,
+              "source_type": null,
+              "source_url": null,
+              "processed_at": null,
+              "schema_version": null
+            }
+          }
+        },
+        "6": {
+          "raw": {
+            "identity": {
+              "manufacturer_name": "Kestrel Valves",
+              "brand_name": "Kestrel",
+              "manufacturer_part_number": "KV-BV-075",
+              "product_name": "Ball valve, full port, lead-free brass, threaded",
+              "trade_name": null,
+              "alternate_part_numbers": []
+            },
+            "classification": {
+              "department": null,
+              "class": null,
+              "fine": null,
+              "classpath": null,
+              "unspsc": null
+            },
+            "descriptions": {
+              "mobile_description": null,
+              "invoice_description": null,
+              "short_description": "Ball valve, full port, lead-free brass, threaded",
+              "long_description": null,
+              "retail_description": null,
+              "marketing_description": null
+            },
+            "features": {
+              "features": [
+                "Full port",
+                "Lead-free brass",
+                "Threaded"
+              ],
+              "applications": []
+            },
+            "attributes": [
+              {
+                "label": "Size",
+                "raw_value": "3/4 in",
+                "value": "3/4",
+                "normalized_value": "0.75",
+                "uom": "in",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Size"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Pressure Rating",
+                "raw_value": "600 psi WOG",
+                "value": "600 psi WOG",
+                "normalized_value": "600",
+                "uom": "psi WOG",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Pressure Rating"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Valve Type",
+                "raw_value": "Ball valve",
+                "value": "Ball",
+                "normalized_value": "Ball",
+                "uom": null,
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Item Description"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Port Type",
+                "raw_value": "full port",
+                "value": "Full Port",
+                "normalized_value": "Full Port",
+                "uom": null,
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Item Description"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Material",
+                "raw_value": "lead-free brass",
+                "value": "Lead-Free Brass",
+                "normalized_value": "Lead-Free Brass",
+                "uom": null,
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Item Description"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Connection Type",
+                "raw_value": "threaded",
+                "value": "Threaded",
+                "normalized_value": "Threaded",
+                "uom": null,
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Item Description"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              }
+            ],
+            "metadata": {
+              "standards_approvals": [],
+              "includes": [],
+              "warranty": null,
+              "country_of_origin": null,
+              "discontinued": null
+            },
+            "identifiers": {
+              "upc": null,
+              "ean": null,
+              "gtin": null,
+              "part_number": "KV-BV-075"
+            },
+            "physical_specifications": {
+              "length": null,
+              "length_uom": null,
+              "width": null,
+              "width_uom": null,
+              "height": null,
+              "height_uom": null,
+              "weight": 1.2,
+              "weight_uom": "lbs",
+              "volume": null,
+              "volume_uom": null
+            },
+            "assets": {
+              "manufacturer_urls": [],
+              "reference_urls": [],
+              "product_images": [],
+              "alternate_images": [],
+              "sds_documents": [],
+              "warranty_documents": [],
+              "catalogs": [],
+              "specification_sheets": [],
+              "installation_manuals": [],
+              "service_manuals": [],
+              "user_manuals": [],
+              "engineering_drawings": [],
+              "compliance_documents": [],
+              "technical_bulletins": [],
+              "submittals": [],
+              "compatibility_charts": [],
+              "size_charts": [],
+              "videos": []
+            },
+            "quality": {
+              "confidence_score": 0.98,
+              "validation_status": "VALID",
+              "human_review_required": false,
+              "missing_fields": [
+                "upc"
+              ],
+              "validation_errors": [],
+              "warnings": []
+            },
+            "source": {
+              "source_file": null,
+              "source_row": null,
+              "source_type": "supplier_row",
+              "source_url": null,
+              "processed_at": null,
+              "schema_version": "1.0.0"
+            }
+          }
+        },
+        "10": {
+          "raw": {
+            "identity": {
+              "manufacturer_name": "Northline Fittings Co.",
+              "brand_name": "Northline",
+              "manufacturer_part_number": "NF-TE-075",
+              "product_name": "PVC tee fitting sch 80, 3/4\"",
+              "trade_name": null,
+              "alternate_part_numbers": []
+            },
+            "classification": {
+              "department": null,
+              "class": null,
+              "fine": null,
+              "classpath": null,
+              "unspsc": null
+            },
+            "descriptions": {
+              "mobile_description": null,
+              "invoice_description": null,
+              "short_description": "PVC tee fitting sch 80, 3/4\"",
+              "long_description": null,
+              "retail_description": null,
+              "marketing_description": null
+            },
+            "features": {
+              "features": [],
+              "applications": []
+            },
+            "attributes": [
+              {
+                "label": "Size",
+                "raw_value": "19 mm",
+                "value": "19",
+                "normalized_value": "19",
+                "uom": "mm",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Size"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              }
+            ],
+            "metadata": {
+              "standards_approvals": [],
+              "includes": [],
+              "warranty": null,
+              "country_of_origin": null,
+              "discontinued": null
+            },
+            "identifiers": {
+              "upc": null,
+              "ean": null,
+              "gtin": null,
+              "part_number": "NF-TE-075"
+            },
+            "physical_specifications": {
+              "length": null,
+              "length_uom": null,
+              "width": null,
+              "width_uom": null,
+              "height": null,
+              "height_uom": null,
+              "weight": null,
+              "weight_uom": null,
+              "volume": null,
+              "volume_uom": null
+            },
+            "assets": {
+              "manufacturer_urls": [],
+              "reference_urls": [],
+              "product_images": [],
+              "alternate_images": [],
+              "sds_documents": [],
+              "warranty_documents": [],
+              "catalogs": [],
+              "specification_sheets": [],
+              "installation_manuals": [],
+              "service_manuals": [],
+              "user_manuals": [],
+              "engineering_drawings": [],
+              "compliance_documents": [],
+              "technical_bulletins": [],
+              "submittals": [],
+              "compatibility_charts": [],
+              "size_charts": [],
+              "videos": []
+            },
+            "quality": {
+              "confidence_score": 1.0,
+              "validation_status": "VALID",
+              "human_review_required": false,
+              "missing_fields": [],
+              "validation_errors": [],
+              "warnings": []
+            },
+            "source": {
+              "source_file": null,
+              "source_row": null,
+              "source_type": "supplier_row",
+              "source_url": null,
+              "processed_at": null,
+              "schema_version": null
+            }
+          }
+        },
+        "11": {
+          "raw": {
+            "identity": {
+              "manufacturer_name": "BlueRidge Pumps",
+              "brand_name": "BlueRidge Pumps",
+              "manufacturer_part_number": "BRP-SUB-050",
+              "product_name": "Submersible sump pump with vertical float switch",
+              "trade_name": null,
+              "alternate_part_numbers": []
+            },
+            "classification": {
+              "department": null,
+              "class": null,
+              "fine": null,
+              "classpath": null,
+              "unspsc": null
+            },
+            "descriptions": {
+              "mobile_description": null,
+              "invoice_description": null,
+              "short_description": "Submersible sump pump with vertical float switch",
+              "long_description": null,
+              "retail_description": null,
+              "marketing_description": null
+            },
+            "features": {
+              "features": [
+                "Submersible sump pump with vertical float switch"
+              ],
+              "applications": []
+            },
+            "attributes": [
+              {
+                "label": "Voltage",
+                "raw_value": "115 Volt",
+                "value": "115",
+                "normalized_value": "115",
+                "uom": "Volt",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Voltage"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Power",
+                "raw_value": "1/2 HP",
+                "value": "1/2",
+                "normalized_value": "1/2",
+                "uom": "HP",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Power"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Size",
+                "raw_value": "1-1/2 in",
+                "value": "1-1/2",
+                "normalized_value": "1-1/2",
+                "uom": "in",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Size"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Weight",
+                "raw_value": "21 lbs",
+                "value": "21",
+                "normalized_value": "21",
+                "uom": "lbs",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Weight"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              }
+            ],
+            "metadata": {
+              "standards_approvals": [],
+              "includes": [],
+              "warranty": null,
+              "country_of_origin": null,
+              "discontinued": null
+            },
+            "identifiers": {
+              "upc": null,
+              "ean": null,
+              "gtin": null,
+              "part_number": "BRP-SUB-050"
+            },
+            "physical_specifications": {
+              "length": null,
+              "length_uom": null,
+              "width": null,
+              "width_uom": null,
+              "height": null,
+              "height_uom": null,
+              "weight": 21.0,
+              "weight_uom": "lbs",
+              "volume": null,
+              "volume_uom": null
+            },
+            "assets": {
+              "manufacturer_urls": [],
+              "reference_urls": [],
+              "product_images": [],
+              "alternate_images": [],
+              "sds_documents": [],
+              "warranty_documents": [],
+              "catalogs": [],
+              "specification_sheets": [],
+              "installation_manuals": [],
+              "service_manuals": [],
+              "user_manuals": [],
+              "engineering_drawings": [],
+              "compliance_documents": [],
+              "technical_bulletins": [],
+              "submittals": [],
+              "compatibility_charts": [],
+              "size_charts": [],
+              "videos": []
+            },
+            "quality": {
+              "confidence_score": 1.0,
+              "validation_status": "VALID",
+              "human_review_required": false,
+              "missing_fields": [],
+              "validation_errors": [],
+              "warnings": []
+            },
+            "source": {
+              "source_file": null,
+              "source_row": null,
+              "source_type": "supplier_row",
+              "source_url": null,
+              "processed_at": null,
+              "schema_version": "1.0"
+            }
+          }
+        },
+        "7": {
+          "raw": {
+            "identity": {
+              "manufacturer_name": "Kestrel Valves",
+              "brand_name": "Kestrel",
+              "manufacturer_part_number": "KV-BV-200",
+              "product_name": "2\" stainless steel ball valve 1000 WOG",
+              "trade_name": null,
+              "alternate_part_numbers": []
+            },
+            "classification": {
+              "department": null,
+              "class": null,
+              "fine": null,
+              "classpath": null,
+              "unspsc": null
+            },
+            "descriptions": {
+              "mobile_description": null,
+              "invoice_description": null,
+              "short_description": "2\" stainless steel ball valve 1000 WOG",
+              "long_description": null,
+              "retail_description": null,
+              "marketing_description": null
+            },
+            "features": {
+              "features": [],
+              "applications": []
+            },
+            "attributes": [
+              {
+                "label": "Size",
+                "raw_value": "2 inch",
+                "value": "2 inch",
+                "normalized_value": "2",
+                "uom": "in",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Size"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Pressure Rating",
+                "raw_value": "1000 PSI",
+                "value": "1000 PSI",
+                "normalized_value": "1000",
+                "uom": "PSI",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Pressure Rating"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Material",
+                "raw_value": "stainless steel",
+                "value": "Stainless Steel",
+                "normalized_value": "Stainless Steel",
+                "uom": null,
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Item Description"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Valve Type",
+                "raw_value": "ball valve",
+                "value": "Ball Valve",
+                "normalized_value": "Ball Valve",
+                "uom": null,
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Item Description"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "WOG Rating",
+                "raw_value": "1000 WOG",
+                "value": "1000 WOG",
+                "normalized_value": "1000",
+                "uom": "WOG",
+                "status": "EXTRACTED",
+                "confidence": 0.95,
+                "evidence_ids": [
+                  "Item Description"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              }
+            ],
+            "metadata": {
+              "standards_approvals": [],
+              "includes": [],
+              "warranty": null,
+              "country_of_origin": null,
+              "discontinued": null
+            },
+            "identifiers": {
+              "upc": null,
+              "ean": null,
+              "gtin": null,
+              "part_number": "KV-BV-200"
+            },
+            "physical_specifications": {
+              "length": null,
+              "length_uom": null,
+              "width": null,
+              "width_uom": null,
+              "height": null,
+              "height_uom": null,
+              "weight": 4.8,
+              "weight_uom": "lb",
+              "volume": null,
+              "volume_uom": null
+            },
+            "assets": {
+              "manufacturer_urls": [],
+              "reference_urls": [],
+              "product_images": [],
+              "alternate_images": [],
+              "sds_documents": [],
+              "warranty_documents": [],
+              "catalogs": [],
+              "specification_sheets": [],
+              "installation_manuals": [],
+              "service_manuals": [],
+              "user_manuals": [],
+              "engineering_drawings": [],
+              "compliance_documents": [],
+              "technical_bulletins": [],
+              "submittals": [],
+              "compatibility_charts": [],
+              "size_charts": [],
+              "videos": []
+            },
+            "quality": {
+              "confidence_score": 0.98,
+              "validation_status": "VALID",
+              "human_review_required": false,
+              "missing_fields": [],
+              "validation_errors": [],
+              "warnings": []
+            },
+            "source": {
+              "source_file": null,
+              "source_row": null,
+              "source_type": "supplier_row",
+              "source_url": null,
+              "processed_at": null,
+              "schema_version": "1.0.0"
+            }
+          }
+        },
+        "12": {
+          "raw": {
+            "identity": {
+              "manufacturer_name": "BlueRidge Pumps",
+              "brand_name": "BlueRidge",
+              "manufacturer_part_number": "BRP-SUB-100",
+              "product_name": "Submersible Sewage Pump",
+              "trade_name": null,
+              "alternate_part_numbers": []
+            },
+            "classification": {
+              "department": null,
+              "class": null,
+              "fine": null,
+              "classpath": null,
+              "unspsc": null
+            },
+            "descriptions": {
+              "mobile_description": null,
+              "invoice_description": null,
+              "short_description": "submersible sewage pump, 1 hp, cast iron",
+              "long_description": null,
+              "retail_description": null,
+              "marketing_description": null
+            },
+            "features": {
+              "features": [],
+              "applications": []
+            },
+            "attributes": [
+              {
+                "label": "Voltage",
+                "raw_value": "230 volts",
+                "value": "230",
+                "normalized_value": "230",
+                "uom": "volts",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Voltage"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Power",
+                "raw_value": "1 hp",
+                "value": "1",
+                "normalized_value": "1",
+                "uom": "hp",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Power"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              },
+              {
+                "label": "Size",
+                "raw_value": "2 in",
+                "value": "2",
+                "normalized_value": "2",
+                "uom": "in",
+                "status": "EXTRACTED",
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "Size"
+                ],
+                "is_valid": true,
+                "validation_messages": []
+              }
+            ],
+            "metadata": {
+              "standards_approvals": [],
+              "includes": [],
+              "warranty": null,
+              "country_of_origin": null,
+              "discontinued": null
+            },
+            "identifiers": {
+              "upc": null,
+              "ean": null,
+              "gtin": null,
+              "part_number": "BRP-SUB-100"
+            },
+            "physical_specifications": {
+              "length": null,
+              "length_uom": null,
+              "width": null,
+              "width_uom": null,
+              "height": null,
+              "height_uom": null,
+              "weight": 46.0,
+              "weight_uom": "lb",
+              "volume": null,
+              "volume_uom": null
+            },
+            "assets": {
+              "manufacturer_urls": [],
+              "reference_urls": [],
+              "product_images": [],
+              "alternate_images": [],
+              "sds_documents": [],
+              "warranty_documents": [],
+              "catalogs": [],
+              "specification_sheets": [],
+              "installation_manuals": [],
+              "service_manuals": [],
+              "user_manuals": [],
+              "engineering_drawings": [],
+              "compliance_documents": [],
+              "technical_bulletins": [],
+              "submittals": [],
+              "compatibility_charts": [],
+              "size_charts": [],
+              "videos": []
+            },
+            "quality": {
+              "confidence_score": 1.0,
+              "validation_status": "VALID",
+              "human_review_required": false,
+              "missing_fields": [],
+              "validation_errors": [],
+              "warnings": []
+            },
+            "source": {
+              "source_file": null,
+              "source_row": null,
+              "source_type": "supplier_feed",
+              "source_url": null,
+              "processed_at": null,
+              "schema_version": "1.0"
+            }
+          }
+        },
+        "14": {
+          "raw": {
+            "identity": {
+              "manufacturer_name": "Volta Motors Ltd",
+              "brand_name": "Volta Motors",
+              "manufacturer_part_number": null,
+              "product_name": null,
+              "trade_name": null,
+              "alternate_part_numbers": []
+            },
+            "classification": {
+              "department": null,
+              "class": null,
+              "fine": null,
+              "classpath": null,
+              "unspsc": null
+            },
+            "descriptions": {
+              "mobile_description": null,
+              "invoice_description": null,
+              "short_description": "Motor, unknown spec — supplier to confirm",
+              "long_description": null,
+              "retail_description": null,
+              "marketing_description": null
+            },
+            "features": {
+              "features": [],
+              "applications": []
+            },
+            "attributes": [],
+            "metadata": {
+              "standards_approvals": [],
+              "includes": [],
+              "warranty": null,
+              "country_of_origin": null,
+              "discontinued": null
+            },
+            "identifiers": {
+              "upc": null,
+              "ean": null,
+              "gtin": null,
+              "part_number": null
+            },
+            "physical_specifications": {
+              "length": null,
+              "length_uom": null,
+              "width": null,
+              "width_uom": null,
+              "height": null,
+              "height_uom": null,
+              "weight": null,
+              "weight_uom": null,
+              "volume": null,
+              "volume_uom": null
+            },
+            "assets": {
+              "manufacturer_urls": [],
+              "reference_urls": [],
+              "product_images": [],
+              "alternate_images": [],
+              "sds_documents": [],
+              "warranty_documents": [],
+              "catalogs": [],
+              "specification_sheets": [],
+              "installation_manuals": [],
+              "service_manuals": [],
+              "user_manuals": [],
+              "engineering_drawings": [],
+              "compliance_documents": [],
+              "technical_bulletins": [],
+              "submittals": [],
+              "compatibility_charts": [],
+              "size_charts": [],
+              "videos": []
+            },
+            "quality": {
+              "confidence_score": 0.5,
+              "validation_status": "NEEDS_REVIEW",
+              "human_review_required": true,
+              "missing_fields": [
+                "manufacturer_part_number",
+                "Voltage",
+                "Power",
+                "Weight"
+              ],
+              "validation_errors": [],
+              "warnings": [
+                "Item description indicates unknown specifications requiring supplier confirmation"
+              ]
+            },
+            "source": {
+              "source_file": null,
+              "source_row": 1,
+              "source_type": null,
+              "source_url": null,
+              "processed_at": null,
+              "schema_version": null
+            }
+          }
+        }
+      }
+    }
+  }
+}

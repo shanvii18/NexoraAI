@@ -1,0 +1,683 @@
+{
+  "generated_at": "2026-12-08T20:48:44+00:00",
+  "git_commit": "434914b",
+  "model_chain": [
+    "gemini-3.5-flash-lite",
+    "gemini-flash-lite-latest",
+    "gemini-3.5-flash"
+  ],
+  "models_served": {
+    "gemini-3.5-flash-lite": 22,
+    "gemini-3.5-flash": 5
+  },
+  "concurrency": 4,
+  "datasets": [
+    {
+      "dataset": "harbor_industrial_catalogue",
+      "role": "held-out: written after the pipeline was built, with headers and free-text specs the sample does not use",
+      "rows_in_file": 15,
+      "rows_labelled": 14,
+      "rows_processed": 14,
+      "rows_failed": 0,
+      "failed_rows": {},
+      "duplicates": {
+        "expected": [
+          12
+        ],
+        "skipped": [
+          12
+        ],
+        "correct": true
+      },
+      "identity": {
+        "fields": {
+          "manufacturer_part_number": {
+            "correct": 14,
+            "total": 14,
+            "accuracy": 1.0
+          },
+          "brand_name": {
+            "correct": 14,
+            "total": 14,
+            "accuracy": 1.0
+          },
+          "manufacturer_name": {
+            "correct": 14,
+            "total": 14,
+            "accuracy": 1.0
+          }
+        },
+        "accuracy": 1.0,
+        "blank_fields_in_gold": 2,
+        "hallucinated": 0,
+        "hallucination_rate": 0.0,
+        "errors": []
+      },
+      "identity_model_output": {
+        "fields": {
+          "manufacturer_part_number": {
+            "correct": 14,
+            "total": 14,
+            "accuracy": 1.0
+          },
+          "brand_name": {
+            "correct": 14,
+            "total": 14,
+            "accuracy": 1.0
+          },
+          "manufacturer_name": {
+            "correct": 14,
+            "total": 14,
+            "accuracy": 1.0
+          }
+        },
+        "accuracy": 1.0,
+        "blank_fields_in_gold": 2,
+        "hallucinated": 0,
+        "hallucination_rate": 0.0,
+        "errors": []
+      },
+      "attributes": {
+        "ai_only": {
+          "gold_attributes": 50,
+          "found_correct": 40,
+          "predicted_scored": 49,
+          "predicted_correct": 40,
+          "unscored_extras": 3,
+          "precision": 0.8163,
+          "recall": 0.8,
+          "f1": 0.8081,
+          "recall_by_attribute": {
+            "flow": {
+              "found": 1,
+              "total": 1,
+              "recall": 1.0
+            },
+            "length": {
+              "found": 1,
+              "total": 1,
+              "recall": 1.0
+            },
+            "noise": {
+              "found": 1,
+              "total": 1,
+              "recall": 1.0
+            },
+            "power": {
+              "found": 6,
+              "total": 7,
+              "recall": 0.8571
+            },
+            "pressure": {
+              "found": 6,
+              "total": 6,
+              "recall": 1.0
+            },
+            "size": {
+              "found": 2,
+              "total": 6,
+              "recall": 0.3333
+            },
+            "speed": {
+              "found": 2,
+              "total": 2,
+              "recall": 1.0
+            },
+            "temperature": {
+              "found": 1,
+              "total": 2,
+              "recall": 0.5
+            },
+            "voltage": {
+              "found": 9,
+              "total": 11,
+              "recall": 0.8182
+            },
+            "weight": {
+              "found": 11,
+              "total": 13,
+              "recall": 0.8462
+            }
+          },
+          "errors": [
+            {
+              "row": 2,
+              "attribute": "voltage",
+              "expected": "220 V",
+              "predicted": [
+                "220 volts"
+              ]
+            },
+            {
+              "row": 2,
+              "attribute": "power",
+              "expected": "2 hp",
+              "predicted": [
+                "2 horsepower"
+              ]
+            },
+            {
+              "row": 3,
+              "attribute": "weight",
+              "expected": "9 lb",
+              "predicted": [
+                "9 lbs"
+              ]
+            },
+            {
+              "row": 4,
+              "attribute": "voltage",
+              "expected": "24 V",
+              "predicted": [
+                "24 VDC"
+              ]
+            },
+            {
+              "row": 4,
+              "attribute": "size",
+              "expected": "0.5 in",
+              "predicted": [
+                "1/2 inch"
+              ]
+            },
+            {
+              "row": 7,
+              "attribute": "size",
+              "expected": "300 mm",
+              "predicted": null
+            },
+            {
+              "row": 10,
+              "attribute": "size",
+              "expected": "1.5 in",
+              "predicted": [
+                "1-1/2 in"
+              ]
+            },
+            {
+              "row": 10,
+              "attribute": "weight",
+              "expected": "8 lb",
+              "predicted": [
+                "8 lbs"
+              ]
+            },
+            {
+              "row": 14,
+              "attribute": "size",
+              "expected": "4 in",
+              "predicted": [
+                "4 inch"
+              ]
+            },
+            {
+              "row": 15,
+              "attribute": "temperature",
+              "expected": "200 °C",
+              "predicted": [
+                "200 ƒ"
+              ]
+            }
+          ]
+        },
+        "ai_plus_rules": {
+          "gold_attributes": 50,
+          "found_correct": 48,
+          "predicted_scored": 49,
+          "predicted_correct": 48,
+          "unscored_extras": 3,
+          "precision": 0.9796,
+          "recall": 0.96,
+          "f1": 0.9697,
+          "recall_by_attribute": {
+            "flow": {
+              "found": 1,
+              "total": 1,
+              "recall": 1.0
+            },
+            "length": {
+              "found": 1,
+              "total": 1,
+              "recall": 1.0
+            },
+            "noise": {
+              "found": 1,
+              "total": 1,
+              "recall": 1.0
+            },
+            "power": {
+              "found": 7,
+              "total": 7,
+              "recall": 1.0
+            },
+            "pressure": {
+              "found": 6,
+              "total": 6,
+              "recall": 1.0
+            },
+            "size": {
+              "found": 5,
+              "total": 6,
+              "recall": 0.8333
+            },
+            "speed": {
+              "found": 2,
+              "total": 2,
+              "recall": 1.0
+            },
+            "temperature": {
+              "found": 1,
+              "total": 2,
+              "recall": 0.5
+            },
+            "voltage": {
+              "found": 11,
+              "total": 11,
+              "recall": 1.0
+            },
+            "weight": {
+              "found": 13,
+              "total": 13,
+              "recall": 1.0
+            }
+          },
+          "errors": [
+            {
+              "row": 7,
+              "attribute": "size",
+              "expected": "300 mm",
+              "predicted": null
+            },
+            {
+              "row": 15,
+              "attribute": "temperature",
+              "expected": "200 °C",
+              "predicted": [
+                "200 ƒ"
+              ]
+            }
+          ]
+        }
+      },
+      "status": {
+        "accuracy": 0.9286,
+        "correct": 13,
+        "rows": 14,
+        "confusion": {
+          "NEEDS_REVIEW": {
+            "NEEDS_REVIEW": 2
+          },
+          "VALID": {
+            "VALID": 10,
+            "WARNING": 1
+          },
+          "WARNING": {
+            "WARNING": 1
+          }
+        },
+        "review_routing": {
+          "should_flag": 3,
+          "flagged": 4,
+          "true_flagged": 3,
+          "precision": 0.75,
+          "recall": 1.0
+        },
+        "errors": [
+          {
+            "row": 15,
+            "expected": "VALID",
+            "predicted": "WARNING"
+          }
+        ]
+      },
+      "latency": {
+        "llm_calls": 14,
+        "p50_s": 8.13,
+        "p95_s": 28.339,
+        "mean_s": 12.831,
+        "wall_clock_s": 47.65,
+        "rows_per_min": 17.63
+      }
+    },
+    {
+      "dataset": "riverside_supply_catalogue",
+      "role": "development: the demo sample shipped in the app (the pipeline was built while looking at it)",
+      "rows_in_file": 14,
+      "rows_labelled": 13,
+      "rows_processed": 13,
+      "rows_failed": 0,
+      "failed_rows": {},
+      "duplicates": {
+        "expected": [
+          13
+        ],
+        "skipped": [
+          13
+        ],
+        "correct": true
+      },
+      "identity": {
+        "fields": {
+          "manufacturer_part_number": {
+            "correct": 13,
+            "total": 13,
+            "accuracy": 1.0
+          },
+          "brand_name": {
+            "correct": 13,
+            "total": 13,
+            "accuracy": 1.0
+          },
+          "manufacturer_name": {
+            "correct": 13,
+            "total": 13,
+            "accuracy": 1.0
+          }
+        },
+        "accuracy": 1.0,
+        "blank_fields_in_gold": 2,
+        "hallucinated": 0,
+        "hallucination_rate": 0.0,
+        "errors": []
+      },
+      "identity_model_output": {
+        "fields": {
+          "manufacturer_part_number": {
+            "correct": 13,
+            "total": 13,
+            "accuracy": 1.0
+          },
+          "brand_name": {
+            "correct": 13,
+            "total": 13,
+            "accuracy": 1.0
+          },
+          "manufacturer_name": {
+            "correct": 13,
+            "total": 13,
+            "accuracy": 1.0
+          }
+        },
+        "accuracy": 1.0,
+        "blank_fields_in_gold": 2,
+        "hallucinated": 0,
+        "hallucination_rate": 0.0,
+        "errors": []
+      },
+      "attributes": {
+        "ai_only": {
+          "gold_attributes": 41,
+          "found_correct": 28,
+          "predicted_scored": 46,
+          "predicted_correct": 31,
+          "unscored_extras": 4,
+          "precision": 0.6739,
+          "recall": 0.6829,
+          "f1": 0.6784,
+          "recall_by_attribute": {
+            "power": {
+              "found": 5,
+              "total": 6,
+              "recall": 0.8333
+            },
+            "pressure": {
+              "found": 4,
+              "total": 5,
+              "recall": 0.8
+            },
+            "size": {
+              "found": 8,
+              "total": 12,
+              "recall": 0.6667
+            },
+            "speed": {
+              "found": 0,
+              "total": 1,
+              "recall": 0.0
+            },
+            "voltage": {
+              "found": 5,
+              "total": 7,
+              "recall": 0.7143
+            },
+            "weight": {
+              "found": 6,
+              "total": 10,
+              "recall": 0.6
+            }
+          },
+          "errors": [
+            {
+              "row": 2,
+              "attribute": "voltage",
+              "expected": "120 V",
+              "predicted": [
+                "120 volts"
+              ]
+            },
+            {
+              "row": 2,
+              "attribute": "size",
+              "expected": "1.5 in",
+              "predicted": [
+                "1-1/2 in"
+              ]
+            },
+            {
+              "row": 2,
+              "attribute": "weight",
+              "expected": "38 lb",
+              "predicted": [
+                "38 lbs",
+                "38 lbs"
+              ]
+            },
+            {
+              "row": 4,
+              "attribute": "speed",
+              "expected": "1800 RPM",
+              "predicted": null
+            },
+            {
+              "row": 6,
+              "attribute": "size",
+              "expected": "0.75 in",
+              "predicted": [
+                "3/4 in"
+              ]
+            },
+            {
+              "row": 6,
+              "attribute": "pressure",
+              "expected": "600 psi",
+              "predicted": [
+                "600 psi WOG"
+              ]
+            },
+            {
+              "row": 6,
+              "attribute": "weight",
+              "expected": "1.2 lb",
+              "predicted": [
+                "1.2 lbs"
+              ]
+            },
+            {
+              "row": 9,
+              "attribute": "size",
+              "expected": "0.5 in",
+              "predicted": [
+                "1/2 in"
+              ]
+            },
+            {
+              "row": 11,
+              "attribute": "voltage",
+              "expected": "115 V",
+              "predicted": [
+                "115 Volt V"
+              ]
+            },
+            {
+              "row": 11,
+              "attribute": "power",
+              "expected": "0.5 hp",
+              "predicted": [
+                "1/2 HP"
+              ]
+            },
+            {
+              "row": 11,
+              "attribute": "size",
+              "expected": "1.5 in",
+              "predicted": [
+                "1-1/2 in"
+              ]
+            },
+            {
+              "row": 11,
+              "attribute": "weight",
+              "expected": "21 lb",
+              "predicted": [
+                "21 lbs"
+              ]
+            },
+            {
+              "row": 15,
+              "attribute": "weight",
+              "expected": "165 lb",
+              "predicted": [
+                "165 lbs",
+                "165 lbs"
+              ]
+            }
+          ]
+        },
+        "ai_plus_rules": {
+          "gold_attributes": 41,
+          "found_correct": 40,
+          "predicted_scored": 46,
+          "predicted_correct": 46,
+          "unscored_extras": 4,
+          "precision": 1.0,
+          "recall": 0.9756,
+          "f1": 0.9876,
+          "recall_by_attribute": {
+            "power": {
+              "found": 6,
+              "total": 6,
+              "recall": 1.0
+            },
+            "pressure": {
+              "found": 5,
+              "total": 5,
+              "recall": 1.0
+            },
+            "size": {
+              "found": 12,
+              "total": 12,
+              "recall": 1.0
+            },
+            "speed": {
+              "found": 0,
+              "total": 1,
+              "recall": 0.0
+            },
+            "voltage": {
+              "found": 7,
+              "total": 7,
+              "recall": 1.0
+            },
+            "weight": {
+              "found": 10,
+              "total": 10,
+              "recall": 1.0
+            }
+          },
+          "errors": [
+            {
+              "row": 4,
+              "attribute": "speed",
+              "expected": "1800 RPM",
+              "predicted": null
+            }
+          ]
+        }
+      },
+      "status": {
+        "accuracy": 0.9231,
+        "correct": 12,
+        "rows": 13,
+        "confusion": {
+          "NEEDS_REVIEW": {
+            "NEEDS_REVIEW": 2
+          },
+          "VALID": {
+            "VALID": 9,
+            "NEEDS_REVIEW": 1
+          },
+          "WARNING": {
+            "WARNING": 1
+          }
+        },
+        "review_routing": {
+          "should_flag": 3,
+          "flagged": 4,
+          "true_flagged": 3,
+          "precision": 0.75,
+          "recall": 1.0
+        },
+        "errors": [
+          {
+            "row": 8,
+            "expected": "VALID",
+            "predicted": "NEEDS_REVIEW"
+          }
+        ]
+      },
+      "latency": {
+        "llm_calls": 13,
+        "p50_s": 7.495,
+        "p95_s": 29.481,
+        "mean_s": 14.49,
+        "wall_clock_s": 61.65,
+        "rows_per_min": 12.65
+      }
+    }
+  ],
+  "overall": {
+    "rows_labelled": 27,
+    "rows_processed": 27,
+    "rows_failed": 0,
+    "duplicates_correct": true,
+    "identity_accuracy": 1.0,
+    "identity_hallucinated": 0,
+    "identity_hallucinated_by_model": 0,
+    "identity_blank_fields": 4,
+    "attributes_ai_only": {
+      "precision": 0.7474,
+      "recall": 0.7473,
+      "f1": 0.7473,
+      "gold_attributes": 91
+    },
+    "attributes_ai_plus_rules": {
+      "precision": 0.9895,
+      "recall": 0.967,
+      "f1": 0.9781,
+      "gold_attributes": 91
+    },
+    "status": {
+      "accuracy": 0.9259,
+      "review_precision": 0.75,
+      "review_recall": 1.0
+    },
+    "llm_latency_p50_s_by_dataset": [
+      8.13,
+      7.495
+    ],
+    "llm_latency_p95_s_by_dataset": [
+      28.339,
+      29.481
+    ]
+  }
+}

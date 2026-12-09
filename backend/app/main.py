@@ -5,6 +5,7 @@ Run locally with:
     uvicorn app.main:app --reload
 """
 
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -12,7 +13,11 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import extraction, health, ingestion, mapping, pipeline
 from app.core.config import settings
-from app.core.database import close_mongo_connection, connect_to_mongo
+from app.core.database import close_mongo_connection, connect_to_mongo, diagnose_database
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+logging.getLogger("httpx").setLevel(logging.WARNING)  # keep request lines out of app logs
+logger = logging.getLogger("nexora")
 
 
 @asynccontextmanager
@@ -24,6 +29,11 @@ async def lifespan(_app: FastAPI):
     Shutdown: close the client and release connections.
     """
     await connect_to_mongo()
+    diagnosis = await diagnose_database()  # one startup check, visible in the host's logs
+    if diagnosis.ok:
+        logger.info("MongoDB connected (database %r)", settings.mongodb_database)
+    else:
+        logger.warning("MongoDB unavailable at startup [%s]: %s", diagnosis.issue, diagnosis.hint)
     yield
     await close_mongo_connection()
 

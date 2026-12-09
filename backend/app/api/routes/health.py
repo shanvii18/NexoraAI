@@ -8,7 +8,7 @@ from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
 from app.core.config import settings
-from app.core.database import ping_database
+from app.core.database import diagnose_database
 from app.services.normalizer import UNIT_ALIASES
 from app.services.validation import REQUIRED_IDENTITY_FIELDS
 
@@ -27,14 +27,20 @@ async def database_health_check() -> JSONResponse:
     Ping MongoDB and report connection status.
 
     Returns HTTP 200 when the database responds; HTTP 503 when it does not.
-    The driver's error text is not exposed to clients.
+    On failure the body carries a short issue code and a fix hint; the
+    driver's error text (which can include hostnames) stays in the server log.
     """
-    is_connected, _ = await ping_database()
-    if is_connected:
+    diagnosis = await diagnose_database()
+    if diagnosis.ok:
         return JSONResponse(status_code=200, content={"status": "ok", "database": "connected"})
     return JSONResponse(
         status_code=503,
-        content={"status": "error", "database": "disconnected"},
+        content={
+            "status": "error",
+            "database": "disconnected",
+            "issue": diagnosis.issue,
+            "hint": diagnosis.hint,
+        },
     )
 
 
@@ -46,13 +52,15 @@ async def public_config() -> dict[str, Any]:
     Lets the UI show the real model, limits and rules instead of a mock
     settings form. Only booleans say whether secrets are present.
     """
-    db_ok, _ = await ping_database()
+    diagnosis = await diagnose_database()
     return {
         "app_version": settings.app_version,
         "gemini_configured": bool(settings.gemini_api_key),
         "gemini_model_chain": settings.gemini_model_chain,
         "gemini_max_retries": settings.gemini_max_retries,
-        "database_connected": db_ok,
+        "database_connected": diagnosis.ok,
+        "database_issue": diagnosis.issue,
+        "database_hint": diagnosis.hint,
         "pipeline_concurrency": settings.pipeline_concurrency,
         "max_rows_per_run": settings.max_rows_per_run,
         "max_upload_mb": round(settings.max_upload_size_bytes / (1024 * 1024), 1),

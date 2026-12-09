@@ -46,7 +46,7 @@ from app.services.ingestion import (
     validate_file_size,
 )
 from app.services.normalizer import normalize_product
-from app.services.validation import validate_product
+from app.services.validation import enforce_identity_provenance, validate_product
 
 logger = logging.getLogger(__name__)
 
@@ -56,6 +56,9 @@ def repository_new_id() -> str:
 
 
 RowExtractor = Callable[[dict[str, Any], list[ColumnMappingResult]], Product]
+# Called with (source_row, raw extractor output, final product) for every row
+# that succeeds. Used by the evaluation script; the API does not set it.
+ProductHook = Callable[[int, Product, Product], None]
 
 
 class PipelineRowStatus:
@@ -134,6 +137,7 @@ async def run_pipeline(
     extractor: RowExtractor = extract_product,
     persist: bool = True,
     concurrency: int | None = None,
+    on_product: ProductHook | None = None,
 ) -> PipelineResult:
     """
     Run the full enrichment pipeline over an uploaded catalogue.
@@ -145,6 +149,8 @@ async def run_pipeline(
             extractor; tests and benchmarks pass an offline stand-in.
         persist: When True, store each product in MongoDB (if reachable).
         concurrency: Max rows extracted at once (default: PIPELINE_CONCURRENCY).
+        on_product: Optional hook receiving (source_row, raw extractor output,
+            final product); the evaluation script scores both against gold labels.
 
     Raises:
         IngestionError: The file type, size, or contents are invalid.
@@ -193,6 +199,8 @@ async def run_pipeline(
         try:
             async with semaphore:  # bound concurrent LLM calls (free-tier rate limits)
                 product = await asyncio.to_thread(extractor, row, mappings)
+            raw_product = product.model_copy(deep=True) if on_product is not None else None
+            enforce_identity_provenance(product, row, mappings)
             product = validate_product(normalize_product(product))
             product.source.source_file = safe_filename
             product.source.source_row = source_row
@@ -215,6 +223,8 @@ async def run_pipeline(
                 except Exception as exc:  # noqa: BLE001 — DB failure must not fail the row
                     logger.warning("Row %s not persisted: %s", source_row, exc)
 
+            if on_product is not None and raw_product is not None:
+                on_product(source_row, raw_product, product)
             status = product.quality.validation_status
             row_result.validation_status = status.value if status else None
             return row_result, product

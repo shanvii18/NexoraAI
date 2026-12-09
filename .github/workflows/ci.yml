@@ -48,6 +48,15 @@ jobs:
       - name: Benchmark (simulated LLM latency)
         working-directory: .
         run: python scripts/benchmark.py --label ci --rows 50
+      - name: Evaluation scoring checks
+        working-directory: .
+        run: python eval/test_scoring.py
+      - name: metrics.json is reproducible from saved predictions
+        working-directory: .
+        run: |
+          python eval/run_eval.py --rescore > /dev/null
+          python eval/run_eval.py --rescore --run-dir results/runs/2026-12-08-run1 > /dev/null
+          git diff --exit-code results/
 
   frontend:
     name: Frontend (lint, types, build)

@@ -109,6 +109,80 @@ def test_uom_problem_makes_warning() -> None:
     print("PASS  bad unit on a complete record -> WARNING with reason")
 
 
+def _complete_product() -> Product:
+    product = Product()
+    product.identity.manufacturer_name = "Acme"
+    product.identity.brand_name = "Acme"
+    product.identity.manufacturer_part_number = "A-1"
+    product.identity.product_name = "Pump"
+    return product
+
+
+def test_physical_specs_and_new_units() -> None:
+    """Found by eval/run_eval.py: weights live in physical_specifications, and a
+    garbled temperature unit from the model was not flagged."""
+    from app.services.normalizer import normalize_product
+
+    product = _complete_product()
+    product.physical_specifications.weight = 38.0
+    product.physical_specifications.weight_uom = "lbs"
+    product.physical_specifications.length = 50.0
+    product.physical_specifications.length_uom = "Feet"
+    validate_product(normalize_product(product))
+    specs = product.physical_specifications
+    assert_true(specs.weight_uom == "lb" and specs.length_uom == "ft", f"canonical: {specs}")
+    assert_true(product.quality.validation_status == ValidationStatus.VALID, "clean -> VALID")
+
+    product = _complete_product()
+    product.physical_specifications.weight = 2.0
+    product.physical_specifications.weight_uom = "V"
+    validate_product(normalize_product(product))
+    assert_true(
+        product.quality.validation_status == ValidationStatus.WARNING
+        and any("Weight" in w for w in product.quality.warnings),
+        f"weight in volts must warn: {product.quality}",
+    )
+
+    product = _complete_product()
+    garbled = "200 \u0084\u0192"  # a garbled "°C" that Gemini returned once
+    product.attributes.append(ProductAttribute(label="Max temperature", raw_value=garbled))
+    validate_product(normalize_product(product))
+    assert_true(
+        product.quality.validation_status == ValidationStatus.WARNING,
+        "unreadable temperature unit must go to review",
+    )
+    flow = normalize_attribute(ProductAttribute(label="Flow Rate", raw_value="12 gpm"))
+    assert_true(flow.normalized_value == "12 GPM" and flow.is_valid, f"flow: {flow}")
+    print("PASS  physical-spec units canonical (lbs -> lb) and checked; temperature/flow units checked")
+
+
+def test_identity_provenance() -> None:
+    """Found by eval run 2: the model copied the brand into a blank manufacturer."""
+    from app.models.mapping import MappingType
+    from app.services.validation import enforce_identity_provenance
+
+    mappings = [
+        ColumnMappingResult(source_column="Mfr", target_field="manufacturer_name",
+                            mapping_type=MappingType.ALIAS, confidence=0.9, reason="alias"),
+        ColumnMappingResult(source_column="Part No.", target_field=None,
+                            mapping_type=MappingType.AMBIGUOUS, confidence=0.5, reason="?"),
+    ]
+    product = _complete_product()
+    product.identity.manufacturer_name = "Orbit Drives"  # invented: supplier cell is blank
+    cleared = enforce_identity_provenance(product, {"Mfr": None, "Part No.": None}, mappings)
+    validate_product(product)
+    assert_true(cleared == ["manufacturer_name"], f"cleared {cleared}")
+    assert_true(product.identity.manufacturer_name is None, "invented value removed")
+    assert_true(product.quality.validation_status == ValidationStatus.NEEDS_REVIEW, "-> review")
+    assert_true(any("Orbit Drives" in w for w in product.quality.warnings), "suggestion kept")
+
+    product = _complete_product()
+    cleared = enforce_identity_provenance(product, {"Mfr": "Acme", "Part No.": None}, mappings)
+    assert_true(not cleared and product.identity.manufacturer_name == "Acme", "real value kept")
+    assert_true(product.identity.manufacturer_part_number == "A-1", "uncertain mapping not trusted")
+    print("PASS  identity values the supplier left blank are not invented (-> NEEDS_REVIEW)")
+
+
 def _sample_extractor(row: dict, mappings: list[ColumnMappingResult]) -> Product:
     """Offline stand-in for Gemini that copies sample-catalogue columns."""
     product = Product()
@@ -235,11 +309,48 @@ async def _cleanup(run_id: str) -> None:
         await client.close()
 
 
+def test_database_diagnosis() -> None:
+    """Connection failures map to a safe issue code; passwords never leak."""
+    from pymongo.errors import InvalidURI, OperationFailure, ServerSelectionTimeoutError
+
+    from app.core import database
+
+    secret = "mongodb+srv://nexora:S3cretPass@cluster0.abc.mongodb.net/?retryWrites=true"
+    redacted = database.redact_uri(f"cannot connect to {secret}")
+    assert_true("S3cretPass" not in redacted and "nexora:" not in redacted, redacted)
+    assert_true("cluster0.abc.mongodb.net" in redacted, "Host stays for debugging")
+
+    auth = OperationFailure("bad auth : authentication failed", code=8000)
+    assert_true(database.classify_database_error(auth) == "auth_failed", "Atlas bad auth")
+    assert_true(
+        database.classify_database_error(InvalidURI("bad uri")) == "invalid_uri", "Bad URI"
+    )
+    saved = settings.mongodb_uri
+    try:
+        settings.mongodb_uri = database.DEFAULT_LOCAL_URI
+        timeout = ServerSelectionTimeoutError("localhost:27017 timed out")
+        assert_true(
+            database.classify_database_error(timeout) == "not_configured", "Unset URI on a host"
+        )
+        settings.mongodb_uri = "mongodb+srv://u:p@cluster0.abc.mongodb.net"
+        assert_true(
+            database.classify_database_error(timeout) == "unreachable", "IP not allow-listed"
+        )
+    finally:
+        settings.mongodb_uri = saved
+    for code, hint in database.ISSUE_HINTS.items():
+        assert_true("mongodb" not in hint.lower() or "://" not in hint, f"{code} hint is safe")
+    print("PASS  database failures classified (auth / URI / unset / unreachable), URI redacted")
+
+
 def main() -> None:
+    test_database_diagnosis()
     test_normalization_table()
     test_normalizer_never_guesses()
     test_wrong_unit_for_label_is_flagged()
     test_uom_problem_makes_warning()
+    test_physical_specs_and_new_units()
+    test_identity_provenance()
     test_sample_catalogue_end_to_end()
     test_row_limit()
     test_review_stats_export_with_mongo()

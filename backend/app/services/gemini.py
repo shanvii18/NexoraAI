@@ -178,7 +178,9 @@ def call_gemini_for_product(payload: str) -> Product:
                         temperature=0.1,
                     ),
                 )
-                return parse_product_response(response)
+                product = parse_product_response(response)
+                logger.debug("Gemini model %s answered", model)  # counted by eval/run_eval.py
+                return product
             except Exception as exc:  # noqa: BLE001 — classified below
                 last_error = exc
                 code = _status_code(exc)
