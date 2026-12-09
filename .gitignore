@@ -32,6 +32,6 @@ dist-ssr
 *.sln
 *.sw?
 
-# Python bytecode
+# Python
 __pycache__/
 *.pyc
