@@ -37,8 +37,11 @@ Browser ──► Vercel (React frontend) ──► Render (FastAPI, Docker) ─
 6. Open `https://<your-service>.onrender.com/api/config` and check that
    `gemini_configured` and `database_connected` are both `true`.
 
-> Free Render services **sleep after 15 minutes idle** and take about a minute to wake.
-> The frontend shows "Connecting to the backend…" while that happens.
+> Free Render services **sleep after 15 minutes idle** and take 1-2 minutes to wake.
+> `.github/workflows/keep-warm.yml` pings `/health` every 10 minutes to keep the API
+> awake (free on a public repo; set a repository variable `API_URL` if your URL differs).
+> If a visitor still hits a cold start, the site shows a "Waking up the free API server"
+> banner and keeps retrying for up to 150 seconds instead of falling back to sample data.
 
 ## 4. Vercel: point the frontend at the API (2 min)
 

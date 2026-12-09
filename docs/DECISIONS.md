@@ -131,3 +131,8 @@ Each entry: **what** we chose, **why**, and the **trade-off**. Newest phase at t
 - **What:** Before validation, any manufacturer, brand or part number that the model returned while the supplier's mapped column (EXACT/ALIAS) is blank is cleared. It is kept only as a warning ("AI suggestion '...' needs confirmation"), and the row becomes NEEDS_REVIEW.
 - **Why:** Evaluation run 2 showed the model copying the brand into a blank manufacturer field, which let a row that needed review pass as VALID. Identity values are facts about the supplier's product and must come from the supplier.
 - **Trade-off:** A correct guess is also removed and needs one click to confirm in the Review Queue. Columns with an uncertain mapping (AMBIGUOUS/UNMAPPED) are not trusted to say "blank", so the rule does not fire there.
+
+### D25. Keep the free API awake, and say so when it is waking
+- **What:** A scheduled GitHub Actions job pings `/health` every 10 minutes. The frontend health check now retries for up to 150 s (30 s per attempt) instead of one 75 s request, and a banner explains the wait after 2.5 s.
+- **Why:** Render's free plan sleeps after 15 idle minutes. After a pause, the products page waited 2+ minutes behind a silent spinner, and a cold start longer than 75 s made the site fall back to sample data. The enrichment itself took 26 s for 14 rows; the cold start was the delay.
+- **Trade-off:** Scheduled runs can be delayed by GitHub at busy times, so an occasional cold start is still possible (the banner covers it). It uses ~744 of Render's 750 free instance-hours a month, so a second always-on free service would not fit. A paid instance would remove cold starts entirely but breaks the zero-cost rule.
