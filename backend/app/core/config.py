@@ -84,6 +84,16 @@ class Settings(BaseSettings):
     # Behind a proxy (Render), the client IP is the last X-Forwarded-For entry.
     trust_proxy_headers: bool = False
 
+    # Event-driven ingestion (S3 -> SQS -> worker). Off by default; tested locally
+    # with moto / LocalStack via AWS_ENDPOINT_URL. Credentials come from the
+    # standard AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY environment variables.
+    queue_enabled: bool = False
+    aws_region: str = "us-east-1"
+    aws_endpoint_url: str | None = None  # e.g. http://localhost:4566 for LocalStack
+    s3_bucket: str = "nexora-catalogues"
+    sqs_queue_name: str = "nexora-ingestion"
+    sqs_queue_url: str | None = None
+
     # Optional LangSmith tracing (free Developer plan). Off unless both are set.
     langsmith_tracing: bool = False
     langsmith_api_key: str | None = None

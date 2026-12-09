@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import ask, auth, extraction, health, ingestion, mapping, pipeline
+from app.api.routes import ask, auth, extraction, health, ingestion, jobs, mapping, pipeline
 from app.core.config import settings
 from app.core.database import close_mongo_connection, connect_to_mongo, diagnose_database
 from app.core.security import check_secret
@@ -71,3 +71,4 @@ app.include_router(extraction.router)
 app.include_router(pipeline.router)
 app.include_router(ask.router)
 app.include_router(auth.router)
+app.include_router(jobs.router)

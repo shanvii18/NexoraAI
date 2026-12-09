@@ -51,6 +51,8 @@ jobs:
         run: python tests/validate_auth.py
       - name: Agent checks (tools, loop, grounding, step limit; model faked)
         run: python tests/validate_agent.py
+      - name: Cloud checks (S3 -> SQS -> worker on moto, DLQ, idempotency)
+        run: python tests/validate_cloud.py
       - name: Benchmark (simulated LLM latency)
         working-directory: .
         run: python scripts/benchmark.py --label ci --rows 50
@@ -80,6 +82,19 @@ jobs:
       - run: npm run lint
       - run: npx tsc --noEmit
       - run: npm run build
+
+  terraform:
+    name: Terraform (fmt + validate)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
 
   docker:
     name: Backend Docker image
