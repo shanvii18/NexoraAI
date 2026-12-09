@@ -1,0 +1,1369 @@
+{
+  "generated_at": "2026-12-09T19:38:19+00:00",
+  "git_commit": "fcb4f29",
+  "model": "gemini-3.5-flash-lite",
+  "questions": 16,
+  "corpus_size": 25,
+  "agent": {
+    "total": 16,
+    "correct": 16,
+    "llm_calls": 54,
+    "mean_tool_calls": 3.06,
+    "unfinished": 0,
+    "removed_ids": 0,
+    "latency_p50_s": 6.1
+  },
+  "rag_baseline": {
+    "total": 16,
+    "correct": 5,
+    "llm_calls": 16,
+    "removed_ids": 0,
+    "latency_p50_s": 1.39
+  },
+  "by_type": {
+    "count": {
+      "total": 5,
+      "agent": 5,
+      "rag": 0
+    },
+    "aggregate": {
+      "total": 3,
+      "agent": 3,
+      "rag": 1
+    },
+    "filter": {
+      "total": 2,
+      "agent": 2,
+      "rag": 0
+    },
+    "multi-step": {
+      "total": 2,
+      "agent": 2,
+      "rag": 0
+    },
+    "compare": {
+      "total": 2,
+      "agent": 2,
+      "rag": 2
+    },
+    "unanswerable": {
+      "total": 2,
+      "agent": 2,
+      "rag": 2
+    }
+  },
+  "per_question": [
+    {
+      "id": "a01",
+      "type": "count",
+      "question": "How many products are in the catalogue?",
+      "agent": {
+        "answer": "There are 25 products in the catalogue.",
+        "ids": [
+          "harbor:2",
+          "harbor:3",
+          "harbor:4",
+          "harbor:5",
+          "harbor:6",
+          "harbor:7",
+          "harbor:8",
+          "harbor:9",
+          "harbor:10",
+          "harbor:11",
+          "harbor:13",
+          "harbor:14",
+          "harbor:15",
+          "riverside:2",
+          "riverside:3",
+          "riverside:4",
+          "riverside:5",
+          "riverside:6",
+          "riverside:7",
+          "riverside:8",
+          "riverside:9",
+          "riverside:10",
+          "riverside:11",
+          "riverside:12",
+          "riverside:14"
+        ],
+        "count": 25,
+        "found": true,
+        "removed_ids": [],
+        "tool_calls": [
+          {
+            "tool": "count_products",
+            "args": {},
+            "ids_returned": []
+          },
+          {
+            "tool": "count_products",
+            "args": {
+              "group_by": "status"
+            },
+            "ids_returned": []
+          },
+          {
+            "tool": "list_products",
+            "args": {},
+            "ids_returned": [
+              "harbor:10",
+              "harbor:11",
+              "harbor:13",
+              "harbor:14",
+              "harbor:15",
+              "harbor:2",
+              "harbor:3",
+              "harbor:4",
+              "harbor:5",
+              "harbor:6",
+              "harbor:7",
+              "harbor:8",
+              "harbor:9",
+              "riverside:10",
+              "riverside:11",
+              "riverside:12",
+              "riverside:14",
+              "riverside:2",
+              "riverside:3",
+              "riverside:4",
+              "riverside:5",
+              "riverside:6",
+              "riverside:7",
+              "riverside:8",
+              "riverside:9"
+            ]
+          }
+        ],
+        "steps": 4,
+        "finished": true,
+        "score": {
+          "correct": true,
+          "checks": {
+            "found": true,
+            "count": true
+          }
+        }
+      },
+      "rag": {
+        "answer": "There are 6 products listed in the catalogue.",
+        "ids": [
+          "harbor:14",
+          "harbor:9",
+          "harbor:15",
+          "riverside:12",
+          "riverside:14",
+          "riverside:8"
+        ],
+        "found": true,
+        "removed_ids": [],
+        "llm_calls": 1,
+        "score": {
+          "correct": false,
+          "checks": {
+            "found": true,
+            "count": false
+          }
+        }
+      }
+    },
+    {
+      "id": "a02",
+      "type": "count",
+      "question": "How many products need human review?",
+      "agent": {
+        "answer": "There are 4 products that need human review: Gear motor 1.5 kW 1450 rpm (harbor:5), Inline duct fan (harbor:11), AC induction motor, TEFC enclosure, 1800 RPM (riverside:4), and Motor, unknown spec — supplier to confirm (riverside:14).",
+        "ids": [
+          "harbor:5",
+          "harbor:11",
+          "riverside:4",
+          "riverside:14"
+        ],
+        "count": 4,
+        "found": true,
+        "removed_ids": [],
+        "tool_calls": [
+          {
+            "tool": "count_products",
+            "args": {
+              "group_by": "status"
+            },
+            "ids_returned": []
+          },
+          {
+            "tool": "list_products",
+            "args": {
+              "status": "NEEDS_REVIEW"
+            },
+            "ids_returned": [
+              "harbor:11",
+              "harbor:5",
+              "riverside:14",
+              "riverside:4"
+            ]
+          }
+        ],
+        "steps": 3,
+        "finished": true,
+        "score": {
+          "correct": true,
+          "checks": {
+            "found": true,
+            "count": true,
+            "ids": true
+          }
+        }
+      },
+      "rag": {
+        "answer": "There is 1 product needing human review: Motor, unknown spec — supplier to confirm [riverside:14].",
+        "ids": [
+          "riverside:14"
+        ],
+        "found": true,
+        "removed_ids": [],
+        "llm_calls": 1,
+        "score": {
+          "correct": false,
+          "checks": {
+            "found": true,
+            "count": false,
+            "ids": false
+          }
+        }
+      }
+    },
+    {
+      "id": "a03",
+      "type": "aggregate",
+      "question": "Which brand has the most products?",
+      "agent": {
+        "answer": "The brand with the most products is Kestrel, with 4 products in the catalogue.",
+        "ids": [
+          "harbor:14",
+          "riverside:6",
+          "riverside:7",
+          "riverside:8"
+        ],
+        "count": 4,
+        "found": true,
+        "removed_ids": [],
+        "tool_calls": [
+          {
+            "tool": "count_products",
+            "args": {
+              "group_by": "brand"
+            },
+            "ids_returned": []
+          },
+          {
+            "tool": "list_products",
+            "args": {
+              "brand": "Kestrel"
+            },
+            "ids_returned": [
+              "harbor:14",
+              "riverside:6",
+              "riverside:7",
+              "riverside:8"
+            ]
+          }
+        ],
+        "steps": 3,
+        "finished": true,
+        "score": {
+          "correct": true,
+          "checks": {
+            "found": true,
+            "contains 'Kestrel'": true
+          }
+        }
+      },
+      "rag": {
+        "answer": "The catalogue entries do not specify enough product counts per brand to determine which one has the most products.",
+        "ids": [],
+        "found": false,
+        "removed_ids": [],
+        "llm_calls": 1,
+        "score": {
+          "correct": false,
+          "checks": {
+            "found": false,
+            "contains 'Kestrel'": false
+          }
+        }
+      }
+    },
+    {
+      "id": "a04",
+      "type": "filter",
+      "question": "Which products are missing a manufacturer name?",
+      "agent": {
+        "answer": "There are 2 products missing a manufacturer name:\n1. Gear motor 1.5 kW 1450 rpm (ID: harbor:5, Brand: Orbit Drives, Part Number: HX-MTR-15)\n2. AC induction motor, TEFC enclosure, 1800 RPM (ID: riverside:4, Brand: Volta Motors, Part Number: VM-AC-0750)",
+        "ids": [
+          "harbor:5",
+          "riverside:4"
+        ],
+        "count": 2,
+        "found": true,
+        "removed_ids": [],
+        "tool_calls": [
+          {
+            "tool": "list_products",
+            "args": {
+              "missing_field": "manufacturer_name"
+            },
+            "ids_returned": [
+              "harbor:5",
+              "riverside:4"
+            ]
+          },
+          {
+            "tool": "get_product",
+            "args": {
+              "product_id": "harbor:5"
+            },
+            "ids_returned": [
+              "harbor:5"
+            ]
+          },
+          {
+            "tool": "get_product",
+            "args": {
+              "product_id": "riverside:4"
+            },
+            "ids_returned": [
+              "riverside:4"
+            ]
+          }
+        ],
+        "steps": 3,
+        "finished": true,
+        "score": {
+          "correct": true,
+          "checks": {
+            "found": true,
+            "ids": true
+          }
+        }
+      },
+      "rag": {
+        "answer": "None of the products in the catalogue are missing a manufacturer name; every entry lists a manufacturer.",
+        "ids": [],
+        "found": false,
+        "removed_ids": [],
+        "llm_calls": 1,
+        "score": {
+          "correct": false,
+          "checks": {
+            "found": false,
+            "ids": false
+          }
+        }
+      }
+    },
+    {
+      "id": "a05",
+      "type": "filter",
+      "question": "Which products have no part number?",
+      "agent": {
+        "answer": "The products with no manufacturer part number are the \"Inline duct fan\" by Zephyr Air (ID: harbor:11) and the \"Motor, unknown spec — supplier to confirm\" by Volta Motors (ID: riverside:14).",
+        "ids": [
+          "harbor:11",
+          "riverside:14"
+        ],
+        "count": 2,
+        "found": true,
+        "removed_ids": [],
+        "tool_calls": [
+          {
+            "tool": "list_products",
+            "args": {
+              "missing_field": "manufacturer_part_number"
+            },
+            "ids_returned": [
+              "harbor:11",
+              "riverside:14"
+            ]
+          }
+        ],
+        "steps": 2,
+        "finished": true,
+        "score": {
+          "correct": true,
+          "checks": {
+            "found": true,
+            "ids": true
+          }
+        }
+      },
+      "rag": {
+        "answer": "All products in the catalogue have a part number.",
+        "ids": [],
+        "found": false,
+        "removed_ids": [],
+        "llm_calls": 1,
+        "score": {
+          "correct": false,
+          "checks": {
+            "found": false,
+            "ids": false
+          }
+        }
+      }
+    },
+    {
+      "id": "a06",
+      "type": "multi-step",
+      "question": "What is the validation status of the lightest pump?",
+      "agent": {
+        "answer": "The lightest pump is the Utility pump, portable (Torrent, part number HX-PMP-110, ID harbor:3) with a weight of 9 lb (4.082 kg). Its validation status is VALID.",
+        "ids": [
+          "harbor:3"
+        ],
+        "count": 1,
+        "found": true,
+        "removed_ids": [],
+        "tool_calls": [
+          {
+            "tool": "search_catalogue",
+            "args": {
+              "query": "pump"
+            },
+            "ids_returned": [
+              "harbor:10",
+              "harbor:13",
+              "harbor:2",
+              "harbor:3",
+              "riverside:11",
+              "riverside:12",
+              "riverside:2",
+              "riverside:3"
+            ]
+          },
+          {
+            "tool": "compare_products",
+            "args": {
+              "dimension": "weight",
+              "product_ids": [
+                "harbor:2",
+                "riverside:11",
+                "harbor:3",
+                "riverside:12",
+                "riverside:3",
+                "riverside:2"
+              ]
+            },
+            "ids_returned": [
+              "harbor:2",
+              "harbor:3",
+              "riverside:11",
+              "riverside:12",
+              "riverside:2",
+              "riverside:3"
+            ]
+          },
+          {
+            "tool": "get_product",
+            "args": {
+              "product_id": "harbor:3"
+            },
+            "ids_returned": [
+              "harbor:3"
+            ]
+          }
+        ],
+        "steps": 4,
+        "finished": true,
+        "score": {
+          "correct": true,
+          "checks": {
+            "found": true,
+            "ids": true,
+            "contains 'VALID'": true
+          }
+        }
+      },
+      "rag": {
+        "answer": "The catalogue entries do not provide the validation status for any of the pumps.",
+        "ids": [
+          "harbor:3",
+          "riverside:11",
+          "riverside:12",
+          "riverside:3",
+          "harbor:2"
+        ],
+        "found": false,
+        "removed_ids": [],
+        "llm_calls": 1,
+        "score": {
+          "correct": false,
+          "checks": {
+            "found": false,
+            "ids": false,
+            "contains 'VALID'": true
+          }
+        }
+      }
+    },
+    {
+      "id": "a07",
+      "type": "compare",
+      "question": "Compare the weights of the two Orbit Drives motors. Which one is heavier?",
+      "agent": {
+        "answer": "The two Orbit Drives motors are the Compact motor (HX-MTR-07) weighing 11.5 kg and the Gear motor 1.5 kW 1450 rpm (HX-MTR-15) weighing 42 kg. The Gear motor 1.5 kW 1450 rpm is heavier.",
+        "ids": [
+          "harbor:6",
+          "harbor:5"
+        ],
+        "count": 2,
+        "found": true,
+        "removed_ids": [],
+        "tool_calls": [
+          {
+            "tool": "search_catalogue",
+            "args": {
+              "query": "Orbit Drives motor"
+            },
+            "ids_returned": [
+              "harbor:2",
+              "harbor:5",
+              "harbor:6",
+              "riverside:14",
+              "riverside:2",
+              "riverside:3",
+              "riverside:4",
+              "riverside:5"
+            ]
+          },
+          {
+            "tool": "compare_products",
+            "args": {
+              "dimension": "weight",
+              "product_ids": [
+                "harbor:6",
+                "harbor:5"
+              ]
+            },
+            "ids_returned": [
+              "harbor:5",
+              "harbor:6"
+            ]
+          }
+        ],
+        "steps": 3,
+        "finished": true,
+        "score": {
+          "correct": true,
+          "checks": {
+            "found": true,
+            "ids": true,
+            "contains '42'": true
+          }
+        }
+      },
+      "rag": {
+        "answer": "The Orbit Drives gear motor (HX-MTR-15) weighs 42 kg, while the Orbit Drives compact motor (HX-MTR-07) weighs 11.5 kg. Therefore, the gear motor is heavier.",
+        "ids": [
+          "harbor:5",
+          "harbor:6"
+        ],
+        "found": true,
+        "removed_ids": [],
+        "llm_calls": 1,
+        "score": {
+          "correct": true,
+          "checks": {
+            "found": true,
+            "ids": true,
+            "contains '42'": true
+          }
+        }
+      }
+    },
+    {
+      "id": "a08",
+      "type": "count",
+      "question": "How many pumps weigh under 30 kg?",
+      "agent": {
+        "answer": "There are 5 pumps that weigh under 30 kg:\n1. Utility pump, portable (Torrent HX-PMP-110) - 4.08 kg\n2. Submersible sump pump with vertical float switch (BlueRidge Pumps BRP-SUB-050) - 9.53 kg\n3. Centrifugal pump, cast iron housing, 1-1/2 in NPT (Acme Fluidtech AFT-CP-150) - 17.24 kg\n4. Submersible Sewage Pump (BlueRidge BRP-SUB-100) - 20.87 kg\n5. Centrifugal pump 3HP 230V Single Phase (Acme Fluidtech AFT-CP-300) - 24.5 kg",
+        "ids": [
+          "harbor:3",
+          "riverside:11",
+          "riverside:2",
+          "riverside:12",
+          "riverside:3"
+        ],
+        "count": 5,
+        "found": true,
+        "removed_ids": [],
+        "tool_calls": [
+          {
+            "tool": "search_catalogue",
+            "args": {
+              "query": "pumps under 30 kg"
+            },
+            "ids_returned": [
+              "harbor:10",
+              "harbor:14",
+              "harbor:3",
+              "harbor:6",
+              "riverside:11",
+              "riverside:12",
+              "riverside:2",
+              "riverside:3"
+            ]
+          },
+          {
+            "tool": "get_product",
+            "args": {
+              "product_id": "riverside:11"
+            },
+            "ids_returned": [
+              "riverside:11"
+            ]
+          },
+          {
+            "tool": "get_product",
+            "args": {
+              "product_id": "harbor:3"
+            },
+            "ids_returned": [
+              "harbor:3"
+            ]
+          },
+          {
+            "tool": "get_product",
+            "args": {
+              "product_id": "riverside:12"
+            },
+            "ids_returned": [
+              "riverside:12"
+            ]
+          },
+          {
+            "tool": "get_product",
+            "args": {
+              "product_id": "riverside:3"
+            },
+            "ids_returned": [
+              "riverside:3"
+            ]
+          },
+          {
+            "tool": "get_product",
+            "args": {
+              "product_id": "harbor:10"
+            },
+            "ids_returned": [
+              "harbor:10"
+            ]
+          },
+          {
+            "tool": "get_product",
+            "args": {
+              "product_id": "riverside:2"
+            },
+            "ids_returned": [
+              "riverside:2"
+            ]
+          },
+          {
+            "tool": "get_product",
+            "args": {
+              "product_id": "harbor:6"
+            },
+            "ids_returned": [
+              "harbor:6"
+            ]
+          },
+          {
+            "tool": "get_product",
+            "args": {
+              "product_id": "harbor:14"
+            },
+            "ids_returned": [
+              "harbor:14"
+            ]
+          },
+          {
+            "tool": "search_catalogue",
+            "args": {
+              "query": "pump"
+            },
+            "ids_returned": [
+              "harbor:10",
+              "harbor:13",
+              "harbor:2",
+              "harbor:3",
+              "riverside:11",
+              "riverside:12",
+              "riverside:2",
+              "riverside:3"
+            ]
+          },
+          {
+            "tool": "get_product",
+            "args": {
+              "product_id": "harbor:2"
+            },
+            "ids_returned": [
+              "harbor:2"
+            ]
+          },
+          {
+            "tool": "compare_products",
+            "args": {
+              "product_ids": [
+                "riverside:11",
+                "harbor:3",
+                "riverside:12",
+                "riverside:3",
+                "riverside:2",
+                "harbor:2"
+              ],
+              "dimension": "weight"
+            },
+            "ids_returned": [
+              "harbor:2",
+              "harbor:3",
+              "riverside:11",
+              "riverside:12",
+              "riverside:2",
+              "riverside:3"
+            ]
+          }
+        ],
+        "steps": 6,
+        "finished": true,
+        "score": {
+          "correct": true,
+          "checks": {
+            "found": true,
+            "count": true,
+            "ids": true
+          }
+        }
+      },
+      "rag": {
+        "answer": "There are 4 pumps that weigh under 30 kg: BlueRidge Pumps BRP-SUB-050 [riverside:11], Torrent HX-PMP-110 [harbor:3], Acme Fluidtech AFT-CP-300 [riverside:3], and Acme Fluidtech AFT-CP-150 [riverside:2].",
+        "ids": [
+          "riverside:11",
+          "harbor:3",
+          "riverside:3",
+          "riverside:2"
+        ],
+        "found": true,
+        "removed_ids": [],
+        "llm_calls": 1,
+        "score": {
+          "correct": false,
+          "checks": {
+            "found": true,
+            "count": false,
+            "ids": false
+          }
+        }
+      }
+    },
+    {
+      "id": "a09",
+      "type": "compare",
+      "question": "Which Brightline product is the heaviest?",
+      "agent": {
+        "answer": "The heaviest Brightline product is the Solenoid valve 1/2 inch normally closed (part number HX-SOL-24), weighing 0.6 kg.",
+        "ids": [
+          "harbor:4"
+        ],
+        "count": 1,
+        "found": true,
+        "removed_ids": [],
+        "tool_calls": [
+          {
+            "tool": "search_catalogue",
+            "args": {
+              "query": "Brightline"
+            },
+            "ids_returned": [
+              "harbor:10",
+              "harbor:15",
+              "harbor:4",
+              "harbor:7",
+              "harbor:8",
+              "harbor:9",
+              "riverside:12",
+              "riverside:14"
+            ]
+          },
+          {
+            "tool": "list_products",
+            "args": {
+              "brand": "Brightline"
+            },
+            "ids_returned": [
+              "harbor:15",
+              "harbor:4",
+              "harbor:9"
+            ]
+          },
+          {
+            "tool": "get_product",
+            "args": {
+              "product_id": "harbor:4"
+            },
+            "ids_returned": [
+              "harbor:4"
+            ]
+          },
+          {
+            "tool": "get_product",
+            "args": {
+              "product_id": "harbor:9"
+            },
+            "ids_returned": [
+              "harbor:9"
+            ]
+          },
+          {
+            "tool": "get_product",
+            "args": {
+              "product_id": "harbor:15"
+            },
+            "ids_returned": [
+              "harbor:15"
+            ]
+          },
+          {
+            "tool": "compare_products",
+            "args": {
+              "product_ids": [
+                "harbor:4",
+                "harbor:9",
+                "harbor:15"
+              ],
+              "dimension": "weight"
+            },
+            "ids_returned": [
+              "harbor:15",
+              "harbor:4",
+              "harbor:9"
+            ]
+          }
+        ],
+        "steps": 5,
+        "finished": true,
+        "score": {
+          "correct": true,
+          "checks": {
+            "found": true,
+            "ids": true
+          }
+        }
+      },
+      "rag": {
+        "answer": "Solenoid valve 1/2 inch normally closed (HX-SOL-24) is the heaviest match: 0.6 kg, compared by code across 3 matching products.",
+        "ids": [
+          "harbor:4"
+        ],
+        "found": true,
+        "removed_ids": [],
+        "llm_calls": 1,
+        "score": {
+          "correct": true,
+          "checks": {
+            "found": true,
+            "ids": true
+          }
+        }
+      }
+    },
+    {
+      "id": "a10",
+      "type": "count",
+      "question": "How many products have a WARNING status, and which are they?",
+      "agent": {
+        "answer": "There are 2 products with a WARNING status: Temperature sensor PT100 (ID: harbor:15) by Brightline and ac motor 3 phase 2.2kw 4 pole (ID: riverside:5) by Volta Motors.",
+        "ids": [
+          "harbor:15",
+          "riverside:5"
+        ],
+        "count": 2,
+        "found": true,
+        "removed_ids": [],
+        "tool_calls": [
+          {
+            "tool": "count_products",
+            "args": {
+              "status": "WARNING"
+            },
+            "ids_returned": []
+          },
+          {
+            "tool": "list_products",
+            "args": {
+              "status": "WARNING"
+            },
+            "ids_returned": [
+              "harbor:15",
+              "riverside:5"
+            ]
+          }
+        ],
+        "steps": 3,
+        "finished": true,
+        "score": {
+          "correct": true,
+          "checks": {
+            "found": true,
+            "count": true,
+            "ids": true
+          }
+        }
+      },
+      "rag": {
+        "answer": "The catalogue data does not mention any products with a WARNING status.",
+        "ids": [],
+        "found": false,
+        "removed_ids": [],
+        "llm_calls": 1,
+        "score": {
+          "correct": false,
+          "checks": {
+            "found": false,
+            "count": false,
+            "ids": false
+          }
+        }
+      }
+    },
+    {
+      "id": "a11",
+      "type": "aggregate",
+      "question": "Which manufacturer makes both pumps and a hose?",
+      "agent": {
+        "answer": "Torrent Pump Works makes both pumps (such as the Self-priming transfer pump and Utility pump) and a hose (Discharge hose 50 ft).",
+        "ids": [
+          "harbor:2",
+          "harbor:3",
+          "harbor:10"
+        ],
+        "count": 3,
+        "found": true,
+        "removed_ids": [],
+        "tool_calls": [
+          {
+            "tool": "search_catalogue",
+            "args": {
+              "query": "pump"
+            },
+            "ids_returned": [
+              "harbor:10",
+              "harbor:13",
+              "harbor:2",
+              "harbor:3",
+              "riverside:11",
+              "riverside:12",
+              "riverside:2",
+              "riverside:3"
+            ]
+          },
+          {
+            "tool": "search_catalogue",
+            "args": {
+              "query": "hose"
+            },
+            "ids_returned": [
+              "harbor:10",
+              "harbor:13",
+              "harbor:14",
+              "harbor:2",
+              "harbor:3",
+              "harbor:4",
+              "riverside:2",
+              "riverside:9"
+            ]
+          }
+        ],
+        "steps": 2,
+        "finished": true,
+        "score": {
+          "correct": true,
+          "checks": {
+            "found": true,
+            "contains 'Torrent'": true
+          }
+        }
+      },
+      "rag": {
+        "answer": "Torrent Pump Works manufactures both pumps and a hose (discharge hose HX-HOS-50, and utility and transfer pumps HX-PMP-110 and HX-PMP-220).",
+        "ids": [
+          "harbor:10",
+          "harbor:3",
+          "harbor:2"
+        ],
+        "found": true,
+        "removed_ids": [],
+        "llm_calls": 1,
+        "score": {
+          "correct": true,
+          "checks": {
+            "found": true,
+            "contains 'Torrent'": true
+          }
+        }
+      }
+    },
+    {
+      "id": "a12",
+      "type": "multi-step",
+      "question": "What voltage does the most powerful motor run on?",
+      "agent": {
+        "answer": "The most powerful motor in the catalogue is the Volta Motors AC motor (part number VM-AC-2200, ID riverside:5) with a power rating of 2.2 kW. It runs on a voltage of 400 V.",
+        "ids": [
+          "riverside:5"
+        ],
+        "count": 1,
+        "found": true,
+        "removed_ids": [],
+        "tool_calls": [
+          {
+            "tool": "search_catalogue",
+            "args": {
+              "query": "motor"
+            },
+            "ids_returned": [
+              "harbor:5",
+              "harbor:6",
+              "riverside:12",
+              "riverside:14",
+              "riverside:2",
+              "riverside:3",
+              "riverside:4",
+              "riverside:5"
+            ]
+          },
+          {
+            "tool": "search_catalogue",
+            "args": {
+              "query": "kW"
+            },
+            "ids_returned": [
+              "harbor:13",
+              "harbor:2",
+              "harbor:3",
+              "harbor:5",
+              "harbor:6",
+              "harbor:8",
+              "riverside:4",
+              "riverside:5"
+            ]
+          },
+          {
+            "tool": "search_catalogue",
+            "args": {
+              "query": "HP"
+            },
+            "ids_returned": [
+              "harbor:10",
+              "harbor:13",
+              "harbor:2",
+              "harbor:3",
+              "riverside:11",
+              "riverside:12",
+              "riverside:2",
+              "riverside:3"
+            ]
+          },
+          {
+            "tool": "compare_products",
+            "args": {
+              "product_ids": [
+                "harbor:5",
+                "harbor:6",
+                "riverside:4",
+                "riverside:5"
+              ],
+              "dimension": "power"
+            },
+            "ids_returned": [
+              "harbor:5",
+              "harbor:6",
+              "riverside:4",
+              "riverside:5"
+            ]
+          },
+          {
+            "tool": "get_product",
+            "args": {
+              "product_id": "riverside:5"
+            },
+            "ids_returned": [
+              "riverside:5"
+            ]
+          }
+        ],
+        "steps": 6,
+        "finished": true,
+        "score": {
+          "correct": true,
+          "checks": {
+            "found": true,
+            "ids": true,
+            "contains '400'": true
+          }
+        }
+      },
+      "rag": {
+        "answer": "ac motor 3 phase 2.2kw 4 pole (VM-AC-2200) is the most powerful match: 2.2 kW, compared by code across 4 matching products.",
+        "ids": [
+          "riverside:5"
+        ],
+        "found": true,
+        "removed_ids": [],
+        "llm_calls": 1,
+        "score": {
+          "correct": false,
+          "checks": {
+            "found": true,
+            "ids": true,
+            "contains '400'": false
+          }
+        }
+      }
+    },
+    {
+      "id": "a13",
+      "type": "unanswerable",
+      "question": "What is the total stock value of the catalogue?",
+      "agent": {
+        "answer": "I am sorry, but the catalogue data does not contain stock levels or pricing information, so the total stock value cannot be calculated.",
+        "ids": [],
+        "count": 0,
+        "found": false,
+        "removed_ids": [],
+        "tool_calls": [],
+        "steps": 1,
+        "finished": true,
+        "score": {
+          "correct": true,
+          "checks": {
+            "refused": true
+          }
+        }
+      },
+      "rag": {
+        "answer": "The catalogue data does not contain stock levels or prices, so the total stock value cannot be determined.",
+        "ids": [],
+        "found": false,
+        "removed_ids": [],
+        "llm_calls": 1,
+        "score": {
+          "correct": true,
+          "checks": {
+            "refused": true
+          }
+        }
+      }
+    },
+    {
+      "id": "a14",
+      "type": "count",
+      "question": "How many Kestrel products are VALID?",
+      "agent": {
+        "answer": "There are 4 VALID Kestrel products in the catalogue: Butterfly valve, 4 inch (harbor:14), Ball valve, full port, lead-free brass, threaded (riverside:6), 2\" stainless steel ball valve 1000 WOG (riverside:7), and Gate valve bronze 1 inch (riverside:8).",
+        "ids": [
+          "harbor:14",
+          "riverside:6",
+          "riverside:7",
+          "riverside:8"
+        ],
+        "count": 4,
+        "found": true,
+        "removed_ids": [],
+        "tool_calls": [
+          {
+            "tool": "search_catalogue",
+            "args": {
+              "query": "Kestrel"
+            },
+            "ids_returned": [
+              "harbor:13",
+              "harbor:14",
+              "harbor:8",
+              "harbor:9",
+              "riverside:14",
+              "riverside:6",
+              "riverside:7",
+              "riverside:8"
+            ]
+          },
+          {
+            "tool": "list_products",
+            "args": {
+              "brand": "Kestrel",
+              "status": "VALID"
+            },
+            "ids_returned": [
+              "harbor:14",
+              "riverside:6",
+              "riverside:7",
+              "riverside:8"
+            ]
+          }
+        ],
+        "steps": 3,
+        "finished": true,
+        "score": {
+          "correct": true,
+          "checks": {
+            "found": true,
+            "count": true,
+            "ids": true
+          }
+        }
+      },
+      "rag": {
+        "answer": "The catalogue contains 5 Kestrel products [riverside:8, harbor:14, riverside:7, riverside:6].",
+        "ids": [
+          "riverside:8",
+          "harbor:14",
+          "riverside:7",
+          "riverside:6"
+        ],
+        "found": true,
+        "removed_ids": [],
+        "llm_calls": 1,
+        "score": {
+          "correct": false,
+          "checks": {
+            "found": true,
+            "count": false,
+            "ids": true
+          }
+        }
+      }
+    },
+    {
+      "id": "a15",
+      "type": "aggregate",
+      "question": "Which brand has more than one product needing review?",
+      "agent": {
+        "answer": "Volta Motors has more than one product needing review (riverside:4 and riverside:14).",
+        "ids": [
+          "riverside:4",
+          "riverside:14"
+        ],
+        "count": 1,
+        "found": true,
+        "removed_ids": [],
+        "tool_calls": [
+          {
+            "tool": "list_products",
+            "args": {
+              "status": "NEEDS_REVIEW"
+            },
+            "ids_returned": [
+              "harbor:11",
+              "harbor:5",
+              "riverside:14",
+              "riverside:4"
+            ]
+          }
+        ],
+        "steps": 2,
+        "finished": true,
+        "score": {
+          "correct": true,
+          "checks": {
+            "found": true,
+            "contains 'Volta'": true
+          }
+        }
+      },
+      "rag": {
+        "answer": "The catalogue data does not contain any brands with more than one product needing review.",
+        "ids": [],
+        "found": false,
+        "removed_ids": [],
+        "llm_calls": 1,
+        "score": {
+          "correct": false,
+          "checks": {
+            "found": false,
+            "contains 'Volta'": false
+          }
+        }
+      }
+    },
+    {
+      "id": "a16",
+      "type": "unanswerable",
+      "question": "What is the price of the Torrent transfer pump?",
+      "agent": {
+        "answer": "The catalogue does not contain pricing information for the Torrent transfer pump.",
+        "ids": [
+          "harbor:2",
+          "harbor:3"
+        ],
+        "count": null,
+        "found": false,
+        "removed_ids": [],
+        "tool_calls": [
+          {
+            "tool": "search_catalogue",
+            "args": {
+              "query": "Torrent transfer pump"
+            },
+            "ids_returned": [
+              "harbor:10",
+              "harbor:2",
+              "harbor:3",
+              "harbor:6",
+              "riverside:11",
+              "riverside:12",
+              "riverside:2",
+              "riverside:3"
+            ]
+          },
+          {
+            "tool": "get_product",
+            "args": {
+              "product_id": "harbor:2"
+            },
+            "ids_returned": [
+              "harbor:2"
+            ]
+          },
+          {
+            "tool": "get_product",
+            "args": {
+              "product_id": "harbor:3"
+            },
+            "ids_returned": [
+              "harbor:3"
+            ]
+          }
+        ],
+        "steps": 4,
+        "finished": true,
+        "score": {
+          "correct": true,
+          "checks": {
+            "refused": true
+          }
+        }
+      },
+      "rag": {
+        "answer": "The price of the Torrent transfer pump is not mentioned in the catalogue data.",
+        "ids": [],
+        "found": false,
+        "removed_ids": [],
+        "llm_calls": 1,
+        "score": {
+          "correct": true,
+          "checks": {
+            "refused": true
+          }
+        }
+      }
+    }
+  ]
+}

@@ -135,6 +135,14 @@ Ask in plain English ("Which pumps weigh under 30 kg?", "What is the lightest mo
 - **Rate limits per client IP** on everything that spends AI quota, plus sign-in attempts (HTTP 429 with `Retry-After`).
 - Off by default for local development; on for the hosted demo, which shows a public demo reviewer account on the sign-in page.
 
+## 12. Catalogue agent (tool calling)
+
+For questions RAG cannot answer in one retrieval ("How many products need review?", "What voltage does the most powerful motor run on?") there is an **Agent** mode on the Ask page.
+
+- **Gemini function calling** over six typed tools: `search_catalogue`, `get_product`, `count_products`, `list_products`, `compare_products`, `final_answer`. Counting, grouping and unit-aware comparison run in Python.
+- **LangGraph loop** model ⇄ tools, capped at 8 steps, with one nudge if the model stops without calling `final_answer`.
+- **Grounding check:** the final answer may only cite products a tool actually returned. The UI shows the full tool trace.
+
 ---
 
 # Architecture
@@ -365,6 +373,19 @@ Re-score without API calls: `backend\.venv\Scripts\python.exe eval\run_eval.py -
 
 Archived runs: [`results/runs/`](results/runs/). Re-score offline: `eval\rag\run_rag_eval.py --rescore` (and `--set heldout`); CI fails if the results change.
 
+### Catalogue agent vs RAG (real Gemini, hand-labelled questions)
+
+[`eval/agent/run_agent_eval.py`](eval/agent/run_agent_eval.py) asks 16 questions (counts, aggregates, filters, multi-step, comparisons, unanswerable) over the same 25 products. RAG answers the same questions as the baseline. Gold answers come from the supplier CSVs or the stored pipeline output.
+
+| Metric | RAG only | Agent (tools) |
+|---|---|---|
+| Questions fully correct | 5/16 (31.2%) | **16/16 (100%)** |
+| LLM calls in total | 16 | 54 |
+| Median Gemini time per question | 1.39 s | 6.1 s |
+| Tool calls per question (mean) | - | 3.06 |
+
+**Read with care:** one run, 16 questions written by the person who wrote the tools, and no held-out set yet. The result says the agent handles counting and multi-step questions that RAG structurally cannot. It does not prove 100% accuracy. It costs about 3× the LLM calls and 4× the latency, so the Ask page keeps RAG as the default. Details: [`results/agent_metrics.md`](results/agent_metrics.md). Re-score offline with `--rescore`; CI does.
+
 Re-run: `backend\.venv\Scripts\python.exe scripts\benchmark.py --label mine`
 
 ---
@@ -378,6 +399,7 @@ Re-run: `backend\.venv\Scripts\python.exe scripts\benchmark.py --label mine`
 - [x] Evaluation on hand-labelled data (incl. a held-out catalogue) → `results/metrics.json`; real Evaluation page
 - [x] "Ask your catalogue": hybrid RAG + LangGraph workflow with citation checks, evaluated on dev and held-out questions
 - [x] JWT sign-in with roles, reviewer audit trail, per-IP rate limits
+- [x] Tool-calling catalogue agent (Gemini function calling + LangGraph), evaluated against RAG
 
 ### Next
 

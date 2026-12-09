@@ -68,20 +68,26 @@ K_VALUES = (3, 5)
 # ----------------------------------------------------------------- corpus
 
 
-def build_corpus(question_file: dict[str, Any]) -> list[CatalogueDoc]:
-    """Final products (AI + rules) from the frozen extraction run, as documents."""
+def corpus_products(corpus: dict[str, str]) -> list[tuple[str, dict[str, Any]]]:
+    """
+    Final products (AI + rules) from the frozen extraction run, keyed
+    ``<prefix>:<source row>``. ``corpus`` maps prefix -> catalogue path.
+    """
     saved = json.loads(EXTRACTION_PREDICTIONS.read_text(encoding="utf-8"))
-    prefix_by_dataset = {
-        Path(path).stem: prefix for prefix, path in question_file["corpus"].items()
-    }
-    docs: list[CatalogueDoc] = []
+    prefix_by_dataset = {Path(path).stem: prefix for prefix, path in corpus.items()}
+    products: list[tuple[str, dict[str, Any]]] = []
     for dataset, prediction in sorted(saved["datasets"].items()):
         prefix = prefix_by_dataset[dataset]
-        rows, mappings = load_source(question_file["corpus"][prefix])
+        rows, mappings = load_source(corpus[prefix])
         for row in sorted(prediction["rows"], key=int):
             final, _ = apply_rules(prediction["rows"][row]["raw"], rows[row], mappings)
-            docs.append(product_to_doc(f"{prefix}:{row}", final))
-    return docs
+            products.append((f"{prefix}:{row}", final))
+    return products
+
+
+def build_corpus(question_file: dict[str, Any]) -> list[CatalogueDoc]:
+    """The corpus products as RAG documents."""
+    return [product_to_doc(pid, p) for pid, p in corpus_products(question_file["corpus"])]
 
 
 # ----------------------------------------------------------------- frozen model I/O

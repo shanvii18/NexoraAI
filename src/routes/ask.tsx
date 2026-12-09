@@ -81,6 +81,101 @@ async function askCatalogue(question: string): Promise<AskResponse> {
   return body as AskResponse;
 }
 
+interface AgentResponse {
+  question: string;
+  answer: string;
+  found: boolean;
+  count: number | null;
+  product_ids: string[];
+  removed_ids: string[];
+  tool_calls: { tool: string; args: Record<string, unknown>; ids_returned: string[] }[];
+  steps: number;
+  finished: boolean;
+  model: string;
+  latency_ms: number;
+  products: { id: string; title: string; part_number: string | null; brand: string | null }[];
+  notice: string | null;
+}
+
+const AGENT_EXAMPLES = [
+  "How many products need human review, and which brand has the most of them?",
+  "What is the validation status of the lightest pump?",
+  "Which products are missing a manufacturer name?",
+  "Compare the weights of the Orbit Drives motors",
+];
+
+async function askAgent(question: string): Promise<AgentResponse> {
+  if (!API_BASE) throw new Error("Backend not configured");
+  const response = await fetch(`${API_BASE}/api/agent`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ question }),
+  });
+  const body = (await response.json().catch(() => ({}))) as Partial<AgentResponse> & {
+    detail?: string;
+  };
+  if (!response.ok) throw new Error(body.detail ?? `Request failed (${response.status})`);
+  return body as AgentResponse;
+}
+
+/** The agent's answer plus every tool it called, in order. */
+function AgentResultView({ result }: { result: AgentResponse }) {
+  return (
+    <div className="mt-6 grid gap-3 xl:grid-cols-[1.4fr_1fr]">
+      <section className="panel p-5">
+        <div className="flex items-center gap-2 text-sm font-medium">
+          <MessageSquareText className="h-4 w-4 text-muted-foreground" /> Agent answer
+          <span className="ml-auto text-xs text-muted-foreground">
+            {result.finished ? `${result.steps} model steps` : "stopped before finishing"}
+          </span>
+        </div>
+        <p className="mt-3 whitespace-pre-line text-sm leading-relaxed">{result.answer}</p>
+        {result.count !== null ? (
+          <p className="mt-2 font-mono text-xs text-muted-foreground">count = {result.count}</p>
+        ) : null}
+        {result.products.length > 0 ? (
+          <div className="mt-4 grid gap-2">
+            {result.products.map((p) => (
+              <Link
+                key={p.id}
+                to="/products/$productId"
+                params={{ productId: p.id }}
+                className="rounded-lg border border-primary/40 bg-primary/5 px-3 py-2.5 text-sm hover:border-primary/60"
+              >
+                <span className="font-medium">{p.title}</span>
+                <span className="mt-0.5 block font-mono text-xs text-muted-foreground">
+                  {[p.part_number, p.brand].filter(Boolean).join(" · ") || p.id}
+                </span>
+              </Link>
+            ))}
+          </div>
+        ) : null}
+        {result.removed_ids.length > 0 ? (
+          <p className="mt-3 text-xs text-warning">
+            Removed {result.removed_ids.length} product id(s) no tool had returned.
+          </p>
+        ) : null}
+        {result.notice ? <p className="mt-3 text-xs text-warning">Note: {result.notice}</p> : null}
+        <p className="mt-4 font-mono text-[11px] text-muted-foreground">
+          {result.model} · {(result.latency_ms / 1000).toFixed(1)} s
+        </p>
+      </section>
+      <section className="panel p-5">
+        <h2 className="text-sm font-medium">Tools the agent chose</h2>
+        <ol className="mt-3 space-y-2 font-mono text-[11px] text-muted-foreground">
+          {result.tool_calls.length === 0 ? <li>none</li> : null}
+          {result.tool_calls.map((call, i) => (
+            <li key={i} className="rounded border border-hairline p-2">
+              {i + 1}. <span className="text-foreground">{call.tool}</span>(
+              {JSON.stringify(call.args)}) → {call.ids_returned.length} product id(s)
+            </li>
+          ))}
+        </ol>
+      </section>
+    </div>
+  );
+}
+
 function ProductChip({ product, cited }: { product: RetrievedProduct; cited: boolean }) {
   return (
     <Link
@@ -114,8 +209,12 @@ function ProductChip({ product, cited }: { product: RetrievedProduct; cited: boo
 function AskPage() {
   const backend = useBackendStatus();
   const [question, setQuestion] = useState("");
-  const mutation = useMutation({ mutationFn: askCatalogue });
-  const result = mutation.data;
+  const [mode, setMode] = useState<"rag" | "agent">("rag");
+  const ragMutation = useMutation({ mutationFn: askCatalogue });
+  const agentMutation = useMutation({ mutationFn: askAgent });
+  const mutation = mode === "rag" ? ragMutation : agentMutation;
+  const result = mode === "rag" ? ragMutation.data : undefined;
+  const examples = mode === "rag" ? EXAMPLES : AGENT_EXAMPLES;
   const citedIds = new Set(result?.citations.map((c) => c.id));
 
   const submit = (event?: FormEvent, text?: string) => {
@@ -123,7 +222,8 @@ function AskPage() {
     const value = (text ?? question).trim();
     if (value.length < 3) return;
     setQuestion(value);
-    mutation.mutate(value);
+    if (mode === "rag") ragMutation.mutate(value);
+    else agentMutation.mutate(value);
   };
 
   return (
@@ -133,6 +233,29 @@ function AskPage() {
         title="Ask your catalogue"
         description="Questions in plain English, answered only from your enriched products. Numbers like “under 30 kg” are checked by code, and every answer cites the products it used."
       />
+
+      <div className="mb-3 inline-flex rounded-lg border border-hairline p-1 text-xs">
+        {(
+          [
+            ["rag", "Quick answer (RAG)"],
+            ["agent", "Agent (multi-step, uses tools)"],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => setMode(value)}
+            className={cn(
+              "rounded-md px-3 py-1.5 transition-colors",
+              mode === value
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
       <form onSubmit={submit} className="panel flex items-center gap-2 p-2">
         <Search className="ml-2 h-4 w-4 shrink-0 text-muted-foreground" />
@@ -154,7 +277,7 @@ function AskPage() {
       </form>
 
       <div className="mt-3 flex flex-wrap gap-2">
-        {EXAMPLES.map((example) => (
+        {examples.map((example) => (
           <button
             key={example}
             type="button"
@@ -177,6 +300,10 @@ function AskPage() {
         <div className="panel mt-6 flex items-start gap-2 p-4 text-sm text-warning">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {mutation.error.message}
         </div>
+      ) : null}
+
+      {mode === "agent" && agentMutation.data ? (
+        <AgentResultView result={agentMutation.data} />
       ) : null}
 
       {result ? (
