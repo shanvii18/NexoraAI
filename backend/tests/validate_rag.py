@@ -18,7 +18,7 @@ if str(BACKEND_ROOT) not in sys.path:
 
 from app.rag.agent import AnswerDraft, ExtractiveAnswerer, ask, build_prompt  # noqa: E402
 from app.rag.documents import parse_range, product_to_doc, to_base  # noqa: E402
-from app.rag.filters import doc_matches, parse_filters, strip_filters  # noqa: E402
+from app.rag.filters import doc_matches, parse_filters, parse_ranking, strip_filters  # noqa: E402
 from app.rag.retrieval import (  # noqa: E402
     BM25Index,
     HybridSearcher,
@@ -77,7 +77,7 @@ class ScriptedAnswerer:
         self.drafts = drafts
         self.calls: list[str | None] = []
 
-    def generate(self, question, hits, filters, feedback=None) -> AnswerDraft:  # type: ignore[no-untyped-def]
+    def generate(self, question, hits, filters, feedback=None, ranking=None) -> AnswerDraft:  # type: ignore[no-untyped-def]
         self.calls.append(feedback)
         return self.drafts[min(len(self.calls), len(self.drafts)) - 1]
 
@@ -98,6 +98,9 @@ def test_documents_and_units() -> None:
     check(abs(p1.measures["weight"][0][0] - 17.236) < 0.01, "38 lb stored as kg")
     check(abs(p1.measures["power"][0][0] - 1.1186) < 0.001, "1.5 hp stored as kW")
     check(DOCS[4].measures["voltage"] == [(208.0, 240.0)], "voltage range kept")
+    # Found by RAG eval run 1 (q14): the model compared 19 lb with 11.5 kg wrongly
+    check("Weight: 38 lb (≈ 17.2 kg)" in p1.text, f"base-unit note shown: {p1.text}")
+    check("Weight: 3.2 kg" in DOCS[4].text and "(≈ 3.2" not in DOCS[4].text, "no note for base unit")
     print("PASS documents and unit conversion")
 
 
@@ -190,6 +193,31 @@ def test_graph_grounding_guard() -> None:
     print("PASS LangGraph workflow: citation guard, retry, no-match route")
 
 
+def test_superlative_ranking() -> None:
+    lightest = parse_ranking("What is the lightest pump?")
+    check(lightest is not None and (lightest.dimension, lightest.order) == ("weight", "asc"), "lightest")
+    pressure = parse_ranking("Which valve has the highest pressure rating?")
+    check(pressure is not None and (pressure.dimension, pressure.order) == ("pressure", "desc"), "highest pressure")
+    check(parse_ranking("Which pumps weigh under 30 kg?") is None, "a filter is not a ranking")
+    searcher = HybridSearcher(DOCS)
+    hits, _ = searcher.search("pump", rank_by=lightest)
+    weights = [h.doc.measures["weight"][0][0] for h in hits]
+    check(weights == sorted(weights), f"sorted lightest first: {weights}")
+    check(hits[0].doc.doc_id == "p2", "21 lb pump (9.5 kg) beats 38 lb and 31 kg")
+    # The model names the WRONG pump in its text but classifies p1, p2, p3 as pumps:
+    # code must pick the lightest of the classified ones (p2), whatever the text says.
+    answerer = ScriptedAnswerer(
+        [AnswerDraft(answer="The heaviest-looking 38 lb one", cited_ids=["p1", "p3", "p2"], found=True)]
+    )
+    result = ask("What is the lightest pump?", searcher, answerer)
+    check(result.ranking is not None and "weight" in result.ranking, "ranking reported")
+    check([c["id"] for c in result.citations] == ["p2"], f"code picks p2: {result.citations}")
+    check("BRP-SUB-050" in result.answer and "9.53 kg" in result.answer, f"answer by code: {result.answer}")
+    prompt = build_prompt("What is the lightest pump?", hits, [], ranking=lightest)
+    check("Do NOT compare numbers" in prompt and "EVERY" in prompt, "prompt asks only to classify")
+    print("PASS superlatives sorted by code")
+
+
 def test_prompt_and_fallback() -> None:
     searcher = HybridSearcher(DOCS)
     hits, _ = searcher.search("pump", filters=parse_filters("under 30 kg"))
@@ -208,6 +236,7 @@ def main() -> None:
     test_bm25_and_fusion()
     test_hybrid_search()
     test_graph_grounding_guard()
+    test_superlative_ranking()
     test_prompt_and_fallback()
     print("All RAG checks passed.")
 

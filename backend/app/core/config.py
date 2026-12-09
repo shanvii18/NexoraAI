@@ -51,7 +51,7 @@ class Settings(BaseSettings):
     # Reliability knobs for the Gemini extraction call (per model).
     gemini_max_retries: int = 3
     gemini_retry_backoff_s: float = 2.0
-    gemini_request_timeout_s: int = 120
+    gemini_request_timeout_s: int = 60
 
     # How many rows are extracted at the same time. Keep low on free tiers
     # (requests-per-minute limits); 429s are retried with backoff anyway.

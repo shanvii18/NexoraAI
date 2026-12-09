@@ -156,3 +156,13 @@ Each entry: **what** we chose, **why**, and the **trade-off**. Newest phase at t
 - **What:** Setting `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY` (free Developer plan) sends every graph run, retriever call and Gemini answer to LangSmith. Without them nothing leaves the server. No model is fine-tuned.
 - **Why:** Tracing is the standard way to debug multi-step LLM flows, but a public demo must not depend on a third-party account. Fine-tuning would need a GPU (not available, and paid options break the zero-cost rule) and far more labelled data than the 29 rows and 25 questions in `eval/`; the measured errors are fixed more cheaply by rules (D23, D24, D27) and retrieval.
 - **Trade-off:** If evaluation one day shows a systematic error that prompting and rules cannot fix, a parameter-efficient fine-tune (LoRA) on a free Colab GPU would be the next step, measured with the same eval sets.
+
+### D30. Superlatives: the LLM classifies, code compares
+- **What:** "lightest", "heaviest", "highest pressure" etc. become a sort key. Retrieval takes the most relevant products, sorts them by the value in base units, and the model is asked only which of them are the kind of product asked about. The check node then picks the first of those and writes the answer sentence itself.
+- **Why:** RAG evaluation runs 1-3 and held-out run 1: the model picked 11.5 kg over 19 lb (8.6 kg) as the lightest motor even with "≈ 8.62 kg" written next to it, and "46 lb" over "31 kg" as the heaviest pump even when the list was already sorted and it was told to take the first one. Classification (is this a motor?) is what LLMs are good at; arithmetic across units is not.
+- **Trade-off:** If more than `top_k` products of the asked kind exist, the extreme one can fall outside the relevance window. The answer sentence for superlatives is a template, less fluent than model text. Run 3 also showed the order matters: sorting a wide pool first pushed every motor out of the results.
+
+### D31. One HTTP attempt per Gemini call, with a timeout
+- **What:** The Gemini client is created with `HttpOptions(timeout=60 s, retry_options=attempts=1)`. Retries and model fallback stay in our own code.
+- **Why:** `gemini_request_timeout_s` was defined but never passed to the client, and the SDK retried 503 "high demand" responses internally: one RAG answer took 248 s before our fallback ever ran. This also affected enrichment latency.
+- **Trade-off:** A slow but valid response over 60 s is cut off and retried on the next model. Extraction calls in the evaluations finish well under that.

@@ -25,7 +25,7 @@ import numpy as np
 
 from app.core.config import settings
 from app.rag.documents import CatalogueDoc
-from app.rag.filters import NumericFilter, doc_matches
+from app.rag.filters import NumericFilter, Ranking, doc_matches, ranking_value
 
 logger = logging.getLogger("nexora.rag")
 
@@ -188,9 +188,16 @@ class HybridSearcher:
         k: int = 6,
         filters: Sequence[NumericFilter] = (),
         mode: SearchMode = "hybrid",
+        rank_by: Ranking | None = None,
     ) -> tuple[list[Hit], SearchMode]:
-        """Top-k hits among documents that pass every filter, and the mode actually used."""
+        """
+        Top-k hits among documents that pass every filter, and the mode actually
+        used. With ``rank_by`` ("lightest"), the most relevant candidates that
+        have a value for that dimension are re-sorted by that value.
+        """
         allowed = [i for i, d in enumerate(self.docs) if doc_matches(d, list(filters))]
+        if rank_by is not None:
+            allowed = [i for i in allowed if ranking_value(self.docs[i], rank_by) is not None]
         if not allowed:
             return [], mode
 
@@ -221,13 +228,21 @@ class HybridSearcher:
             rankings = [keyword_ranking, semantic_ranking]
 
         fused = reciprocal_rank_fusion(rankings)
-        if not fused and filters:
+        if not fused and (filters or rank_by is not None):
             # Only numeric filters matched (no keyword overlap, no embeddings):
             # the filtered products are still the answer set.
             fused = {i: 0.0 for i in allowed}
         keyword_pos = {i: r for r, i in enumerate(keyword_ranking, start=1)}
         semantic_pos = {i: r for r, i in enumerate(semantic_ranking, start=1)}
-        order = sorted(fused, key=lambda i: (-fused[i], i))[:k]
+        order = sorted(fused, key=lambda i: (-fused[i], i))
+        order = order[:k]
+        if rank_by is not None:
+            # Most relevant first, THEN sorted by value. (RAG run 3 sorted a wider
+            # pool of 15 first: the six lightest items were sensors and valves, and
+            # no motor reached the model for "lightest motor".) Trade-off: if more
+            # than k products of the asked kind exist, the extreme one can be missed.
+            sign = 1.0 if rank_by.order == "asc" else -1.0
+            order = sorted(order, key=lambda i: (sign * (ranking_value(self.docs[i], rank_by) or 0.0), i))
         hits = [
             Hit(self.docs[i], round(fused[i], 6), keyword_pos.get(i), semantic_pos.get(i))
             for i in order

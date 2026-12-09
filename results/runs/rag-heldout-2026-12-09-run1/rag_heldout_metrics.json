@@ -1,0 +1,519 @@
+{
+  "generated_at": "2026-12-09T18:32:10+00:00",
+  "git_commit": "3877b37",
+  "answer_model": "gemini-3.5-flash-lite",
+  "embedding_model": "gemini-embedding-001",
+  "embedding_dimensions": 768,
+  "question_set": "heldout",
+  "corpus_size": 25,
+  "questions": 12,
+  "retrieval": {
+    "keyword (BM25)": {
+      "recall@3": 0.9091,
+      "recall@5": 0.9273,
+      "mrr": 0.7606,
+      "questions": 11,
+      "per_question": {
+        "h01": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h02": {
+          "recall@3": 0.0,
+          "recall@5": 0.2,
+          "mrr": 0.2
+        },
+        "h03": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 0.3333333333333333
+        },
+        "h04": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h05": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h06": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 0.3333333333333333
+        },
+        "h08": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h09": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 0.5
+        },
+        "h10": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h11": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h12": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        }
+      }
+    },
+    "semantic (embeddings)": {
+      "recall@3": 0.9091,
+      "recall@5": 0.9273,
+      "mrr": 0.8667,
+      "questions": 11,
+      "per_question": {
+        "h01": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h02": {
+          "recall@3": 0.0,
+          "recall@5": 0.2,
+          "mrr": 0.2
+        },
+        "h03": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h04": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h05": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h06": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 0.3333333333333333
+        },
+        "h08": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h09": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h10": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h11": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h12": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        }
+      }
+    },
+    "hybrid (RRF)": {
+      "recall@3": 0.9091,
+      "recall@5": 0.9091,
+      "mrr": 0.8485,
+      "questions": 11,
+      "per_question": {
+        "h01": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h02": {
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr": 0.0
+        },
+        "h03": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h04": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h05": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h06": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 0.3333333333333333
+        },
+        "h08": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h09": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h10": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h11": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h12": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        }
+      }
+    },
+    "hybrid + numeric filters + sorting": {
+      "recall@3": 0.9636,
+      "recall@5": 1.0,
+      "mrr": 0.9545,
+      "questions": 11,
+      "per_question": {
+        "h01": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h02": {
+          "recall@3": 0.6,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h03": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 0.5
+        },
+        "h04": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h05": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h06": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h08": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h09": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h10": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h11": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "h12": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        }
+      }
+    }
+  },
+  "answers": {
+    "answerable_questions": 10,
+    "citation_precision": 0.9,
+    "citation_recall": 0.9,
+    "exact_answer_set": 0.9,
+    "unanswerable_questions": 2,
+    "abstention_accuracy": 1.0,
+    "ungrounded_answers": 0,
+    "citations_removed_by_guard": 0,
+    "retries": 0,
+    "llm_calls": 12,
+    "answered_without_llm": 0,
+    "latency_p50_s": 6.44,
+    "latency_p95_s": 15.17
+  },
+  "per_question": [
+    {
+      "id": "h01",
+      "type": "lookup",
+      "question": "Do you carry any gate valves?",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "riverside:8"
+        ],
+        "relevant_in_corpus": [
+          "riverside:8"
+        ],
+        "unreachable": [],
+        "precision": 1.0,
+        "recall": 1.0,
+        "exact": true
+      },
+      "answer": "Yes, we carry the Kestrel Gate valve bronze 1 inch, part number KV-GV-100."
+    },
+    {
+      "id": "h02",
+      "type": "numeric",
+      "question": "Which products weigh less than 1 kg?",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "harbor:9",
+          "harbor:15",
+          "riverside:6",
+          "riverside:9",
+          "harbor:4"
+        ],
+        "relevant_in_corpus": [
+          "riverside:6",
+          "riverside:9",
+          "harbor:4",
+          "harbor:9",
+          "harbor:15"
+        ],
+        "unreachable": [],
+        "precision": 1.0,
+        "recall": 1.0,
+        "exact": true
+      },
+      "answer": "Products weighing less than 1 kg include the Pressure gauge 2.5 in dial (HX-GAU-100) [harbor:9], Temperature sensor PT100 (HX-SNS-T1) [harbor:15], Ball valve (KV-BV-075) [riverside:6], 90 degree elbow (NF-EL-90-050) [riverside:9], and Solenoid valve (HX-SOL-24) [harbor:4]."
+    },
+    {
+      "id": "h03",
+      "type": "reasoning",
+      "question": "What is the heaviest pump?",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "riverside:12"
+        ],
+        "relevant_in_corpus": [
+          "harbor:2"
+        ],
+        "unreachable": [],
+        "precision": 0.0,
+        "recall": 0.0,
+        "exact": false
+      },
+      "answer": "The heaviest pump in the catalogue is the Submersible Sewage Pump, part number BRP-SUB-100, weighing 46 lb (≈ 20.9 kg)."
+    },
+    {
+      "id": "h04",
+      "type": "semantic",
+      "question": "I need to get rid of sewage from a basement.",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "riverside:12"
+        ],
+        "relevant_in_corpus": [
+          "riverside:12"
+        ],
+        "unreachable": [],
+        "precision": 1.0,
+        "recall": 1.0,
+        "exact": true
+      },
+      "answer": "For sewage removal, you can use the BlueRidge Submersible Sewage Pump (Part number: BRP-SUB-100)."
+    },
+    {
+      "id": "h05",
+      "type": "lookup",
+      "question": "What brand makes the immersion heater?",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "harbor:8"
+        ],
+        "relevant_in_corpus": [
+          "harbor:8"
+        ],
+        "unreachable": [],
+        "precision": 1.0,
+        "recall": 1.0,
+        "exact": true
+      },
+      "answer": "The immersion heater is made by the brand Hearthline."
+    },
+    {
+      "id": "h06",
+      "type": "numeric",
+      "question": "Which motors run at more than 2000 RPM?",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "harbor:6"
+        ],
+        "relevant_in_corpus": [
+          "harbor:6"
+        ],
+        "unreachable": [],
+        "precision": 1.0,
+        "recall": 1.0,
+        "exact": true
+      },
+      "answer": "The motor that runs at more than 2000 RPM is the Compact motor by Orbit Drives (Part number: HX-MTR-07, speed: 2850 RPM)."
+    },
+    {
+      "id": "h07",
+      "type": "unanswerable",
+      "question": "Do you sell welding machines?",
+      "score": {
+        "answerable": false,
+        "abstained": true,
+        "cited": []
+      },
+      "answer": "We do not sell welding machines in the catalogue data."
+    },
+    {
+      "id": "h08",
+      "type": "unanswerable",
+      "question": "How many units of KV-BV-075 are in stock?",
+      "score": {
+        "answerable": false,
+        "abstained": true,
+        "cited": [
+          "riverside:6"
+        ]
+      },
+      "answer": "Stock levels for KV-BV-075 are not mentioned in the catalogue data."
+    },
+    {
+      "id": "h09",
+      "type": "reasoning",
+      "question": "Which valve has the highest pressure rating?",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "riverside:7"
+        ],
+        "relevant_in_corpus": [
+          "riverside:7"
+        ],
+        "unreachable": [],
+        "precision": 1.0,
+        "recall": 1.0,
+        "exact": true
+      },
+      "answer": "The valve with the highest pressure rating is the 2\" stainless steel ball valve (part number KV-BV-200) with a pressure rating of 1000 psi."
+    },
+    {
+      "id": "h10",
+      "type": "lookup",
+      "question": "Which products does Torrent make?",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "harbor:2",
+          "harbor:3",
+          "harbor:10"
+        ],
+        "relevant_in_corpus": [
+          "harbor:2",
+          "harbor:3",
+          "harbor:10"
+        ],
+        "unreachable": [
+          "harbor:16"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "exact": true
+      },
+      "answer": "Torrent makes the self-priming transfer pump (HX-PMP-220), utility pump (HX-PMP-110), and discharge hose 50 ft (HX-HOS-50)."
+    },
+    {
+      "id": "h11",
+      "type": "numeric",
+      "question": "Which fans run on 120 V?",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "harbor:7"
+        ],
+        "relevant_in_corpus": [
+          "harbor:7"
+        ],
+        "unreachable": [],
+        "precision": 1.0,
+        "recall": 1.0,
+        "exact": true
+      },
+      "answer": "Zephyr Air Axial exhaust fan 300 mm (Part number: HX-FAN-300)."
+    },
+    {
+      "id": "h12",
+      "type": "semantic",
+      "question": "Something to keep air flowing through a duct.",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "harbor:11"
+        ],
+        "relevant_in_corpus": [
+          "harbor:11"
+        ],
+        "unreachable": [],
+        "precision": 1.0,
+        "recall": 1.0,
+        "exact": true
+      },
+      "answer": "The inline duct fan from Zephyr Air keeps air flowing through a duct [harbor:11]."
+    }
+  ]
+}

@@ -127,3 +127,76 @@ def doc_matches(doc: CatalogueDoc, filters: list[NumericFilter]) -> bool:
         if not any(constraint.accepts(low, high) for low, high in spans):
             return False
     return True
+
+
+# ----------------------------------------------------------------- superlatives
+
+Order = Literal["asc", "desc"]
+
+_DIMENSION_WORDS = {
+    "voltage": "voltage",
+    "power": "power",
+    "pressure": "pressure",
+    "temperature": "temperature",
+    "flow": "flow",
+    "speed": "speed",
+    "rpm": "speed",
+    "weight": "weight",
+    "noise": "noise",
+}
+_FIXED_SUPERLATIVES: list[tuple[re.Pattern[str], str, Order]] = [
+    (re.compile(r"\blightest\b"), "weight", "asc"),
+    (re.compile(r"\bheaviest\b"), "weight", "desc"),
+    (re.compile(r"\b(?:most powerful|strongest)\b"), "power", "desc"),
+    (re.compile(r"\bleast powerful\b"), "power", "asc"),
+    (re.compile(r"\bquietest\b"), "noise", "asc"),
+    (re.compile(r"\bloudest\b"), "noise", "desc"),
+    (re.compile(r"\bfastest\b"), "speed", "desc"),
+    (re.compile(r"\bslowest\b"), "speed", "asc"),
+]
+_GENERIC_SUPERLATIVE = re.compile(
+    r"\b(?P<word>highest|largest|biggest|greatest|maximum|lowest|smallest|minimum)\s+"
+    r"(?:\w+\s+)?(?P<dim>" + "|".join(_DIMENSION_WORDS) + r")\b"
+)
+
+
+@dataclass(frozen=True)
+class Ranking:
+    """'lightest motor' -> sort candidates by weight, ascending, in code."""
+
+    dimension: str
+    order: Order
+    text: str
+
+    def describe(self) -> str:
+        direction = "lowest first" if self.order == "asc" else "highest first"
+        return f"sorted by {self.dimension} in {BASE_UNITS[self.dimension]}, {direction} (from '{self.text}')"
+
+
+def parse_ranking(question: str) -> Ranking | None:
+    """
+    Superlatives ("lightest", "highest pressure rating") as a sort order.
+
+    Added after RAG evaluation run 2: with the weights written in the
+    context ("19 lb (≈ 8.62 kg)" and "11.5 kg"), the answer model still
+    named the 11.5 kg motor as the lightest. Sorting is now done by code
+    and the model only has to pick the first product of the right kind.
+    """
+    text = question.lower()
+    for pattern, dimension, order in _FIXED_SUPERLATIVES:
+        found = pattern.search(text)
+        if found:
+            return Ranking(dimension, order, found.group(0))
+    found = _GENERIC_SUPERLATIVE.search(text)
+    if found:
+        order: Order = "desc" if found.group("word") in {"highest", "largest", "biggest", "greatest", "maximum"} else "asc"
+        return Ranking(_DIMENSION_WORDS[found.group("dim")], order, found.group(0))
+    return None
+
+
+def ranking_value(doc: CatalogueDoc, ranking: Ranking) -> float | None:
+    """The value a product is sorted by (its extreme in the asked direction)."""
+    spans = doc.measures.get(ranking.dimension)
+    if not spans:
+        return None
+    return min(low for low, _ in spans) if ranking.order == "asc" else max(high for _, high in spans)

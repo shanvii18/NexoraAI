@@ -93,18 +93,31 @@ class CatalogueDoc:
 
 def _add_measure(
     measures: dict[str, list[tuple[float, float]]], value: str | float | None, unit: str | None
-) -> None:
+) -> str:
+    """
+    Record the value in base units. Returns a text note such as " (≈ 8.62 kg)"
+    when the supplier's unit differs from the base unit, else "".
+
+    The note exists because the answer model compared "19 lb" with "11.5 kg"
+    wrongly in RAG evaluation run 1 (q14); showing one unit removes the need
+    to convert in its head.
+    """
     canonical = _canonical_unit(unit) if unit else None
     if canonical is None:
-        return
+        return ""
     span = (float(value), float(value)) if isinstance(value, (int, float)) else parse_range(value)
     if span is None:
-        return
+        return ""
     low = to_base(span[0], canonical)
     high = to_base(span[1], canonical)
     if low is None or high is None:
-        return
+        return ""
     measures.setdefault(low[0], []).append((low[1], high[1]))
+    base_unit = BASE_UNITS[low[0]]
+    if canonical == base_unit:
+        return ""
+    shown = f"{low[1]:.3g}" if low[1] == high[1] else f"{low[1]:.3g}-{high[1]:.3g}"
+    return f" (≈ {shown} {base_unit})"
 
 
 def _clean(value: Any) -> str:
@@ -156,16 +169,16 @@ def product_to_doc(doc_id: str, product: dict[str, Any]) -> CatalogueDoc:
         )
         if not label or not shown:
             continue
-        specs.append(f"{label}: {shown}")
-        _add_measure(measures, value or None, unit or None)
+        note = _add_measure(measures, value or None, unit or None)
+        specs.append(f"{label}: {shown}{note}")
 
     for dimension in ("weight", "length", "width", "height"):
         amount = physical.get(dimension)
         unit = physical.get(f"{dimension}_uom")
         if amount is None:
             continue
-        specs.append(f"{dimension.capitalize()}: {amount:g}{' ' + unit if unit else ''}")
-        _add_measure(measures, amount, unit)
+        note = _add_measure(measures, amount, unit)
+        specs.append(f"{dimension.capitalize()}: {amount:g}{' ' + unit if unit else ''}{note}")
 
     if specs:
         lines.append("Specifications: " + "; ".join(specs))

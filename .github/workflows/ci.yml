@@ -58,6 +58,8 @@ jobs:
         run: |
           python eval/run_eval.py --rescore > /dev/null
           python eval/run_eval.py --rescore --run-dir results/runs/2026-12-08-run1 > /dev/null
+          python eval/rag/run_rag_eval.py --rescore > /dev/null
+          python eval/rag/run_rag_eval.py --set heldout --rescore > /dev/null
           git diff --exit-code results/
 
   frontend:

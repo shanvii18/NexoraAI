@@ -47,6 +47,7 @@ interface AskResponse {
   citations: RetrievedProduct[];
   retrieved: RetrievedProduct[];
   filters: string[];
+  ranking: string | null;
   search_mode: string;
   answered_by: string;
   attempts: number;
@@ -60,6 +61,7 @@ interface AskResponse {
 const EXAMPLES = [
   "Which pumps weigh under 30 kg?",
   "Which motors are rated above 1 kW?",
+  "What is the lightest motor?",
   "Do you have a stainless steel ball valve?",
   "I need a pump for a flooded basement",
   "Do you sell solar panels?",
@@ -197,10 +199,10 @@ function AskPage() {
             </div>
             <p className="mt-3 whitespace-pre-line text-sm leading-relaxed">{result.answer}</p>
 
-            {result.filters.length > 0 ? (
+            {result.filters.length > 0 || result.ranking ? (
               <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 <Filter className="h-3.5 w-3.5" />
-                {result.filters.map((f) => (
+                {[...result.filters, ...(result.ranking ? [result.ranking] : [])].map((f) => (
                   <span key={f} className="rounded border border-hairline px-2 py-0.5 font-mono">
                     {f}
                   </span>

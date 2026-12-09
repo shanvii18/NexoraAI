@@ -21,6 +21,7 @@ Usage (Windows PowerShell, from the repo root):
 
     backend\\.venv\\Scripts\\python.exe eval\\rag\\run_rag_eval.py            # calls Gemini
     backend\\.venv\\Scripts\\python.exe eval\\rag\\run_rag_eval.py --rescore  # no API calls
+    ... run_rag_eval.py --set heldout [--rescore]  # held-out questions -> results/rag_heldout_*
 """
 
 from __future__ import annotations
@@ -43,20 +44,23 @@ sys.path.insert(0, str(ROOT / "eval"))
 from app.core.config import settings  # noqa: E402
 from app.rag.agent import AnswerDraft, GeminiAnswerer, ask  # noqa: E402
 from app.rag.documents import CatalogueDoc, product_to_doc  # noqa: E402
-from app.rag.filters import NumericFilter, parse_filters, strip_filters  # noqa: E402
+from app.rag.filters import NumericFilter, parse_filters, parse_ranking, strip_filters  # noqa: E402
 from app.rag.retrieval import GeminiEmbedder, HybridSearcher, SearchMode  # noqa: E402
 from run_eval import apply_rules, load_source  # noqa: E402
 from scoring import percentile  # noqa: E402
 
-QUESTIONS = ROOT / "eval" / "rag" / "questions.json"
+QUESTION_SETS = {
+    "dev": (ROOT / "eval" / "rag" / "questions.json", "rag"),
+    "heldout": (ROOT / "eval" / "rag" / "questions_heldout.json", "rag_heldout"),
+}
+QUESTIONS = QUESTION_SETS["dev"][0]
 EXTRACTION_PREDICTIONS = ROOT / "results" / "eval_predictions.json"
 RESULTS = ROOT / "results"
-PREDICTIONS = RESULTS / "rag_predictions.json"
 CONFIGS: list[tuple[str, SearchMode, bool]] = [
     ("keyword (BM25)", "keyword", False),
     ("semantic (embeddings)", "semantic", False),
     ("hybrid (RRF)", "hybrid", False),
-    ("hybrid + numeric filters", "hybrid", True),
+    ("hybrid + numeric filters + sorting", "hybrid", True),
 ]
 K_VALUES = (3, 5)
 
@@ -123,9 +127,9 @@ class RecordingAnswerer:
         self.drafts: list[dict[str, Any]] = []
         self.seconds = 0.0  # time spent inside Gemini answer calls only
 
-    def generate(self, question, hits, filters, feedback=None) -> AnswerDraft:  # type: ignore[no-untyped-def]
+    def generate(self, question, hits, filters, feedback=None, ranking=None) -> AnswerDraft:  # type: ignore[no-untyped-def]
         started = time.perf_counter()
-        draft = self.inner.generate(question, hits, filters, feedback)
+        draft = self.inner.generate(question, hits, filters, feedback, ranking=ranking)
         self.seconds += time.perf_counter() - started
         self.name = self.inner.name
         self.drafts.append(draft.model_dump())
@@ -138,7 +142,7 @@ class ReplayAnswerer:
     def __init__(self, drafts: list[dict[str, Any]], name: str) -> None:
         self.drafts, self.name, self.calls = list(drafts), name, 0
 
-    def generate(self, question, hits, filters, feedback=None) -> AnswerDraft:  # type: ignore[no-untyped-def]
+    def generate(self, question, hits, filters, feedback=None, ranking=None) -> AnswerDraft:  # type: ignore[no-untyped-def]
         if self.calls >= len(self.drafts):
             raise RuntimeError(f"no saved answer #{self.calls + 1} for {question!r}")
         draft = AnswerDraft.model_validate(self.drafts[self.calls])
@@ -178,8 +182,11 @@ def evaluate_retrieval(
             if not relevant:
                 continue
             filters: list[NumericFilter] = parse_filters(q["question"]) if use_filters else []
+            ranking = parse_ranking(q["question"]) if use_filters else None
             query = strip_filters(q["question"], filters) if filters else q["question"]
-            hits, _ = searcher.search(query, k=max(K_VALUES), filters=filters, mode=mode)
+            hits, _ = searcher.search(
+                query, k=max(K_VALUES), filters=filters, mode=mode, rank_by=ranking
+            )
             per_question[q["id"]] = retrieval_scores([h.doc.doc_id for h in hits], relevant)
         results[name] = {
             metric: _mean([s[metric] for s in per_question.values()])
@@ -238,7 +245,7 @@ def _pct(value: float | None) -> str:
 
 def to_markdown(metrics: dict[str, Any]) -> str:
     lines = [
-        "# Ask your catalogue: RAG evaluation",
+        f"# Ask your catalogue: RAG evaluation ({metrics['question_set']} questions)",
         "",
         f"Generated {metrics['generated_at']} at commit `{metrics['git_commit']}` · "
         f"answer model {metrics['answer_model']} · embeddings {metrics['embedding_model']} "
@@ -302,15 +309,19 @@ def _git_commit() -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--rescore", action="store_true", help="Reuse saved embeddings and answers")
+    parser.add_argument("--set", choices=sorted(QUESTION_SETS), default="dev",
+                        help="dev (used while building) or heldout (never used for tuning)")
     args = parser.parse_args()
 
-    question_file = json.loads(QUESTIONS.read_text(encoding="utf-8"))
+    question_path, prefix = QUESTION_SETS[args.set]
+    predictions_path = RESULTS / f"{prefix}_predictions.json"
+    question_file = json.loads(question_path.read_text(encoding="utf-8"))
     questions: list[dict[str, Any]] = question_file["questions"]
     docs = build_corpus(question_file)
     corpus_ids = {d.doc_id for d in docs}
 
     if args.rescore:
-        saved = json.loads(PREDICTIONS.read_text(encoding="utf-8"))
+        saved = json.loads(predictions_path.read_text(encoding="utf-8"))
         meta, store, answers = saved["meta"], saved["embeddings"], saved["answers"]
         embedder = FrozenEmbedder(store, live=None)
     else:
@@ -366,7 +377,7 @@ def main() -> int:
             "embedding_model": embedder.model,
             "embedding_dimensions": embedder.dimensions,
         }
-        PREDICTIONS.write_text(
+        predictions_path.write_text(
             json.dumps({"meta": meta, "embeddings": store, "answers": answers}, ensure_ascii=False)
             + "\n",
             encoding="utf-8",
@@ -376,6 +387,7 @@ def main() -> int:
     scored = {q["id"]: score_answer(q, records[q["id"]], corpus_ids) for q in questions}
     metrics = {
         **meta,
+        "question_set": args.set,
         "corpus_size": len(docs),
         "questions": len(questions),
         "retrieval": retrieval,
@@ -386,10 +398,10 @@ def main() -> int:
             for q in questions
         ],
     }
-    (RESULTS / "rag_metrics.json").write_text(
+    (RESULTS / f"{prefix}_metrics.json").write_text(
         json.dumps(metrics, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
     )
-    (RESULTS / "rag_metrics.md").write_text(to_markdown(metrics), encoding="utf-8", newline="\n")
+    (RESULTS / f"{prefix}_metrics.md").write_text(to_markdown(metrics), encoding="utf-8", newline="\n")
     print(to_markdown(metrics))
     return 0
 
