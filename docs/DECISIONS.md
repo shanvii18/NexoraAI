@@ -191,7 +191,7 @@ Each entry: **what** we chose, **why**, and the **trade-off**. Newest phase at t
 ### D36. Queue mode: S3 → SQS → workers, beside the in-process pipeline
 - **What:** `POST /api/jobs` uploads the catalogue to S3, records a job and sends an SQS message; `python -m app.worker` processes messages with the existing pipeline. A message is deleted only after success; failures are redelivered and land in a dead-letter queue after 3 deliveries; a duplicate delivery of a finished job is skipped. All AWS calls go through boto3 with the endpoint from `AWS_ENDPOINT_URL`.
 - **Why:** the in-process background task dies with the API process and cannot spread work across machines. A queue gives retries, a DLQ for poison files and horizontal scaling by adding workers.
-- **Testing:** moto (in-process AWS emulator) in CI and in `validate_cloud.py`; LocalStack for manual runs. No AWS account is used and nothing is deployed to AWS.
+- **Testing:** moto (in-process AWS emulator) in CI and in `validate_cloud.py`; LocalStack is supported through `AWS_ENDPOINT_URL` but has not been run yet (no Docker on the development machine). No AWS account is used and nothing is deployed to AWS.
 - **Trade-off:** more moving parts (bucket, queue, worker process) and at-least-once delivery, which forces idempotent processing. It stays off by default; the free Render demo keeps the simpler in-process path.
 
 ### D37. Terraform for the queue infrastructure, validated in CI only

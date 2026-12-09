@@ -11,8 +11,9 @@
 
 **Status:** the Terraform is checked with `terraform fmt` and `terraform validate` in CI.
 The application code is tested against **moto** (an in-process AWS emulator) in
-`backend/tests/validate_cloud.py`, and works against **LocalStack** through
-`AWS_ENDPOINT_URL`. Nothing here is deployed to AWS.
+`backend/tests/validate_cloud.py`. It is written to work against **LocalStack**
+through `AWS_ENDPOINT_URL`, but that path has not been run yet. Nothing here is
+deployed to AWS.
 
 ## Run it locally with LocalStack (free; needs Docker)
 

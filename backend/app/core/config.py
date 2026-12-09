@@ -84,8 +84,8 @@ class Settings(BaseSettings):
     # Behind a proxy (Render), the client IP is the last X-Forwarded-For entry.
     trust_proxy_headers: bool = False
 
-    # Event-driven ingestion (S3 -> SQS -> worker). Off by default; tested locally
-    # with moto / LocalStack via AWS_ENDPOINT_URL. Credentials come from the
+    # Event-driven ingestion (S3 -> SQS -> worker). Off by default; tested with the
+    # moto emulator; set AWS_ENDPOINT_URL to target LocalStack. Credentials come from the
     # standard AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY environment variables.
     queue_enabled: bool = False
     aws_region: str = "us-east-1"
