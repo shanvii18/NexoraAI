@@ -1,0 +1,30 @@
+# Keeps the free Render API awake so visitors do not wait 1-2 minutes for a
+# cold start. Render's free plan sleeps after 15 idle minutes; one service
+# running all month (~744 h) fits inside its 750 free instance-hours.
+#
+# Free: scheduled workflows on a public repository cost nothing.
+# Limits: GitHub may delay scheduled runs at busy times, only runs them from
+# the default branch, and pauses them after 60 days without repo activity.
+name: keep-warm
+
+on:
+  schedule:
+    - cron: "*/10 * * * *" # every 10 minutes
+  workflow_dispatch: {} # manual "Run workflow" button
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      # Override with a repository variable if the API URL ever changes.
+      API_URL: ${{ vars.API_URL || 'https://nexora-api-url2.onrender.com' }}
+    steps:
+      - name: Ping /health (waits up to 3 minutes for a cold start)
+        run: |
+          curl --fail --silent --show-error --max-time 180 \
+            --retry 3 --retry-delay 10 --retry-all-errors \
+            --output /dev/null --write-out "health %{http_code} in %{time_total}s\n" \
+            "$API_URL/health"

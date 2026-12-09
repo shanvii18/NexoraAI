@@ -35,7 +35,7 @@ const SERVICE_ID = "nexora-backend";
  * listening on the same port must never receive our uploads.
  *
  * Hosted free tiers (Render) sleep when idle and can take ~1 minute to wake,
- * so production builds wait longer than local dev.
+ * so production builds wait longer per attempt (and useBackendStatus retries).
  */
 export async function checkBackendHealth(
   timeoutMs = import.meta.env.DEV ? 4000 : 75000,
