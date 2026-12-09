@@ -59,6 +59,18 @@ class Settings(BaseSettings):
     # Guard for the public demo: each row is one LLM call.
     max_rows_per_run: int = 200
 
+    # "Ask your catalogue" (RAG). gemini-embedding-001 is on the free tier;
+    # 768 dimensions is Google's recommended smaller size (Matryoshka truncation).
+    gemini_embedding_model: str = "gemini-embedding-001"
+    embedding_dimensions: int = 768
+    rag_top_k: int = 6
+    rag_max_products: int = 2000
+
+    # Optional LangSmith tracing (free Developer plan). Off unless both are set.
+    langsmith_tracing: bool = False
+    langsmith_api_key: str | None = None
+    langsmith_project: str = "nexora"
+
     @property
     def gemini_model_chain(self) -> list[str]:
         """Primary model followed by de-duplicated fallbacks."""

@@ -1,0 +1,34 @@
+{
+  "about": "Hand-labelled questions for 'Ask your catalogue'. Product ids are <catalogue>:<source row> (header = row 1) over the two evaluation catalogues. 'relevant' lists every product in the supplier CSV that answers the question, labelled from the CSV itself, not from model output. Products whose extraction failed in the frozen run are not in the corpus; the scorer reports them as unreachable instead of hiding them.",
+  "corpus": {
+    "riverside": "public/samples/riverside_supply_catalogue.csv",
+    "harbor": "eval/data/harbor_industrial_catalogue.csv"
+  },
+  "questions": [
+    {"id": "q01", "type": "lookup", "question": "Which submersible pumps do you have?", "relevant": ["riverside:11", "riverside:12"]},
+    {"id": "q02", "type": "lookup", "question": "Show me all Kestrel valves.", "relevant": ["riverside:6", "riverside:7", "riverside:8", "harbor:14"]},
+    {"id": "q03", "type": "lookup", "question": "What is the part number of the stainless steel ball valve?", "relevant": ["riverside:7"]},
+    {"id": "q04", "type": "numeric", "question": "Which pumps weigh under 30 kg?", "relevant": ["riverside:2", "riverside:3", "riverside:11", "riverside:12", "harbor:3", "harbor:16"]},
+    {"id": "q05", "type": "numeric", "question": "Which motors are rated above 1 kW?", "relevant": ["riverside:5", "harbor:5"]},
+    {"id": "q06", "type": "numeric", "question": "Which products run on 230 V?", "relevant": ["riverside:3", "riverside:12", "riverside:15", "harbor:6", "harbor:11", "harbor:13"]},
+    {"id": "q07", "type": "lookup", "question": "Do you sell PVC fittings?", "relevant": ["riverside:9", "riverside:10"]},
+    {"id": "q08", "type": "numeric", "question": "Which valves are rated above 500 psi?", "relevant": ["riverside:6", "riverside:7"]},
+    {"id": "q09", "type": "numeric", "question": "Which products can handle temperatures above 100 °C?", "relevant": ["harbor:15"]},
+    {"id": "q10", "type": "lookup", "question": "Which fans do you have?", "relevant": ["harbor:7", "harbor:11"]},
+    {"id": "q11", "type": "semantic", "question": "I need a pump for a flooded basement.", "relevant": ["riverside:11"]},
+    {"id": "q12", "type": "semantic", "question": "Something to heat water inside a tank.", "relevant": ["harbor:8"]},
+    {"id": "q13", "type": "lookup", "question": "Which items come from Brightline Controls?", "relevant": ["harbor:4", "harbor:9", "harbor:15"]},
+    {"id": "q14", "type": "reasoning", "question": "What is the lightest motor in the catalogue?", "relevant": ["riverside:4"]},
+    {"id": "q15", "type": "numeric", "question": "Do you have a 5 HP air compressor?", "relevant": ["harbor:13"]},
+    {"id": "q16", "type": "semantic", "question": "Show me equipment for measuring pressure.", "relevant": ["harbor:9"]},
+    {"id": "q17", "type": "numeric", "question": "Which pumps need 115 V or less?", "relevant": ["riverside:11", "harbor:3"]},
+    {"id": "q18", "type": "unanswerable", "question": "Do you sell solar panels?", "relevant": []},
+    {"id": "q19", "type": "unanswerable", "question": "What is the price of the AFT-CP-150 pump?", "relevant": [], "retrieval_relevant": ["riverside:2"], "note": "The catalogue has no prices; the right answer says so."},
+    {"id": "q20", "type": "unanswerable", "question": "Which pumps are rated above 500 V?", "relevant": []},
+    {"id": "q21", "type": "lookup", "question": "Which motors are made by Orbit Drives?", "relevant": ["harbor:5", "harbor:6"]},
+    {"id": "q22", "type": "lookup", "question": "Find the 1 inch bronze gate valve.", "relevant": ["riverside:8"]},
+    {"id": "q23", "type": "numeric", "question": "Which items weigh more than 40 kg?", "relevant": ["harbor:5", "riverside:15"]},
+    {"id": "q24", "type": "semantic", "question": "What can I use to move air out of a room?", "relevant": ["harbor:7", "harbor:11"]},
+    {"id": "q25", "type": "lookup", "question": "What is the coil voltage of HX-SOL-24?", "relevant": ["harbor:4"]}
+  ]
+}

@@ -136,3 +136,23 @@ Each entry: **what** we chose, **why**, and the **trade-off**. Newest phase at t
 - **What:** A scheduled GitHub Actions job pings `/health` every 10 minutes. The frontend health check now retries for up to 150 s (30 s per attempt) instead of one 75 s request, and a banner explains the wait after 2.5 s.
 - **Why:** Render's free plan sleeps after 15 idle minutes. After a pause, the products page waited 2+ minutes behind a silent spinner, and a cold start longer than 75 s made the site fall back to sample data. The enrichment itself took 26 s for 14 rows; the cold start was the delay.
 - **Trade-off:** Scheduled runs can be delayed by GitHub at busy times, so an occasional cold start is still possible (the banner covers it). It uses ~744 of Render's 750 free instance-hours a month, so a second always-on free service would not fit. A paid instance would remove cold starts entirely but breaks the zero-cost rule.
+
+### D26. "Ask your catalogue": hybrid retrieval (BM25 + embeddings, fused with RRF)
+- **What:** Questions are answered from stored products. Retrieval runs BM25 keyword search (written in ~40 lines of Python) and cosine similarity over `gemini-embedding-001` vectors (768 dims, free tier), then merges the two rankings with reciprocal rank fusion (k = 60).
+- **Why:** BM25 is exact on part numbers and brands ("KV-BV-200", "Kestrel") but cannot connect "heat water" to "immersion heater"; embeddings do the opposite. RRF combines rankings without calibrating two different score scales.
+- **Trade-off:** Vectors are cached in MongoDB (keyed by a hash of the product text, so edited products are re-embedded) and searched brute-force in NumPy. That is milliseconds for thousands of products; much larger catalogues would move to Atlas Vector Search (also free on M0). Without a Gemini key, or if embedding fails, search degrades to keyword-only and the response says so.
+
+### D27. Numeric constraints are checked by code, not by the LLM
+- **What:** A regex planner reads constraints such as "under 30 kg", "above 1 kW" or "115 V or less", converts units to one base unit per dimension (lb to kg, hp to kW, bar to psi, °F to °C) and filters products before ranking. A product with no value for the filtered dimension is excluded.
+- **Why:** Text similarity cannot tell that 38 lb (17.2 kg) is under 30 kg, and LLMs comparing numbers across a long context make mistakes. Code is exact, free and testable. When nothing passes the filters, the graph answers "no product matches" without calling the LLM at all.
+- **Trade-off:** Only phrasings the regex knows become filters; others fall back to plain retrieval. Lengths are deliberately not filtered ("1/2 in" can be a pipe size, a diameter or a length).
+
+### D28. LangGraph workflow with a citation guard (not a free-roaming agent)
+- **What:** `plan → retrieve → answer → check` as a LangGraph `StateGraph`, with conditional edges: no match → answer without the LLM; ungrounded answer → retry once with feedback. Retrieval is a LangChain `BaseRetriever`. The check node deletes any cited product id that retrieval did not return and flags answers that claim a result but cite nothing.
+- **Why:** The LLM is the only step that can invent facts, so its output is verified against what retrieval actually returned. A fixed graph with explicit branches is predictable, testable offline (`tests/validate_rag.py` uses scripted fakes) and cheap: at most two LLM calls per question. An open tool-calling agent would make more calls and be harder to evaluate for no gain on this task.
+- **Trade-off:** The graph cannot decide to use tools it was not given (e.g. a price lookup). LangGraph/LangChain add ~34 MB of memory and are imported on the first question, so API cold starts are unaffected.
+
+### D29. LangSmith tracing is optional; fine-tuning is deliberately not done
+- **What:** Setting `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY` (free Developer plan) sends every graph run, retriever call and Gemini answer to LangSmith. Without them nothing leaves the server. No model is fine-tuned.
+- **Why:** Tracing is the standard way to debug multi-step LLM flows, but a public demo must not depend on a third-party account. Fine-tuning would need a GPU (not available, and paid options break the zero-cost rule) and far more labelled data than the 29 rows and 25 questions in `eval/`; the measured errors are fixed more cheaply by rules (D23, D24, D27) and retrieval.
+- **Trade-off:** If evaluation one day shows a systematic error that prompting and rules cannot fix, a parameter-efficient fine-tune (LoRA) on a free Colab GPU would be the next step, measured with the same eval sets.

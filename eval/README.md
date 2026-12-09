@@ -60,3 +60,28 @@ validator. The difference is what the rule engine contributes.
 - 27 labelled rows is a small sample: one error moves a metric by several points. Treat the numbers as indicative.
 - One person wrote the labels, so there is no inter-annotator agreement.
 - Free-tier latency depends on Google's load and your quota, so it varies between runs.
+
+## Ask your catalogue (RAG) evaluation
+
+```powershell
+backend\.venv\Scripts\python.exe eval\rag\run_rag_eval.py            # calls Gemini (embeddings + answers)
+backend\.venv\Scripts\python.exe eval\rag\run_rag_eval.py --rescore  # no API calls, what CI runs
+```
+
+- **Corpus:** the final products (AI + rules) from the frozen extraction run in
+  `results/eval_predictions.json`, so the corpus is exactly what the pipeline produced,
+  mistakes included. Rows whose extraction failed in that run are missing; questions
+  whose answers include them say so ("not in corpus") instead of hiding it.
+- **Questions:** `eval/rag/questions.json`: 25 hand-written questions (lookup, numeric,
+  semantic, reasoning and unanswerable). The expected products were labelled from the
+  supplier CSVs, not from model output.
+- **Retrieval metrics:** Recall@3, Recall@5 and MRR for keyword (BM25), semantic
+  (embeddings), hybrid (RRF) and hybrid + numeric filters (what the app runs).
+- **Answer metrics:** citation precision and recall on answerable questions (did the
+  answer cite exactly the right products?), and abstention accuracy on unanswerable ones
+  (did it say "not in the catalogue" instead of inventing?).
+- **Frozen outputs:** `results/rag_predictions.json` stores every embedding and every
+  model answer, so `--rescore` re-runs the real LangGraph workflow offline and CI checks
+  that `results/rag_metrics.json` is reproduced byte for byte.
+- **Limits:** 25 questions over 25 products is a small test. It shows where the system
+  breaks; the percentages are not a benchmark claim.
