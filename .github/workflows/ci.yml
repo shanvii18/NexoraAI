@@ -20,6 +20,16 @@ jobs:
         options: >-
           --health-cmd "mongosh --quiet --eval 'db.runCommand({ping:1}).ok'"
           --health-interval 10s --health-timeout 5s --health-retries 10
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: nexora
+          POSTGRES_PASSWORD: nexora # throwaway CI database, not a secret
+          POSTGRES_DB: nexora_analytics
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U nexora" --health-interval 10s
+          --health-timeout 5s --health-retries 10
     defaults:
       run:
         working-directory: backend
@@ -27,6 +37,7 @@ jobs:
       MONGODB_URI: mongodb://localhost:27017
       MONGODB_DATABASE: nexora_ci
       GEMINI_API_KEY: "" # real-Gemini checks skip; all others run offline
+      ANALYTICS_TEST_DATABASE_URL: postgresql+psycopg://nexora:nexora@localhost:5432/nexora_analytics
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -53,6 +64,8 @@ jobs:
         run: python tests/validate_agent.py
       - name: Cloud checks (S3 -> SQS -> worker on moto, DLQ, idempotency)
         run: python tests/validate_cloud.py
+      - name: Analytics checks (Alembic, sync, sql/analytics.sql on SQLite + PostgreSQL)
+        run: python tests/validate_analytics.py
       - name: Benchmark (simulated LLM latency)
         working-directory: .
         run: python scripts/benchmark.py --label ci --rows 50

@@ -2,6 +2,11 @@
 #   docker compose up --build
 # API: http://localhost:8010/docs   (frontend: npm run dev → http://localhost:8080)
 # Put GEMINI_API_KEY in backend/.env first (copy backend/.env.example).
+#
+# Optional profiles (not started by default):
+#   docker compose --profile analytics up   + PostgreSQL for the SQL analytics copy
+#   docker compose --profile queue up       + LocalStack (S3, SQS) and one ingestion worker;
+#                                             create the bucket/queues first with infra/terraform
 services:
   mongo:
     image: mongo:7
@@ -32,5 +37,50 @@ services:
       mongo:
         condition: service_healthy
 
+  postgres:
+    image: postgres:16
+    container_name: nexora-compose-postgres
+    profiles: ["analytics"]
+    environment:
+      POSTGRES_USER: nexora
+      POSTGRES_PASSWORD: nexora # local-only development database
+      POSTGRES_DB: nexora_analytics
+    ports:
+      - "5432:5432"
+    volumes:
+      - nexora-postgres:/var/lib/postgresql/data
+
+  localstack:
+    image: localstack/localstack:3
+    container_name: nexora-compose-localstack
+    profiles: ["queue"]
+    environment:
+      SERVICES: s3,sqs,iam,sts
+    ports:
+      - "4566:4566"
+
+  worker:
+    build: ./backend
+    container_name: nexora-compose-worker
+    profiles: ["queue"]
+    command: ["python", "-m", "app.worker"]
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      MONGODB_URI: mongodb://mongo:27017
+      MONGODB_DATABASE: nexora
+      QUEUE_ENABLED: "true"
+      AWS_ENDPOINT_URL: http://localstack:4566
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_REGION: us-east-1
+    depends_on:
+      mongo:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+
 volumes:
   nexora-mongo:
+  nexora-postgres:

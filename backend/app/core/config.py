@@ -94,6 +94,10 @@ class Settings(BaseSettings):
     sqs_queue_name: str = "nexora-ingestion"
     sqs_queue_url: str | None = None
 
+    # Analytics copy of the products in SQL (PostgreSQL; SQLite also works).
+    # e.g. postgresql+psycopg://nexora:nexora@localhost:5432/nexora. Unset = off.
+    analytics_database_url: str | None = None
+
     # Optional LangSmith tracing (free Developer plan). Off unless both are set.
     langsmith_tracing: bool = False
     langsmith_api_key: str | None = None
