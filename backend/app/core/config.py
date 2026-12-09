@@ -51,13 +51,25 @@ class Settings(BaseSettings):
     # Reliability knobs for the Gemini extraction call (per model).
     gemini_max_retries: int = 3
     gemini_retry_backoff_s: float = 2.0
-    gemini_request_timeout_s: int = 120
+    gemini_request_timeout_s: int = 60
 
     # How many rows are extracted at the same time. Keep low on free tiers
     # (requests-per-minute limits); 429s are retried with backoff anyway.
     pipeline_concurrency: int = 4
     # Guard for the public demo: each row is one LLM call.
     max_rows_per_run: int = 200
+
+    # "Ask your catalogue" (RAG). gemini-embedding-001 is on the free tier;
+    # 768 dimensions is Google's recommended smaller size (Matryoshka truncation).
+    gemini_embedding_model: str = "gemini-embedding-001"
+    embedding_dimensions: int = 768
+    rag_top_k: int = 6
+    rag_max_products: int = 2000
+
+    # Optional LangSmith tracing (free Developer plan). Off unless both are set.
+    langsmith_tracing: bool = False
+    langsmith_api_key: str | None = None
+    langsmith_project: str = "nexora"
 
     @property
     def gemini_model_chain(self) -> list[str]:

@@ -11,6 +11,7 @@ import {
   Sun,
   Lightbulb,
   Github,
+  MessageSquareText,
 } from "lucide-react";
 import { NexoraLogo } from "@/components/brand/Logo";
 import { useTheme } from "@/lib/theme";
@@ -25,6 +26,7 @@ export const navItems = [
   { to: "/ingestion", label: "Ingestion", icon: UploadCloud },
   { to: "/products", label: "Products", icon: Boxes },
   { to: "/review", label: "Review Queue", icon: ClipboardCheck },
+  { to: "/ask", label: "Ask catalogue", icon: MessageSquareText },
   { to: "/evaluation", label: "Evaluation", icon: Gauge },
   { to: "/export", label: "Export", icon: Download },
   { to: "/settings", label: "System", icon: Settings },

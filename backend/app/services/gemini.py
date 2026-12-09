@@ -104,7 +104,19 @@ def get_gemini_client() -> Any:
                 "Ensure 'google-genai' is installed in the active environment.",
                 status_code=503,
             ) from exc
-        _client = genai.Client(api_key=settings.gemini_api_key)
+        from google.genai import types
+
+        # One attempt per HTTP call with a hard timeout: retries and model
+        # fallback are handled by call_gemini_for_product, which can switch to
+        # another model. Without this the SDK retried a 503 ("high demand")
+        # silently for minutes before our fallback ever ran.
+        _client = genai.Client(
+            api_key=settings.gemini_api_key,
+            http_options=types.HttpOptions(
+                timeout=settings.gemini_request_timeout_s * 1000,  # milliseconds
+                retry_options=types.HttpRetryOptions(attempts=1),
+            ),
+        )
 
     return _client
 

@@ -119,6 +119,15 @@ Search (also from the header, `Ctrl+K`), filter by status and page through proce
 
 Export **CSV** (delivery format) or **JSON** (full records), filtered to approved, needs-review or all products.
 
+## 10. Ask your catalogue (RAG)
+
+Ask in plain English ("Which pumps weigh under 30 kg?", "What is the lightest motor?"). Answers come only from your enriched products and cite them.
+
+- **Retrieval:** BM25 keyword search + `gemini-embedding-001` vectors (free tier), merged with reciprocal rank fusion. Vectors are cached in MongoDB.
+- **Numbers are handled by code, not the LLM:** "under 30 kg", "above 1 kW" and "115 V or less" become unit-converted filters; "lightest" / "highest pressure" become a sort, and code picks the winner. The LLM only decides which products are the right kind.
+- **LangGraph workflow:** plan → retrieve (a LangChain retriever) → answer → check. The check removes any cited product that retrieval did not return and retries once if the answer cites nothing. If nothing matches the filters, the answer comes without an LLM call.
+- **Optional LangSmith tracing** (free plan) via two environment variables.
+
 ---
 
 # Architecture
@@ -323,6 +332,28 @@ Both runs are scored by the current rules (`--rescore`). Two runs on the same da
 
 Re-score without API calls: `backend\.venv\Scripts\python.exe eval\run_eval.py --rescore`. CI does this and fails if `metrics.json` changes.
 
+### Ask your catalogue: RAG accuracy (real Gemini, hand-labelled questions)
+
+[`eval/rag/run_rag_eval.py`](eval/rag/run_rag_eval.py) asks **25 development** and **12 held-out** hand-written questions over the 25 products the extraction run produced. Expected products were labelled from the supplier CSVs.
+
+| Metric | Dev run 1 | Dev run 4 (latest) | Held-out run 1 (clean) | Held-out run 2 |
+|---|---|---|---|---|
+| Retrieval Recall@5, keyword only → hybrid + filters | 90.4% → 95.7% | 89.6% → 94.8% | 92.7% → 100% | 92.7% → 100% |
+| Answers citing exactly the right products | 86.4% | **90.9%** | **90.0%** | 90.0% |
+| Citation precision / recall | 88.6% / 90.9% | 93.2% / 95.5% | 90.0% / 90.0% | 95.0% / 100% |
+| Unanswerable questions answered "not in the catalogue" | 3 / 3 | 3 / 3 | 2 / 2 | 2 / 2 |
+| Median Gemini answer call | 3.9 s | 1.4 s | 6.4 s | 2.4 s |
+
+**Read with care:** the held-out questions were written and committed before the last two changes, but held-out run 1 revealed the failure those changes fixed, so **run 1 is the clean held-out number** and run 2 is not. These are 37 questions over 25 products: one question moves a percentage by 4 to 10 points.
+
+**What the RAG evaluation caught:**
+- **The LLM cannot be trusted to compare numbers.** Asked for the lightest motor, it picked 11.5 kg over 19 lb (8.6 kg), even with the kg value written next to it. Asked for the heaviest pump, it picked "46 lb" over "31 kg". Superlatives are now sorted by code after unit conversion; the model only says which products are motors.
+- **My own sorting bug (run 3).** Sorting a wide pool by weight before narrowing pushed every motor out of the six results ("no motors in the catalogue"). Now: most relevant first, then sort.
+- **The Gemini SDK was retrying 503s for minutes.** One answer took 248 s during a Google "high demand" spike, because the configured timeout was never passed to the client. Now one attempt per call with a 60 s timeout, and our own model fallback takes over.
+- **Still failing:** a temperature question (the extraction step returned a garbled `°C`, which the validator flags as WARNING), and the model sometimes adds one "also suitable" product.
+
+Archived runs: [`results/runs/`](results/runs/). Re-score offline: `eval\rag\run_rag_eval.py --rescore` (and `--set heldout`); CI fails if the results change.
+
 Re-run: `backend\.venv\Scripts\python.exe scripts\benchmark.py --label mine`
 
 ---
@@ -334,6 +365,7 @@ Re-run: `backend\.venv\Scripts\python.exe scripts\benchmark.py --label mine`
 - [x] Persistence, non-blocking async pipeline, honest UI, retired-model fallback
 - [x] Unit normalization, review workflow, live dashboard, export, Docker, CI, deploy config
 - [x] Evaluation on hand-labelled data (incl. a held-out catalogue) → `results/metrics.json`; real Evaluation page
+- [x] "Ask your catalogue": hybrid RAG + LangGraph workflow with citation checks, evaluated on dev and held-out questions
 
 ### Next
 
@@ -341,7 +373,6 @@ Re-run: `backend\.venv\Scripts\python.exe scripts\benchmark.py --label mine`
 - [ ] Unit conversion between equivalent units (e.g. `1 cm` → `10 mm`)
 - [ ] PostgreSQL analytics layer (SQLAlchemy, Alembic, analytics SQL) + Metabase dashboard
 - [ ] Airflow DAG orchestration; event-driven ingestion (S3 → SQS on LocalStack, Terraform)
-- [ ] "Ask your catalogue" RAG with cited product IDs
 - [ ] PDF catalogue ingestion; ERP / PIM integrations
 
 ### Long-term Vision

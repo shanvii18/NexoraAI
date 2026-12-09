@@ -1,0 +1,1041 @@
+{
+  "generated_at": "2026-12-09T18:28:48+00:00",
+  "git_commit": "3877b37",
+  "answer_model": "gemini-3.5-flash-lite",
+  "embedding_model": "gemini-embedding-001",
+  "embedding_dimensions": 768,
+  "question_set": "dev",
+  "corpus_size": 25,
+  "questions": 25,
+  "retrieval": {
+    "keyword (BM25)": {
+      "recall@3": 0.8152,
+      "recall@5": 0.8957,
+      "mrr": 0.8623,
+      "questions": 23,
+      "per_question": {
+        "q01": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q02": {
+          "recall@3": 0.75,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q03": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q04": {
+          "recall@3": 0.4,
+          "recall@5": 0.6,
+          "mrr": 1.0
+        },
+        "q05": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q06": {
+          "recall@3": 0.6,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q07": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q08": {
+          "recall@3": 0.5,
+          "recall@5": 1.0,
+          "mrr": 0.5
+        },
+        "q09": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q10": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q11": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q12": {
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr": 0.0
+        },
+        "q13": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q14": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 0.3333333333333333
+        },
+        "q15": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q16": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q17": {
+          "recall@3": 0.5,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q19": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q21": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q22": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q23": {
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr": 0.0
+        },
+        "q24": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q25": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        }
+      }
+    },
+    "semantic (embeddings)": {
+      "recall@3": 0.9022,
+      "recall@5": 0.9217,
+      "mrr": 0.9348,
+      "questions": 23,
+      "per_question": {
+        "q01": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q02": {
+          "recall@3": 0.75,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q03": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q04": {
+          "recall@3": 0.4,
+          "recall@5": 0.4,
+          "mrr": 1.0
+        },
+        "q05": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q06": {
+          "recall@3": 0.6,
+          "recall@5": 0.8,
+          "mrr": 1.0
+        },
+        "q07": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q08": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q09": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q10": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q11": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q12": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q13": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q14": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 0.5
+        },
+        "q15": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q16": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q17": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q19": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q21": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q22": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q23": {
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr": 0.0
+        },
+        "q24": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q25": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        }
+      }
+    },
+    "hybrid (RRF)": {
+      "recall@3": 0.9022,
+      "recall@5": 0.9478,
+      "mrr": 0.9348,
+      "questions": 23,
+      "per_question": {
+        "q01": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q02": {
+          "recall@3": 0.75,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q03": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q04": {
+          "recall@3": 0.4,
+          "recall@5": 0.8,
+          "mrr": 1.0
+        },
+        "q05": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q06": {
+          "recall@3": 0.6,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q07": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q08": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q09": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q10": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q11": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q12": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q13": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q14": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 0.5
+        },
+        "q15": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q16": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q17": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q19": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q21": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q22": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q23": {
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr": 0.0
+        },
+        "q24": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q25": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        }
+      }
+    },
+    "hybrid + numeric filters + sorting": {
+      "recall@3": 0.8674,
+      "recall@5": 0.9043,
+      "mrr": 0.913,
+      "questions": 23,
+      "per_question": {
+        "q01": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q02": {
+          "recall@3": 0.75,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q03": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q04": {
+          "recall@3": 0.6,
+          "recall@5": 0.8,
+          "mrr": 1.0
+        },
+        "q05": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q06": {
+          "recall@3": 0.6,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q07": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q08": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q09": {
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr": 0.0
+        },
+        "q10": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q11": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q12": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q13": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q14": {
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr": 0.0
+        },
+        "q15": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q16": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q17": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q19": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q21": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q22": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q23": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q24": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        },
+        "q25": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0
+        }
+      }
+    }
+  },
+  "answers": {
+    "answerable_questions": 22,
+    "citation_precision": 0.8788,
+    "citation_recall": 0.8864,
+    "exact_answer_set": 0.8182,
+    "unanswerable_questions": 3,
+    "abstention_accuracy": 1.0,
+    "ungrounded_answers": 0,
+    "citations_removed_by_guard": 0,
+    "retries": 0,
+    "llm_calls": 23,
+    "answered_without_llm": 2,
+    "latency_p50_s": 2.51,
+    "latency_p95_s": 16.96
+  },
+  "per_question": [
+    {
+      "id": "q01",
+      "type": "lookup",
+      "question": "Which submersible pumps do you have?",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "riverside:12",
+          "riverside:11"
+        ],
+        "relevant_in_corpus": [
+          "riverside:11",
+          "riverside:12"
+        ],
+        "unreachable": [],
+        "precision": 1.0,
+        "recall": 1.0,
+        "exact": true
+      },
+      "answer": "We have the BlueRidge Submersible Sewage Pump (part number BRP-SUB-100) and the BlueRidge Submersible sump pump with vertical float switch (part number BRP-SUB-050)."
+    },
+    {
+      "id": "q02",
+      "type": "lookup",
+      "question": "Show me all Kestrel valves.",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "harbor:14",
+          "riverside:8",
+          "riverside:7",
+          "riverside:6"
+        ],
+        "relevant_in_corpus": [
+          "riverside:6",
+          "riverside:7",
+          "riverside:8",
+          "harbor:14"
+        ],
+        "unreachable": [],
+        "precision": 1.0,
+        "recall": 1.0,
+        "exact": true
+      },
+      "answer": "The Kestrel valves in the catalogue are the 4-inch Butterfly valve (HX-VLV-BF4), the 1-inch Gate valve bronze (KV-GV-100), the 2-inch stainless steel ball valve (KV-BV-200), and the 0.75-inch full port lead-free brass ball valve (KV-BV-075)."
+    },
+    {
+      "id": "q03",
+      "type": "lookup",
+      "question": "What is the part number of the stainless steel ball valve?",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "riverside:7"
+        ],
+        "relevant_in_corpus": [
+          "riverside:7"
+        ],
+        "unreachable": [],
+        "precision": 1.0,
+        "recall": 1.0,
+        "exact": true
+      },
+      "answer": "The part number of the 2\" stainless steel ball valve is KV-BV-200."
+    },
+    {
+      "id": "q04",
+      "type": "numeric",
+      "question": "Which pumps weigh under 30 kg?",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "riverside:11",
+          "harbor:3",
+          "riverside:12",
+          "riverside:2",
+          "riverside:3"
+        ],
+        "relevant_in_corpus": [
+          "riverside:2",
+          "riverside:3",
+          "riverside:11",
+          "riverside:12",
+          "harbor:3"
+        ],
+        "unreachable": [
+          "harbor:16"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "exact": true
+      },
+      "answer": "The pumps weighing under 30 kg are the Submersible sump pump [riverside:11] (part number BRP-SUB-050), the Utility pump [harbor:3] (part number HX-PMP-110), the Submersible Sewage Pump [riverside:12] (part number BRP-SUB-100), the Centrifugal pump [riverside:2] (part number AFT-CP-150), and the CENTRIFUGAL PUMP [riverside:3] (part number AFT-CP-300)."
+    },
+    {
+      "id": "q05",
+      "type": "numeric",
+      "question": "Which motors are rated above 1 kW?",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "riverside:5",
+          "harbor:5"
+        ],
+        "relevant_in_corpus": [
+          "riverside:5",
+          "harbor:5"
+        ],
+        "unreachable": [],
+        "precision": 1.0,
+        "recall": 1.0,
+        "exact": true
+      },
+      "answer": "Motors rated above 1 kW are the Volta Motors AC motor [riverside:5] (VM-AC-2200, 2.2 kW) and the Orbit Drives Gear motor [harbor:5] (HX-MTR-15, 1.5 kW)."
+    },
+    {
+      "id": "q06",
+      "type": "numeric",
+      "question": "Which products run on 230 V?",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "riverside:12",
+          "harbor:6",
+          "harbor:11",
+          "harbor:13",
+          "riverside:3"
+        ],
+        "relevant_in_corpus": [
+          "riverside:3",
+          "riverside:12",
+          "harbor:6",
+          "harbor:11",
+          "harbor:13"
+        ],
+        "unreachable": [
+          "riverside:15"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "exact": true
+      },
+      "answer": "The products that run on 230 V are the Submersible Sewage Pump [riverside:12], Compact motor [harbor:6], Inline duct fan [harbor:11], Air compressor 5 HP [harbor:13], and CENTRIFUGAL PUMP 3HP 230V SINGLE PHASE [riverside:3]."
+    },
+    {
+      "id": "q07",
+      "type": "lookup",
+      "question": "Do you sell PVC fittings?",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "riverside:10",
+          "riverside:9"
+        ],
+        "relevant_in_corpus": [
+          "riverside:9",
+          "riverside:10"
+        ],
+        "unreachable": [],
+        "precision": 1.0,
+        "recall": 1.0,
+        "exact": true
+      },
+      "answer": "Yes, we sell PVC fittings: PVC tee fitting sch 80, 3/4\" (Part number: NF-TE-075) and 90 degree elbow, schedule 40 PVC, 1/2 in socket (Part number: NF-EL-90-050)."
+    },
+    {
+      "id": "q08",
+      "type": "numeric",
+      "question": "Which valves are rated above 500 psi?",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "riverside:7",
+          "riverside:6"
+        ],
+        "relevant_in_corpus": [
+          "riverside:6",
+          "riverside:7"
+        ],
+        "unreachable": [],
+        "precision": 1.0,
+        "recall": 1.0,
+        "exact": true
+      },
+      "answer": "The valves rated above 500 psi are the 2\" stainless steel ball valve (Part number: KV-BV-200) and the full port lead-free brass ball valve (Part number: KV-BV-075)."
+    },
+    {
+      "id": "q09",
+      "type": "numeric",
+      "question": "Which products can handle temperatures above 100 °C?",
+      "score": {
+        "answerable": true,
+        "found": false,
+        "cited": [],
+        "relevant_in_corpus": [
+          "harbor:15"
+        ],
+        "unreachable": [],
+        "precision": 0.0,
+        "recall": 0.0,
+        "exact": false
+      },
+      "answer": "No product in the catalogue matches above 100 °c."
+    },
+    {
+      "id": "q10",
+      "type": "lookup",
+      "question": "Which fans do you have?",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "harbor:7",
+          "harbor:11"
+        ],
+        "relevant_in_corpus": [
+          "harbor:7",
+          "harbor:11"
+        ],
+        "unreachable": [],
+        "precision": 1.0,
+        "recall": 1.0,
+        "exact": true
+      },
+      "answer": "We have the Axial exhaust fan 300 mm (HX-FAN-300) and the Inline duct fan."
+    },
+    {
+      "id": "q11",
+      "type": "semantic",
+      "question": "I need a pump for a flooded basement.",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "riverside:11",
+          "riverside:12",
+          "harbor:3"
+        ],
+        "relevant_in_corpus": [
+          "riverside:11"
+        ],
+        "unreachable": [],
+        "precision": 0.3333333333333333,
+        "recall": 1.0,
+        "exact": false
+      },
+      "answer": "For a flooded basement, you can use the BlueRidge Pumps Submersible sump pump [riverside:11], the BlueRidge Submersible Sewage Pump [riverside:12], or the Torrent portable Utility pump [harbor:3]."
+    },
+    {
+      "id": "q12",
+      "type": "semantic",
+      "question": "Something to heat water inside a tank.",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "harbor:8"
+        ],
+        "relevant_in_corpus": [
+          "harbor:8"
+        ],
+        "unreachable": [],
+        "precision": 1.0,
+        "recall": 1.0,
+        "exact": true
+      },
+      "answer": "The immersion heater by Hearthline (Part number: HX-HTR-2K) is suitable for heating water inside a tank [harbor:8]."
+    },
+    {
+      "id": "q13",
+      "type": "lookup",
+      "question": "Which items come from Brightline Controls?",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "harbor:15",
+          "harbor:4",
+          "harbor:9"
+        ],
+        "relevant_in_corpus": [
+          "harbor:4",
+          "harbor:9",
+          "harbor:15"
+        ],
+        "unreachable": [],
+        "precision": 1.0,
+        "recall": 1.0,
+        "exact": true
+      },
+      "answer": "The items from Brightline Controls are the temperature sensor PT100 [harbor:15], the solenoid valve 1/2 inch normally closed [harbor:4], and the pressure gauge 2.5 in dial [harbor:9]."
+    },
+    {
+      "id": "q14",
+      "type": "reasoning",
+      "question": "What is the lightest motor in the catalogue?",
+      "score": {
+        "answerable": true,
+        "found": false,
+        "cited": [],
+        "relevant_in_corpus": [
+          "riverside:4"
+        ],
+        "unreachable": [],
+        "precision": 0.0,
+        "recall": 0.0,
+        "exact": false
+      },
+      "answer": "The catalogue data does not contain any motors."
+    },
+    {
+      "id": "q15",
+      "type": "numeric",
+      "question": "Do you have a 5 HP air compressor?",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "harbor:13"
+        ],
+        "relevant_in_corpus": [
+          "harbor:13"
+        ],
+        "unreachable": [],
+        "precision": 1.0,
+        "recall": 1.0,
+        "exact": true
+      },
+      "answer": "Yes, we have the Aeroforge Air compressor 5 HP, part number HX-CMP-05."
+    },
+    {
+      "id": "q16",
+      "type": "semantic",
+      "question": "Show me equipment for measuring pressure.",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "harbor:9"
+        ],
+        "relevant_in_corpus": [
+          "harbor:9"
+        ],
+        "unreachable": [],
+        "precision": 1.0,
+        "recall": 1.0,
+        "exact": true
+      },
+      "answer": "Pressure gauge with dial by Brightline, part number HX-GAU-100."
+    },
+    {
+      "id": "q17",
+      "type": "numeric",
+      "question": "Which pumps need 115 V or less?",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "harbor:3",
+          "riverside:11"
+        ],
+        "relevant_in_corpus": [
+          "riverside:11",
+          "harbor:3"
+        ],
+        "unreachable": [],
+        "precision": 1.0,
+        "recall": 1.0,
+        "exact": true
+      },
+      "answer": "The pumps that need 115 V or less are the Torrent portable utility pump [harbor:3] (110 V) and the BlueRidge Pumps submersible sump pump [riverside:11] (115 V)."
+    },
+    {
+      "id": "q18",
+      "type": "unanswerable",
+      "question": "Do you sell solar panels?",
+      "score": {
+        "answerable": false,
+        "abstained": true,
+        "cited": []
+      },
+      "answer": "Solar panels are not in the catalogue data."
+    },
+    {
+      "id": "q19",
+      "type": "unanswerable",
+      "question": "What is the price of the AFT-CP-150 pump?",
+      "score": {
+        "answerable": false,
+        "abstained": true,
+        "cited": [
+          "riverside:2"
+        ]
+      },
+      "answer": "The price of the AFT-CP-150 pump is not mentioned in the catalogue data."
+    },
+    {
+      "id": "q20",
+      "type": "unanswerable",
+      "question": "Which pumps are rated above 500 V?",
+      "score": {
+        "answerable": false,
+        "abstained": true,
+        "cited": []
+      },
+      "answer": "No product in the catalogue matches above 500 v."
+    },
+    {
+      "id": "q21",
+      "type": "lookup",
+      "question": "Which motors are made by Orbit Drives?",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "harbor:6",
+          "harbor:5"
+        ],
+        "relevant_in_corpus": [
+          "harbor:5",
+          "harbor:6"
+        ],
+        "unreachable": [],
+        "precision": 1.0,
+        "recall": 1.0,
+        "exact": true
+      },
+      "answer": "Motors made by Orbit Drives include the Compact motor (HX-MTR-07) and the Gear motor 1.5 kW 1450 rpm (HX-MTR-15)."
+    },
+    {
+      "id": "q22",
+      "type": "lookup",
+      "question": "Find the 1 inch bronze gate valve.",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "riverside:8"
+        ],
+        "relevant_in_corpus": [
+          "riverside:8"
+        ],
+        "unreachable": [],
+        "precision": 1.0,
+        "recall": 1.0,
+        "exact": true
+      },
+      "answer": "The 1 inch bronze gate valve is available as part number KV-GV-100."
+    },
+    {
+      "id": "q23",
+      "type": "numeric",
+      "question": "Which items weigh more than 40 kg?",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "harbor:5"
+        ],
+        "relevant_in_corpus": [
+          "harbor:5"
+        ],
+        "unreachable": [
+          "riverside:15"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "exact": true
+      },
+      "answer": "The item weighing more than 40 kg is the Gear motor 1.5 kW 1450 rpm with part number HX-MTR-15 [harbor:5]."
+    },
+    {
+      "id": "q24",
+      "type": "semantic",
+      "question": "What can I use to move air out of a room?",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "harbor:7"
+        ],
+        "relevant_in_corpus": [
+          "harbor:7",
+          "harbor:11"
+        ],
+        "unreachable": [],
+        "precision": 1.0,
+        "recall": 0.5,
+        "exact": false
+      },
+      "answer": "You can use the axial exhaust fan [harbor:7]."
+    },
+    {
+      "id": "q25",
+      "type": "lookup",
+      "question": "What is the coil voltage of HX-SOL-24?",
+      "score": {
+        "answerable": true,
+        "found": true,
+        "cited": [
+          "harbor:4"
+        ],
+        "relevant_in_corpus": [
+          "harbor:4"
+        ],
+        "unreachable": [],
+        "precision": 1.0,
+        "recall": 1.0,
+        "exact": true
+      },
+      "answer": "The coil voltage of HX-SOL-24 is 24 V (or 24 VDC)."
+    }
+  ]
+}
