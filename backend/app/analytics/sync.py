@@ -19,6 +19,7 @@ from typing import Any
 from sqlalchemy import Engine, create_engine, delete, func, select
 
 from app.analytics.schema import product_attributes, product_issues, products
+from app.services.vocabulary import canonical_label
 
 logger = logging.getLogger("nexora.analytics")
 
@@ -86,6 +87,7 @@ def flatten(product: Mapping[str, Any]) -> tuple[dict[str, Any], list[dict[str, 
             "product_id": product_id,
             "position": position,
             "label": _text(attr.get("label")),
+            "canonical_label": canonical_label(_text(attr.get("label"))),
             "raw_value": _text(attr.get("raw_value")),
             "value": _text(attr.get("value")),
             "normalized_value": _text(attr.get("normalized_value")),

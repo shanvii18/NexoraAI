@@ -15,6 +15,7 @@ import {
 import { reviewQueue, type ValidationStatus } from "@/data/mock";
 import { useCatalogue, useReviewMutation, type LiveProduct } from "@/lib/live-data";
 import { cn } from "@/lib/utils";
+import { VocabularyPanel } from "@/components/review/VocabularyPanel";
 
 export const Route = createFileRoute("/review")({
   head: () => ({
@@ -182,6 +183,8 @@ function ReviewPage() {
       />
 
       {error && <p className="mb-4 text-sm text-destructive">Could not load the queue: {error}</p>}
+
+      {source === "live" && <VocabularyPanel />}
 
       {source === "loading" ? (
         <div className="flex items-center justify-center gap-2 py-24 text-sm text-muted-foreground">

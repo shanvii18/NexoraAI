@@ -46,6 +46,7 @@ from app.services.ingestion import (
     validate_file_size,
 )
 from app.services.normalizer import normalize_product
+from app.services.vocabulary import apply_brand_aliases
 from app.services.validation import enforce_identity_provenance, validate_product
 
 logger = logging.getLogger(__name__)
@@ -181,6 +182,15 @@ async def run_pipeline(
     from app.services import repository
 
     can_persist = persist and persistence_error is None
+    # Reviewer-approved brand aliases (controlled vocabulary); none without a database.
+    brand_aliases: dict[str, str] = {}
+    if can_persist:
+        try:
+            from app.services.vocabulary_store import load_brand_aliases
+
+            brand_aliases = await load_brand_aliases()
+        except Exception as exc:  # noqa: BLE001 — vocabulary is optional, never fail the run
+            logger.warning("Brand vocabulary not loaded: %s", exc)
     semaphore = asyncio.Semaphore(max(1, concurrency or settings.pipeline_concurrency))
 
     # Exact duplicate rows are skipped: they would cost an LLM call and create
@@ -202,6 +212,8 @@ async def run_pipeline(
             raw_product = product.model_copy(deep=True) if on_product is not None else None
             enforce_identity_provenance(product, row, mappings)
             product = validate_product(normalize_product(product))
+            if brand_aliases:
+                apply_brand_aliases(product, brand_aliases)
             product.source.source_file = safe_filename
             product.source.source_row = source_row
             product.source.source_type = file_type

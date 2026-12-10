@@ -19,16 +19,45 @@ GROUP BY COALESCE(brand_name, '(no brand)')
 ORDER BY product_count DESC, MAX(brand_name) IS NULL, brand;
 
 -- name: attribute_fill_rate
--- For each attribute label: in how many products it was extracted with a value.
+-- For each standardized attribute label ("Max pressure" and "Maximum Pressure"
+-- count together): in how many products it was extracted with a value.
 SELECT
-    a.label,
+    a.canonical_label                                                    AS label,
     COUNT(DISTINCT a.product_id)                                         AS products_with_value,
     ROUND(100.0 * COUNT(DISTINCT a.product_id) / (SELECT COUNT(*) FROM products), 1) AS fill_pct
 FROM product_attributes a
-WHERE a.label IS NOT NULL
+WHERE a.canonical_label IS NOT NULL
   AND COALESCE(a.normalized_value, a.value, a.raw_value) IS NOT NULL
-GROUP BY a.label
-ORDER BY products_with_value DESC, a.label;
+GROUP BY a.canonical_label
+ORDER BY products_with_value DESC, a.canonical_label;
+
+-- name: label_spellings
+-- Raw labels that were standardized to the same name: where suppliers and the
+-- model disagree on wording.
+SELECT
+    canonical_label,
+    COUNT(DISTINCT label)                                                AS spellings,
+    MIN(label)                                                           AS example_a,
+    MAX(label)                                                           AS example_b
+FROM product_attributes
+WHERE canonical_label IS NOT NULL
+GROUP BY canonical_label
+HAVING COUNT(DISTINCT label) > 1
+ORDER BY spellings DESC, canonical_label;
+
+-- name: brand_spellings
+-- Manufacturers whose products carry more than one brand spelling: candidates
+-- for an approved brand alias (see /api/vocabulary/suggestions).
+SELECT
+    manufacturer_name,
+    COUNT(DISTINCT brand_name)                                           AS spellings,
+    MIN(brand_name)                                                      AS example_a,
+    MAX(brand_name)                                                      AS example_b
+FROM products
+WHERE manufacturer_name IS NOT NULL AND brand_name IS NOT NULL
+GROUP BY manufacturer_name
+HAVING COUNT(DISTINCT brand_name) > 1
+ORDER BY spellings DESC, manufacturer_name;
 
 -- name: top_issues
 -- The most frequent validation problems: what to fix upstream first.

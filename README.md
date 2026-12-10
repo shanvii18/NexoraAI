@@ -167,6 +167,29 @@ $env:ANALYTICS_DATABASE_URL="postgresql+psycopg://nexora:nexora@localhost:5432/n
 .venv\Scripts\python.exe -m app.analytics.sync
 ```
 
+## 15. Controlled vocabulary (labels and brands)
+
+The same thing arrives under different names: `Max pressure` / `Maximum Pressure`, `BlueRidge` / `BlueRidge Pumps`.
+
+- **Labels** are standardized automatically for reporting: abbreviations are expanded and a small synonym table is applied. Distinct quantities stay apart (`Coil Voltage` ≠ `Voltage`). The original label stays on the product as evidence.
+- **Brands are identity data, so nothing is merged automatically.** `GET /api/vocabulary/suggestions` proposes merges: same manufacturer and one name extends the other, or names that differ only in case, punctuation or a legal suffix. A reviewer approves on the Review page. The approved alias then updates stored products (each records a warning) and applies to every future run.
+- Tested end to end on the sample catalogue: run → suggestion → approve → stored product updated → next run uses the alias.
+
+## How large a catalogue can it handle?
+
+| Limit | Value | Where it comes from |
+|---|---|---|
+| File size | 25 MB per upload | `MAX_UPLOAD_SIZE_BYTES` |
+| Rows per run | 200 by default, 50 on the free public demo | `MAX_ROWS_PER_RUN` (raise it for your own deployment) |
+| Our own code (parse, map, normalize, validate), no LLM | **10,000 rows in 9.1 s (1,101 rows/s)**; 2,000 rows in 1.7 s | `scripts/benchmark.py --rows 10000 --latency-ms 0` → [`results/benchmark_capacity_10000.json`](results/benchmark_capacity_10000.json) (persistence off) |
+| The LLM step | One Gemini call per row, 4 at a time. At the measured free-tier median of 7.5-8 s per call, that is about **0.5 rows/s, so 1,000 rows take about 35 minutes** | `results/metrics.json` latency × `PIPELINE_CONCURRENCY` |
+
+**So the bottleneck is the LLM, not the code.** On the free tier, the daily request quota runs out long before the code does: in this project it ran out after roughly 55 calls in one day. Ways to process large catalogues:
+- Split them into runs of up to `MAX_ROWS_PER_RUN`.
+- Use queue mode to spread runs across workers (5.43× with 8 workers, simulated).
+- Use a paid Gemini tier.
+- Next step in code: send several rows per LLM call.
+
 ---
 
 # Architecture
@@ -337,6 +360,8 @@ GET  /api/export/delivery           CSV or JSON export
 POST /api/ask                       RAG answer with cited products
 POST /api/agent                     tool-calling agent answer with tool trace
 POST /api/jobs, GET /api/jobs/{id}  queue mode: upload to S3, enqueue, poll status
+GET  /api/vocabulary/suggestions    brand merges and label groups to standardize
+GET|POST /api/vocabulary/brands     approved brand aliases (POST: reviewer)
 POST /api/auth/login, GET /api/auth/me, GET|POST /api/auth/users
 GET  /api/config                    non-secret runtime configuration
 GET  /health, /health/db            liveness and database checks
@@ -358,6 +383,7 @@ python tests\validate_auth.py           # hashing, JWT, roles, audit trail, rate
 python tests\validate_agent.py          # tools, agent loop, grounding, step limit (model faked)
 python tests\validate_cloud.py          # S3 -> SQS -> worker on moto, DLQ, idempotency
 python tests\validate_analytics.py      # Alembic vs schema, sync, sql/analytics.sql answers
+python tests\validate_vocabulary.py     # label standardization, brand suggestions, approval loop
 
 cd ..
 python eval\test_scoring.py               # evaluation scoring rules
@@ -453,7 +479,7 @@ Work splits evenly (2 jobs each at 8 workers). Scaling is sub-linear: the ideal 
 
 [`scripts/analytics_report.py`](scripts/analytics_report.py) runs every query over the 25 products of the frozen extraction run → [`results/analytics_report.md`](results/analytics_report.md). Three findings that point to next steps:
 - **Model confidence is a weak quality signal:** 24 of 25 products scored ≥ 0.9, yet 5 of those 24 still needed review. Routing uses validation rules, not confidence.
-- **Labels and brands need a controlled vocabulary:** `Max pressure` / `Maximum Pressure` and `BlueRidge` / `BlueRidge Pumps` count as different values. This motivates the LOV item on the roadmap.
+- **Labels and brands needed a controlled vocabulary:** `Max pressure` / `Maximum Pressure` and `BlueRidge` / `BlueRidge Pumps` counted as different values. Section 15 now fixes this. Labels merge automatically (4 label pairs in this catalogue). The BlueRidge case is suggested to a reviewer, because both rows share the manufacturer "BlueRidge Pumps".
 - **Most common problems:** a missing manufacturer name or part number (2 each), and units the normalizer could not read (`56C frame`, `200  C`).
 
 ---
@@ -470,10 +496,11 @@ Work splits evenly (2 jobs each at 8 workers). Scaling is sub-linear: the ideal 
 - [x] Tool-calling catalogue agent (Gemini function calling + LangGraph), evaluated against RAG
 - [x] Event-driven ingestion: S3 → SQS → workers with DLQ, Terraform, scaling benchmark (tested on moto)
 - [x] PostgreSQL analytics: SQLAlchemy schema, Alembic migrations, idempotent sync, tested SQL reports
+- [x] Controlled vocabulary: automatic label standardization, reviewer-approved brand aliases
+- [ ] Value vocabularies (e.g. `SS` / `St. Steel` → `Stainless Steel`); several rows per LLM call for large catalogues
 
 ### Next
 
-- [ ] Controlled-vocabulary (LOV) normalization, e.g. `SS` / `St. Steel` → `Stainless Steel`
 - [ ] Unit conversion between equivalent units (e.g. `1 cm` → `10 mm`)
 - [ ] Metabase dashboard on the analytics tables
 - [ ] Airflow DAG orchestration

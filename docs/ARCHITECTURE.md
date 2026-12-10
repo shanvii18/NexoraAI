@@ -39,6 +39,7 @@ Solid paths are always on. Dashed paths are off by default and need configuratio
 | Provenance | `services/validation.py` (rule added after the evaluation) | Identity values the model filled in for a **blank** supplier column are removed and turned into a warning (the model once copied the brand into a missing manufacturer) |
 | Normalize | `services/normalizer.py` | Units to a canonical spelling (`230V → 230 V`, `lbs → lb`) |
 | Validate | `services/validation.py` | Missing identity fields → `NEEDS_REVIEW`; unreadable units → `WARNING`; otherwise `VALID`. Review routing uses these rules, **not** model confidence |
+| Vocabulary | `services/vocabulary.py` | Reviewer-approved brand aliases are applied (with a warning); labels are standardized where they are reported |
 | Persist | `services/repository.py` | `StoredProduct` (product + raw supplier row + review record) in MongoDB |
 
 The run executes as a background task; the UI polls run status. A human review (approve / correct / reject) is stored on the product together with `reviewed_by`.
