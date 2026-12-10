@@ -33,3 +33,6 @@ numpy>=2.0.0,<3.0.0
 
 # Authentication: signed JWT access tokens (passwords use stdlib scrypt)
 PyJWT>=2.10.0,<3.0.0
+
+# Event-driven ingestion (S3 -> SQS -> worker); endpoint from AWS_ENDPOINT_URL
+boto3>=1.40.0,<2.0.0

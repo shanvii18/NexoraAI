@@ -187,3 +187,19 @@ Each entry: **what** we chose, **why**, and the **trade-off**. Newest phase at t
 - **Why:** RAG can only answer from the top-k retrieved products, so "how many need review?", "which brand has the most?" or "what is the status of the lightest pump?" are out of its reach. The agent picks the steps; code does the counting and comparing, which the RAG evaluation showed the model gets wrong.
 - **Safety rails:** at most 8 model calls per question; a plain-text reply gets one nudge to call `final_answer`; product ids in the answer must have appeared in a tool result during the run, otherwise they are removed and reported; unknown tools or bad arguments become error results the model can recover from, never exceptions.
 - **Trade-off:** 2-5 model calls per question instead of 1, so slower and more quota per question. The Ask page therefore keeps "Quick answer (RAG)" as the default and offers the agent as a second mode. Evaluated against RAG on the same questions (`eval/agent/`).
+
+### D36. Queue mode: S3 → SQS → workers, beside the in-process pipeline
+- **What:** `POST /api/jobs` uploads the catalogue to S3, records a job and sends an SQS message; `python -m app.worker` processes messages with the existing pipeline. A message is deleted only after success; failures are redelivered and land in a dead-letter queue after 3 deliveries; a duplicate delivery of a finished job is skipped. All AWS calls go through boto3 with the endpoint from `AWS_ENDPOINT_URL`.
+- **Why:** the in-process background task dies with the API process and cannot spread work across machines. A queue gives retries, a DLQ for poison files and horizontal scaling by adding workers.
+- **Testing:** moto (in-process AWS emulator) in CI and in `validate_cloud.py`; LocalStack for manual runs. No AWS account is used and nothing is deployed to AWS.
+- **Trade-off:** more moving parts (bucket, queue, worker process) and at-least-once delivery, which forces idempotent processing. It stays off by default; the free Render demo keeps the simpler in-process path.
+
+### D37. Terraform for the queue infrastructure, validated in CI only
+- **What:** `infra/terraform` defines the bucket (public access blocked, SSE, uploads expire after 30 days), queue (long polling, 15 min visibility timeout), DLQ redrive and an IAM policy limited to the five S3/SQS actions the code uses. It targets LocalStack by default (`use_localstack = true`).
+- **Why:** reviewable, repeatable infrastructure instead of console clicks; least privilege is visible in code.
+- **Trade-off:** CI runs `fmt -check` and `validate` but never `apply` (no account, zero cost), so provider-side errors such as name collisions would only show on a real apply.
+
+### D38. Scaling measured with simulated LLM latency, quota not modelled
+- **What:** `scripts/scaling_benchmark.py` drains 16 catalogues with 1/2/4/8 thread workers through the real queue code on moto; result 5.43× at 8 workers.
+- **Why:** shows the queue spreads work evenly and how much per-job overhead limits speedup, for free and repeatably.
+- **Trade-off:** it is not an end-to-end production number: the Gemini free-tier quota would cap real throughput long before 8 workers, and moto has no network latency. Both caveats are written into `results/scaling.json`.

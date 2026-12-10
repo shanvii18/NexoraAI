@@ -1,0 +1,71 @@
+{
+  "generated_at": "2026-12-09T19:43:22+00:00",
+  "commit": "8abe1f9",
+  "machine": "Windows 10, 12 logical CPUs, Python 3.11.9",
+  "setup": {
+    "jobs": 16,
+    "rows_per_catalogue": 14,
+    "simulated_llm_latency_s_per_row": 0.2,
+    "pipeline_row_concurrency": 4,
+    "aws": "moto in-process (no network)",
+    "workers_are": "threads in one process"
+  },
+  "caveats": [
+    "LLM latency is SIMULATED (time.sleep), not measured from Gemini.",
+    "The Gemini request quota is not modelled; on the free tier it caps throughput long before 8 workers.",
+    "moto has no network latency, so real S3/SQS calls would add a little per job."
+  ],
+  "results": [
+    {
+      "workers": 1,
+      "seconds": 14.11,
+      "jobs_per_minute": 68.0,
+      "jobs_per_worker": [
+        16
+      ],
+      "speedup": 1.0,
+      "efficiency": 1.0
+    },
+    {
+      "workers": 2,
+      "seconds": 6.95,
+      "jobs_per_minute": 138.2,
+      "jobs_per_worker": [
+        8,
+        8
+      ],
+      "speedup": 2.03,
+      "efficiency": 1.01
+    },
+    {
+      "workers": 4,
+      "seconds": 4.28,
+      "jobs_per_minute": 224.3,
+      "jobs_per_worker": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "speedup": 3.3,
+      "efficiency": 0.82
+    },
+    {
+      "workers": 8,
+      "seconds": 2.6,
+      "jobs_per_minute": 369.4,
+      "jobs_per_worker": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "speedup": 5.43,
+      "efficiency": 0.68
+    }
+  ]
+}
