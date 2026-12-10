@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import ask, auth, extraction, health, ingestion, jobs, mapping, pipeline
+from app.api.routes import ask, auth, extraction, health, ingestion, jobs, mapping, pipeline, vocabulary
 from app.core.config import settings
 from app.core.database import close_mongo_connection, connect_to_mongo, diagnose_database
 from app.core.security import check_secret
@@ -37,6 +37,9 @@ async def lifespan(_app: FastAPI):
     diagnosis = await diagnose_database()  # one startup check, visible in the host's logs
     if diagnosis.ok:
         logger.info("MongoDB connected (database %r)", settings.mongodb_database)
+        from app.services.vocabulary_store import ensure_vocabulary_indexes
+
+        await ensure_vocabulary_indexes()
         if settings.auth_enabled:
             from app.services.users import bootstrap_users, ensure_user_indexes
 
@@ -72,3 +75,4 @@ app.include_router(pipeline.router)
 app.include_router(ask.router)
 app.include_router(auth.router)
 app.include_router(jobs.router)
+app.include_router(vocabulary.router)

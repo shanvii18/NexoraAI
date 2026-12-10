@@ -53,6 +53,8 @@ product_attributes = Table(
     Column("product_id", String(64), ForeignKey("products.product_id", ondelete="CASCADE"), nullable=False, index=True),
     Column("position", Integer, nullable=False),
     Column("label", String(255), nullable=True, index=True),
+    # Standardized label (app.services.vocabulary); added in migration 0002.
+    Column("canonical_label", String(255), nullable=True, index=True),
     Column("raw_value", Text, nullable=True),
     Column("value", Text, nullable=True),
     Column("normalized_value", Text, nullable=True),

@@ -79,6 +79,7 @@ def product(pid: str, brand: str | None, status: str, confidence: float | None, 
 
 VOLT = {"label": "Voltage", "raw_value": "230V", "value": "230", "normalized_value": "230 V", "uom": "V", "status": "EXTRACTED", "confidence": 0.95, "is_valid": True}
 POWER = {"label": "Power", "raw_value": "1.5kW", "value": "1.5", "uom": "kW", "status": "EXTRACTED", "confidence": 0.8, "is_valid": True}
+POWER_RATING = {**POWER, "label": "Power Rating"}  # standardizes to "Power"
 EMPTY = {"label": "Pressure", "raw_value": None, "value": None, "status": "MISSING"}
 
 CATALOGUE = [
@@ -86,7 +87,7 @@ CATALOGUE = [
     product("p2", "Acme", "VALID", 0.92, False, attributes=[VOLT]),
     product("p3", "Acme", "NEEDS_REVIEW", 0.55, True, attributes=[EMPTY], missing=["manufacturer_name"],
             review={"action": "approve", "reviewed_by": "rev@example.com", "reviewed_at": "2026-12-10T09:00:00Z"}),
-    product("p4", "Brightline", "WARNING", 0.75, True, attributes=[POWER], warnings=["Temperature unit not recognised"]),
+    product("p4", "Brightline", "WARNING", 0.75, True, attributes=[POWER_RATING], warnings=["Temperature unit not recognised"]),
     product("p5", None, "NEEDS_REVIEW", None, True, missing=["manufacturer_name", "brand_name"]),
 ]
 
@@ -96,6 +97,7 @@ def check_flatten() -> None:
     check(row["part_number"] == "MPN-p3" and row["review_action"] == "approve", "flatten: identity and review copied")
     check(row["reviewed_at"] == datetime(2026, 12, 10, 9, tzinfo=timezone.utc), "flatten: ISO review time parsed")
     check([a["position"] for a in attrs] == [0] and attrs[0]["label"] == "Pressure", "flatten: attributes keep order")
+    check(flatten(CATALOGUE[3])[1][0]["canonical_label"] == "Power", "flatten: label standardized, raw label kept")
     check(issues == [{"product_id": "p3", "kind": "missing_field", "detail": "manufacturer_name"}], "flatten: issues by kind")
     print("PASS flatten: product, attributes and issues")
 
@@ -142,7 +144,7 @@ def rows(engine: Engine, sql: str) -> list[tuple[Any, ...]]:
 
 def check_queries(engine: Engine) -> None:
     queries = load_queries()
-    expected_names = {"status_by_brand", "attribute_fill_rate", "top_issues", "confidence_bands", "review_activity", "review_backlog"}
+    expected_names = {"status_by_brand", "attribute_fill_rate", "top_issues", "confidence_bands", "review_activity", "review_backlog", "label_spellings", "brand_spellings"}
     check(set(queries) == expected_names, f"queries in analytics.sql: {sorted(queries)}")
 
     check(
@@ -150,7 +152,9 @@ def check_queries(engine: Engine) -> None:
         == [("Acme", 3, 2, 1, 0, 66.7), ("Brightline", 1, 0, 0, 1, 0.0), ("(no brand)", 1, 0, 1, 0, 0.0)],
         "status_by_brand",
     )
-    check(rows(engine, queries["attribute_fill_rate"]) == [("Power", 2, 40.0), ("Voltage", 2, 40.0)], "attribute_fill_rate skips empty values")
+    check(rows(engine, queries["attribute_fill_rate"]) == [("Power", 2, 40.0), ("Voltage", 2, 40.0)], "attribute_fill_rate merges spellings, skips empty values")
+    check(rows(engine, queries["label_spellings"]) == [("Power", 2, "Power", "Power Rating")], "label_spellings")
+    check(rows(engine, queries["brand_spellings"]) == [], "brand_spellings: no manufacturer has two brand spellings")
     issues = rows(engine, queries["top_issues"])
     check(issues[0] == ("missing_field", "manufacturer_name", 2) and len(issues) == 3, f"top_issues: {issues}")
     bands = {r[0]: r[1:] for r in rows(engine, queries["confidence_bands"])}

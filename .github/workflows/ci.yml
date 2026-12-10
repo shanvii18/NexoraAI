@@ -66,6 +66,8 @@ jobs:
         run: python tests/validate_cloud.py
       - name: Analytics checks (Alembic, sync, sql/analytics.sql on SQLite + PostgreSQL)
         run: python tests/validate_analytics.py
+      - name: Vocabulary checks (label standardization, brand suggestions, approval loop)
+        run: python tests/validate_vocabulary.py
       - name: Benchmark (simulated LLM latency)
         working-directory: .
         run: python scripts/benchmark.py --label ci --rows 50

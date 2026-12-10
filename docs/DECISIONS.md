@@ -209,3 +209,15 @@ Each entry: **what** we chose, **why**, and the **trade-off**. Newest phase at t
 - **Why:** the nested product document suits MongoDB and the LLM schema, but questions like "fill rate per attribute" or "issues per brand" are natural joins and GROUP BYs. A flat SQL copy also plugs into BI tools (Metabase) without touching the app.
 - **Testing:** `validate_analytics.py` checks the migration against the schema (Alembic `compare_metadata`), sync idempotency and the exact answer of every query. It runs on SQLite locally and on a PostgreSQL 16 service in CI.
 - **Trade-off:** two stores can disagree between syncs (eventual consistency). The SQL side is read-only and rebuilt from Mongo, so a bad sync is fixed by re-running it. Queries stick to portable SQL (no `FILTER`, `ROUND` on `NUMERIC`), giving up some PostgreSQL-only features.
+
+### D40. Controlled vocabulary: labels automatic, brands only with approval
+- **What:** `app/services/vocabulary.py` standardizes attribute labels (abbreviations + a synonym table) and suggests brand merges. Approved brand aliases live in a Mongo `vocabulary` collection, are applied in the pipeline after validation, and update already stored products. Every brand change adds a warning to the product. The SQL copy gains `product_attributes.canonical_label` (Alembic migration 0002).
+- **Why:** the analytics showed the same attribute and brand split under different spellings, so fill rates and per-brand counts were wrong.
+- **Why labels are not overwritten on the product:** the label is evidence of what the supplier or model wrote. The `Product` schema is also sent to Gemini, so a new field would change what the model is asked to fill. And the frozen RAG evaluation caches are keyed by product text. So the standardized label is derived where it is used (SQL, suggestions).
+- **Why brands need approval:** a brand is identity data, and a wrong merge silently corrupts records. Suggestions need evidence (same manufacturer, one name extends the other, or a case/punctuation/legal-suffix variant). A shared first word across different manufacturers is not suggested.
+- **Trade-off:** synonyms are a hand-maintained list (conservative: `Pressure Rating` is not assumed to mean `Maximum Pressure`), and someone has to review the suggestions.
+
+### D41. Catalogue size: measure our code separately from the LLM
+- **What:** `scripts/benchmark.py --rows 10000 --latency-ms 0` measures the pipeline without the LLM: 10,000 rows in 9.1 s. The README states the LLM-bound throughput separately, from measured call latency.
+- **Why:** "how big a catalogue" has two answers. The code handles thousands of rows per second; the LLM step (one call per row, free-tier quota) limits real throughput to roughly 0.5 rows/s. Mixing them would overstate capacity.
+- **Trade-off:** the 10,000-row number excludes MongoDB writes and the LLM; it is the code's ceiling, not an end-to-end figure.

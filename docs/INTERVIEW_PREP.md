@@ -17,7 +17,13 @@ Because I measured it. The raw model scored about 74% attribute F1; the rules la
 Hand-labelled gold data (27 rows from two catalogues, one held out), a scoring script with its own unit tests, and **frozen predictions**: the model's raw outputs are saved, and `--rescore` recomputes every metric from them with no API calls. CI re-scores and fails if a committed metric changes. I also report the limits: it is a small sample (one error moves a metric 1-4 points), and two runs on the same day differ because LLM output varies.
 
 **3. What would you do with more time?**
-A controlled vocabulary for labels and brands. The SQL analytics showed `Max pressure` vs `Maximum Pressure` and `BlueRidge` vs `BlueRidge Pumps`. I would also add conversion between equivalent units, PDF ingestion, and a larger labelled set.
+Send several rows per LLM call (the LLM is the throughput limit), add value vocabularies (`SS` → `Stainless Steel`), conversion between equivalent units, PDF ingestion, and a larger labelled set.
+
+**3b. Tell me about a feature that came from your own data.**
+The SQL analytics showed `Max pressure` vs `Maximum Pressure` and `BlueRidge` vs `BlueRidge Pumps` counted as different things. So I added a controlled vocabulary. Labels are standardized automatically, because that changes no value. Brands are identity data, so the system only suggests a merge when there is evidence (same manufacturer, one name extends the other) and a reviewer approves it. The approval updates stored products with a warning and applies to future runs.
+
+**3c. How big a catalogue can it process?**
+Two answers. Our code (parse, map, normalize, validate) did 10,000 rows in 9.1 s. The LLM step is one call per row, 4 at a time, at about 8 s each on the free tier: roughly 0.5 rows/s, so about 35 minutes per 1,000 rows, and the free daily quota runs out first. So: runs capped by `MAX_ROWS_PER_RUN`, queue mode to spread them, and batching rows per call as the next optimization.
 
 ## LLM engineering
 
