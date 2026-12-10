@@ -203,3 +203,9 @@ Each entry: **what** we chose, **why**, and the **trade-off**. Newest phase at t
 - **What:** `scripts/scaling_benchmark.py` drains 16 catalogues with 1/2/4/8 thread workers through the real queue code on moto; result 5.43× at 8 workers.
 - **Why:** shows the queue spreads work evenly and how much per-job overhead limits speedup, for free and repeatably.
 - **Trade-off:** it is not an end-to-end production number: the Gemini free-tier quota would cap real throughput long before 8 workers, and moto has no network latency. Both caveats are written into `results/scaling.json`.
+
+### D39. PostgreSQL as an analytics copy, MongoDB stays the source of truth
+- **What:** SQLAlchemy Core tables (`products`, `product_attributes`, `product_issues`), an Alembic migration, an idempotent sync from MongoDB, and reporting queries in `sql/analytics.sql`.
+- **Why:** the nested product document suits MongoDB and the LLM schema, but questions like "fill rate per attribute" or "issues per brand" are natural joins and GROUP BYs. A flat SQL copy also plugs into BI tools (Metabase) without touching the app.
+- **Testing:** `validate_analytics.py` checks the migration against the schema (Alembic `compare_metadata`), sync idempotency and the exact answer of every query. It runs on SQLite locally and on a PostgreSQL 16 service in CI.
+- **Trade-off:** two stores can disagree between syncs (eventual consistency). The SQL side is read-only and rebuilt from Mongo, so a bad sync is fixed by re-running it. Queries stick to portable SQL (no `FILTER`, `ROUND` on `NUMERIC`), giving up some PostgreSQL-only features.
