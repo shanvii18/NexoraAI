@@ -4,8 +4,8 @@
 # Default target is LocalStack (free, local): `terraform apply` creates the
 # same resources the worker code expects, on http://localhost:4566.
 # Set use_localstack=false to target a real AWS account. This project has
-# only been validated with `terraform validate` in CI and LocalStack/moto
-# locally; it is not deployed to AWS.
+# only been checked with `terraform validate` in CI (the app code is tested
+# on moto); it has not been applied to AWS.
 
 terraform {
   required_version = ">= 1.6"

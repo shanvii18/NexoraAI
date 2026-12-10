@@ -149,7 +149,7 @@ For large or many catalogues, `POST /api/jobs` stores the file in **S3**, puts a
 
 - **At-least-once safe:** a message is deleted only after success. A failure is retried by SQS, and after 3 deliveries it moves to a **dead-letter queue**. A duplicate delivery of a finished job is skipped.
 - **Infrastructure as code:** [`infra/terraform`](infra/) defines the bucket (private, encrypted, uploads expire), queue, DLQ and a least-privilege IAM policy. CI runs `terraform fmt` and `validate`.
-- **Tested locally only:** the code uses boto3 with the endpoint from `AWS_ENDPOINT_URL`. It is tested in CI against **moto** (in-process AWS emulator) and runs against **LocalStack**; it is not deployed to AWS. Off by default; the normal `/api/pipeline/run` path is unchanged.
+- **Tested locally only:** the code uses boto3 with the endpoint from `AWS_ENDPOINT_URL`. It is tested in CI against **moto** (in-process AWS emulator) and is written to run on **LocalStack** through the same setting (not yet run on LocalStack); it is not deployed to AWS. Off by default; the normal `/api/pipeline/run` path is unchanged.
 
 ## 14. SQL analytics (PostgreSQL)
 
@@ -183,7 +183,13 @@ flowchart LR
     DB --> REV["Review Queue<br/>approve / correct / reject"]
     DB --> EXP["Export<br/>CSV / JSON"]
     DB --> STATS["/api/stats<br/>dashboard"]
+    DB --> RAG["Ask: hybrid RAG<br/>BM25 + embeddings, LangGraph"]
+    DB --> AGENT["Agent: Gemini tool calling<br/>LangGraph loop"]
+    DB -.->|sync| PG[("PostgreSQL<br/>analytics SQL")]
+    API -.->|queue mode| S3[("S3 upload")] -.-> SQS["SQS + DLQ"] -.-> W["Workers<br/>python -m app.worker"] -.-> EXT
 ```
+
+Dashed paths are optional (off by default). Deeper walkthrough: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ---
 
@@ -193,9 +199,12 @@ flowchart LR
 |---|---|
 | Frontend | React 19, TypeScript (strict), TanStack Start / Router / Query, Vite, Tailwind CSS 4, shadcn/ui (Radix), Lucide Icons |
 | Backend | Python 3.11, FastAPI, Pydantic v2, Pandas, openpyxl, asyncio |
-| AI | Google Gemini API (`google-genai` SDK), schema-constrained JSON output |
-| Database | MongoDB (async PyMongo), MongoDB Atlas free tier in production |
-| DevOps | Docker, Docker Compose, GitHub Actions CI, Render (API), Vercel (frontend) |
+| AI | Google Gemini API (`google-genai` SDK): schema-constrained JSON, function calling, `gemini-embedding-001` |
+| RAG / agents | LangGraph workflows, LangChain retriever interface, optional LangSmith tracing, BM25 + vector hybrid search (NumPy) |
+| Security | JWT (PyJWT), scrypt password hashing, role-based access, per-IP rate limiting |
+| Database | MongoDB (async PyMongo; Atlas free tier in production); PostgreSQL analytics copy (SQLAlchemy, Alembic) |
+| Cloud | AWS S3 + SQS via boto3 (tested on moto, LocalStack-compatible), Terraform |
+| DevOps | Docker, Docker Compose, GitHub Actions CI (MongoDB + PostgreSQL service containers, Terraform validate), Render (API), Vercel (frontend) |
 
 ---
 
@@ -205,23 +214,31 @@ flowchart LR
 NexoraAI/
 ├── backend/
 │   ├── app/
-│   │   ├── api/routes/      # health.py (health, /api/config), pipeline.py (run, products, review, stats, export)
-│   │   ├── core/            # config.py (settings from env), database.py (MongoDB client)
-│   │   ├── models/          # Pydantic models: ingestion, mapping, product (Product, StoredProduct, ReviewRecord)
-│   │   ├── services/        # ingestion, column_mapper, gemini, normalizer, validation, pipeline, repository, delivery
+│   │   ├── api/routes/      # health, pipeline, ask (RAG + agent), auth, jobs (queue mode)
+│   │   ├── agent/           # catalogue tools + LangGraph tool-calling loop
+│   │   ├── analytics/       # SQL schema + Mongo -> SQL sync
+│   │   ├── cloud/           # S3 / SQS wrappers, job records, worker logic
+│   │   ├── core/            # config, database, security (JWT, scrypt), rate_limit, tracing
+│   │   ├── models/          # Pydantic models: ingestion, mapping, product, user
+│   │   ├── rag/             # documents, filters, hybrid retrieval, LangGraph RAG workflow
+│   │   ├── services/        # ingestion, column_mapper, gemini, normalizer, validation, pipeline, repository, users
+│   │   ├── worker.py        # queue worker: python -m app.worker
 │   │   └── main.py
+│   ├── migrations/          # Alembic (analytics tables)
 │   ├── tests/               # validate_*.py check scripts (run in CI)
 │   ├── Dockerfile
 │   └── requirements*.txt
 ├── src/
 │   ├── components/          # layout, dashboard, shadcn/ui
 │   ├── lib/                 # api.ts (HTTP client), live-data.ts (React Query hooks)
-│   └── routes/              # index (dashboard), story, ingestion, products, review, evaluation, export, settings
+│   └── routes/              # index (dashboard), story, ingestion, products, review, ask, login, evaluation, export, settings
 ├── public/samples/          # sample supplier catalogue
-├── eval/                    # evaluation: labelled data, gold labels, run_eval.py, scoring + tests
-├── scripts/benchmark.py     # throughput benchmark → results/
-├── results/                 # metrics.json / metrics.md (evaluation), benchmark outputs
-├── docs/                    # DECISIONS.md, DEPLOY.md
+├── eval/                    # extraction eval + rag/ and agent/ question sets, scoring + tests
+├── scripts/                 # benchmark, scaling_benchmark, analytics_report → results/
+├── results/                 # metrics, predictions, benchmark and scaling outputs, archived runs
+├── infra/terraform/         # S3, SQS + DLQ, IAM policy (LocalStack by default)
+├── sql/analytics.sql        # reporting queries over the PostgreSQL copy
+├── docs/                    # ARCHITECTURE, DECISIONS, DEPLOY, INTERVIEW_PREP
 ├── docker-compose.yml
 ├── render.yaml
 └── .github/workflows/ci.yml
@@ -317,6 +334,10 @@ GET  /api/products/{id}             one product with its supplier row
 POST /api/products/{id}/review      approve / correct / reject
 GET  /api/stats                     dashboard metrics + recent runs
 GET  /api/export/delivery           CSV or JSON export
+POST /api/ask                       RAG answer with cited products
+POST /api/agent                     tool-calling agent answer with tool trace
+POST /api/jobs, GET /api/jobs/{id}  queue mode: upload to S3, enqueue, poll status
+POST /api/auth/login, GET /api/auth/me, GET|POST /api/auth/users
 GET  /api/config                    non-secret runtime configuration
 GET  /health, /health/db            liveness and database checks
 ```
@@ -332,6 +353,11 @@ python tests\validate_mapping.py
 python tests\validate_extraction.py     # Gemini fallback logic tested with a fake client
 python tests\validate_pipeline.py       # MongoDB tests skip if no database is running
 python tests\validate_features.py       # normalizer, review, stats, export, DB diagnostics
+python tests\validate_rag.py            # retrieval, filters, LangGraph citation guard (LLM faked)
+python tests\validate_auth.py           # hashing, JWT, roles, audit trail, rate limits
+python tests\validate_agent.py          # tools, agent loop, grounding, step limit (model faked)
+python tests\validate_cloud.py          # S3 -> SQS -> worker on moto, DLQ, idempotency
+python tests\validate_analytics.py      # Alembic vs schema, sync, sql/analytics.sql answers
 
 cd ..
 python eval\test_scoring.py               # evaluation scoring rules
@@ -352,7 +378,7 @@ Every number here is produced by a script in this repo and saved in [`results/`]
 | Unit normalization test cases | — | 18 / 18 pass | `backend/tests/validate_features.py` |
 | Sample catalogue (14 rows) | — | 13 processed, 1 duplicate skipped; 10 VALID, 2 NEEDS_REVIEW, 1 WARNING | `validate_features.py` (offline extractor) |
 
-The benchmark's extractor is **simulated** (`time.sleep`), not a real Gemini call, so runs are repeatable and free.
+The benchmark's extractor is **simulated** (`time.sleep`), not a real Gemini call, so runs are repeatable and free. Re-run: `backend\.venv\Scripts\python.exe scripts\benchmark.py --label mine`
 
 ### Accuracy (real Gemini, hand-labelled data)
 
@@ -430,8 +456,6 @@ Work splits evenly (2 jobs each at 8 workers). Scaling is sub-linear: the ideal 
 - **Labels and brands need a controlled vocabulary:** `Max pressure` / `Maximum Pressure` and `BlueRidge` / `BlueRidge Pumps` count as different values. This motivates the LOV item on the roadmap.
 - **Most common problems:** a missing manufacturer name or part number (2 each), and units the normalizer could not read (`56C frame`, `200  C`).
 
-Re-run: `backend\.venv\Scripts\python.exe scripts\benchmark.py --label mine`
-
 ---
 
 # Roadmap
@@ -444,7 +468,7 @@ Re-run: `backend\.venv\Scripts\python.exe scripts\benchmark.py --label mine`
 - [x] "Ask your catalogue": hybrid RAG + LangGraph workflow with citation checks, evaluated on dev and held-out questions
 - [x] JWT sign-in with roles, reviewer audit trail, per-IP rate limits
 - [x] Tool-calling catalogue agent (Gemini function calling + LangGraph), evaluated against RAG
-- [x] Event-driven ingestion: S3 → SQS → workers with DLQ, Terraform, scaling benchmark (moto / LocalStack)
+- [x] Event-driven ingestion: S3 → SQS → workers with DLQ, Terraform, scaling benchmark (tested on moto)
 - [x] PostgreSQL analytics: SQLAlchemy schema, Alembic migrations, idempotent sync, tested SQL reports
 
 ### Next
@@ -459,7 +483,7 @@ Re-run: `backend\.venv\Scripts\python.exe scripts\benchmark.py --label mine`
 
 NEXORA aims to become an AI-native product intelligence layer for industrial commerce, helping organizations transform fragmented supplier information into standardized, trusted, machine-readable product data.
 
-Design decisions: [`docs/DECISIONS.md`](docs/DECISIONS.md)
+Further reading: [architecture](docs/ARCHITECTURE.md) · [design decisions](docs/DECISIONS.md) · [deployment](docs/DEPLOY.md) · [interview prep](docs/INTERVIEW_PREP.md) · [resume bullets](RESUME_BULLETS.md)
 
 ---
 
