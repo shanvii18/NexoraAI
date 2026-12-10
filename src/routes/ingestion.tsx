@@ -14,6 +14,7 @@ import {
 import { AppShell, PageHeader } from "@/components/layout/AppShell";
 import { pipelineStages } from "@/data/mock";
 import { cn } from "@/lib/utils";
+import { useAuthConfig, useSession } from "@/lib/auth";
 import {
   API_BASE,
   BackendNotConfiguredError,
@@ -193,6 +194,7 @@ function IngestionPage() {
       />
 
       <BackendNotice status={backend} />
+      <SignInNotice />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hairline bg-surface p-4">
         <div className="min-w-0">
@@ -533,5 +535,26 @@ function RunSummary({ result, sourceName }: { result: PipelineResult; sourceName
         </div>
       )}
     </section>
+  );
+}
+
+/** With authentication on, enrichment needs a reviewer: say so before the click. */
+function SignInNotice() {
+  const config = useAuthConfig();
+  const session = useSession();
+  if (!config?.auth_enabled || session) return null;
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[color-mix(in_oklab,var(--warning)_35%,transparent)] p-4 text-sm">
+      <span>
+        Running enrichment uses the AI quota, so it needs a reviewer account.
+        {config.demo_login ? " A public demo account is on the sign-in page." : ""}
+      </span>
+      <Link
+        to="/login"
+        className="rounded-lg border border-hairline px-3 py-2 text-xs transition-colors hover:border-primary/45"
+      >
+        Sign in →
+      </Link>
+    </div>
   );
 }

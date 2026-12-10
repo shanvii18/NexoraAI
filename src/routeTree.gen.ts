@@ -14,6 +14,7 @@ import { Route as AskRouteImport } from './routes/ask'
 import { Route as EvaluationRouteImport } from './routes/evaluation'
 import { Route as ExportRouteImport } from './routes/export'
 import { Route as IngestionRouteImport } from './routes/ingestion'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as ReviewRouteImport } from './routes/review'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StoryRouteImport } from './routes/story'
@@ -43,6 +44,11 @@ const ExportRoute = ExportRouteImport.update({
 const IngestionRoute = IngestionRouteImport.update({
   id: '/ingestion',
   path: '/ingestion',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReviewRoute = ReviewRouteImport.update({
@@ -77,6 +83,7 @@ export interface FileRoutesByFullPath {
   '/evaluation': typeof EvaluationRoute
   '/export': typeof ExportRoute
   '/ingestion': typeof IngestionRoute
+  '/login': typeof LoginRoute
   '/review': typeof ReviewRoute
   '/settings': typeof SettingsRoute
   '/story': typeof StoryRoute
@@ -89,6 +96,7 @@ export interface FileRoutesByTo {
   '/evaluation': typeof EvaluationRoute
   '/export': typeof ExportRoute
   '/ingestion': typeof IngestionRoute
+  '/login': typeof LoginRoute
   '/review': typeof ReviewRoute
   '/settings': typeof SettingsRoute
   '/story': typeof StoryRoute
@@ -102,6 +110,7 @@ export interface FileRoutesById {
   '/evaluation': typeof EvaluationRoute
   '/export': typeof ExportRoute
   '/ingestion': typeof IngestionRoute
+  '/login': typeof LoginRoute
   '/review': typeof ReviewRoute
   '/settings': typeof SettingsRoute
   '/story': typeof StoryRoute
@@ -116,6 +125,7 @@ export interface FileRouteTypes {
     | '/evaluation'
     | '/export'
     | '/ingestion'
+    | '/login'
     | '/review'
     | '/settings'
     | '/story'
@@ -128,6 +138,7 @@ export interface FileRouteTypes {
     | '/evaluation'
     | '/export'
     | '/ingestion'
+    | '/login'
     | '/review'
     | '/settings'
     | '/story'
@@ -140,6 +151,7 @@ export interface FileRouteTypes {
     | '/evaluation'
     | '/export'
     | '/ingestion'
+    | '/login'
     | '/review'
     | '/settings'
     | '/story'
@@ -153,6 +165,7 @@ export interface RootRouteChildren {
   EvaluationRoute: typeof EvaluationRoute
   ExportRoute: typeof ExportRoute
   IngestionRoute: typeof IngestionRoute
+  LoginRoute: typeof LoginRoute
   ReviewRoute: typeof ReviewRoute
   SettingsRoute: typeof SettingsRoute
   StoryRoute: typeof StoryRoute
@@ -195,6 +208,13 @@ declare module '@tanstack/react-router' {
       path: '/ingestion'
       fullPath: '/ingestion'
       preLoaderRoute: typeof IngestionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/review': {
@@ -241,6 +261,7 @@ const rootRouteChildren: RootRouteChildren = {
   EvaluationRoute: EvaluationRoute,
   ExportRoute: ExportRoute,
   IngestionRoute: IngestionRoute,
+  LoginRoute: LoginRoute,
   ReviewRoute: ReviewRoute,
   SettingsRoute: SettingsRoute,
   StoryRoute: StoryRoute,

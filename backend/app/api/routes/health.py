@@ -66,4 +66,15 @@ async def public_config() -> dict[str, Any]:
         "max_upload_mb": round(settings.max_upload_size_bytes / (1024 * 1024), 1),
         "required_fields": list(REQUIRED_IDENTITY_FIELDS),
         "supported_units": sorted(UNIT_ALIASES),
+        "auth_enabled": settings.auth_enabled,
+        # A public demo reviewer account is meant to be shown; real passwords never are.
+        "demo_login": (
+            {"email": settings.demo_email, "password": settings.demo_password}
+            if settings.auth_enabled and settings.demo_email and settings.demo_password
+            else None
+        ),
+        "rate_limits": {
+            "ask_per_minute": settings.rate_limit_ask_per_minute,
+            "runs_per_hour": settings.rate_limit_runs_per_hour,
+        },
     }

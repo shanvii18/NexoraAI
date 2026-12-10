@@ -66,6 +66,24 @@ class Settings(BaseSettings):
     rag_top_k: int = 6
     rag_max_products: int = 2000
 
+    # Authentication. Off by default so local use and tests need no setup;
+    # with it on, running enrichment and reviewing need a reviewer login.
+    auth_enabled: bool = False
+    jwt_secret: str | None = None  # >= 32 chars when auth is on; never commit it
+    jwt_expiry_minutes: int = 60
+    admin_email: str | None = None
+    admin_password: str | None = None
+    # Optional public reviewer account for the hosted demo (shown on the login page).
+    demo_email: str | None = None
+    demo_password: str | None = None
+
+    # Per-client rate limits for endpoints that call Gemini (0 = off).
+    rate_limit_ask_per_minute: int = 0
+    rate_limit_runs_per_hour: int = 0
+    rate_limit_login_per_minute: int = 10  # brute-force guard, on by default
+    # Behind a proxy (Render), the client IP is the last X-Forwarded-For entry.
+    trust_proxy_headers: bool = False
+
     # Optional LangSmith tracing (free Developer plan). Off unless both are set.
     langsmith_tracing: bool = False
     langsmith_api_key: str | None = None

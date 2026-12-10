@@ -9,6 +9,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { API_BASE } from "@/lib/api";
 import { useBackendStatus } from "@/hooks/use-backend-status";
+import { authHeaders, handleUnauthorized } from "@/lib/auth";
 import {
   products as sampleProducts,
   type Attribute,
@@ -300,7 +301,7 @@ export function useReviewMutation() {
         `${API_BASE}/api/products/${encodeURIComponent(input.id)}/review`,
         {
           method: "POST",
-          headers: { "content-type": "application/json" },
+          headers: { "content-type": "application/json", ...authHeaders() },
           body: JSON.stringify({
             action: input.action,
             note: input.note ?? null,
@@ -308,6 +309,7 @@ export function useReviewMutation() {
           }),
         },
       );
+      handleUnauthorized(response.status);
       if (!response.ok) {
         const body = (await response.json().catch(() => ({}))) as { detail?: string };
         throw new Error(body.detail ?? `Review failed (${response.status})`);

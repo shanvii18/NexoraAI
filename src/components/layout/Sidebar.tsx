@@ -12,11 +12,14 @@ import {
   Lightbulb,
   Github,
   MessageSquareText,
+  LogIn,
+  LogOut,
 } from "lucide-react";
 import { NexoraLogo } from "@/components/brand/Logo";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { useStats } from "@/lib/live-data";
+import { signOut, useAuthConfig, useSession } from "@/lib/auth";
 
 const REPO_URL = "https://github.com/shanvii18/NexoraAI";
 
@@ -87,6 +90,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       </nav>
 
       <div className="space-y-3 border-t border-sidebar-border p-3">
+        <SessionBox onNavigate={onNavigate} />
         <button
           onClick={toggle}
           className="flex w-full items-center justify-between rounded-lg border border-hairline bg-surface-raised px-3 py-2.5 text-sm transition-colors hover:border-primary/40"
@@ -131,6 +135,40 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           </div>
         </a>
       </div>
+    </div>
+  );
+}
+
+/** Who is signed in (only shown when the server requires sign-in). */
+function SessionBox({ onNavigate }: { onNavigate?: (() => void) | undefined }) {
+  const config = useAuthConfig();
+  const session = useSession();
+  if (!config?.auth_enabled) return null;
+  if (!session) {
+    return (
+      <Link
+        to="/login"
+        onClick={onNavigate}
+        className="flex items-center gap-2.5 rounded-lg border border-hairline px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+      >
+        <LogIn className="h-[18px] w-[18px] text-primary" /> Sign in to review
+      </Link>
+    );
+  }
+  return (
+    <div className="flex items-center justify-between gap-2 rounded-lg border border-hairline px-3 py-2 text-xs">
+      <span className="min-w-0">
+        <span className="block truncate font-mono">{session.user.email}</span>
+        <span className="text-muted-foreground">{session.user.role}</span>
+      </span>
+      <button
+        type="button"
+        onClick={signOut}
+        title="Sign out"
+        className="rounded p-1 text-muted-foreground hover:text-foreground"
+      >
+        <LogOut className="h-4 w-4" />
+      </button>
     </div>
   );
 }

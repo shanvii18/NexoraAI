@@ -24,3 +24,24 @@ services:
         value: "3"
       - key: MAX_ROWS_PER_RUN
         value: "50"
+      # Authentication: running enrichment and reviewing need a reviewer login.
+      - key: AUTH_ENABLED
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true # Render creates a random secret; it never touches git
+      - key: ADMIN_EMAIL
+        sync: false # optional: your admin account
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Public demo reviewer account, shown on the login page on purpose.
+      - key: DEMO_EMAIL
+        value: demo@nexora.app
+      - key: DEMO_PASSWORD
+        value: nexora-demo-2026
+      # Per-IP limits on endpoints that spend Gemini quota.
+      - key: RATE_LIMIT_ASK_PER_MINUTE
+        value: "10"
+      - key: RATE_LIMIT_RUNS_PER_HOUR
+        value: "6"
+      - key: TRUST_PROXY_HEADERS
+        value: "true" # Render's proxy adds the real client IP to X-Forwarded-For
