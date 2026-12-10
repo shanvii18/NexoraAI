@@ -1,0 +1,21 @@
+{
+  "about": "Multi-step questions for the catalogue agent, over the same 25-product corpus as eval/rag (frozen extraction run + rules). gold_source 'csv' = labelled from the supplier CSVs; 'pipeline' = depends on the validation status NEXORA assigned, labelled by reading the frozen final records (results/eval_predictions.json). Checks: count (number), ids (exact set of products cited), contains (words the answer must include), found=false (must refuse).",
+  "questions": [
+    {"id": "a01", "type": "count", "gold_source": "pipeline", "question": "How many products are in the catalogue?", "count": 25},
+    {"id": "a02", "type": "count", "gold_source": "pipeline", "question": "How many products need human review?", "count": 4, "ids": ["riverside:4", "riverside:14", "harbor:5", "harbor:11"]},
+    {"id": "a03", "type": "aggregate", "gold_source": "csv", "question": "Which brand has the most products?", "contains": ["Kestrel"]},
+    {"id": "a04", "type": "filter", "gold_source": "csv", "question": "Which products are missing a manufacturer name?", "ids": ["riverside:4", "harbor:5"]},
+    {"id": "a05", "type": "filter", "gold_source": "csv", "question": "Which products have no part number?", "ids": ["riverside:14", "harbor:11"]},
+    {"id": "a06", "type": "multi-step", "gold_source": "pipeline", "question": "What is the validation status of the lightest pump?", "ids": ["harbor:3"], "contains": ["VALID"]},
+    {"id": "a07", "type": "compare", "gold_source": "csv", "question": "Compare the weights of the two Orbit Drives motors. Which one is heavier?", "ids": ["harbor:5", "harbor:6"], "contains": ["42"]},
+    {"id": "a08", "type": "count", "gold_source": "csv", "question": "How many pumps weigh under 30 kg?", "count": 5, "ids": ["riverside:2", "riverside:3", "riverside:11", "riverside:12", "harbor:3"], "note": "The deep well pump (harbor:16, 25 kg) is not in the corpus: its extraction failed in the frozen run."},
+    {"id": "a09", "type": "compare", "gold_source": "csv", "question": "Which Brightline product is the heaviest?", "ids": ["harbor:4"]},
+    {"id": "a10", "type": "count", "gold_source": "pipeline", "question": "How many products have a WARNING status, and which are they?", "count": 2, "ids": ["riverside:5", "harbor:15"]},
+    {"id": "a11", "type": "aggregate", "gold_source": "csv", "question": "Which manufacturer makes both pumps and a hose?", "contains": ["Torrent"]},
+    {"id": "a12", "type": "multi-step", "gold_source": "csv", "question": "What voltage does the most powerful motor run on?", "ids": ["riverside:5"], "contains": ["400"]},
+    {"id": "a13", "type": "unanswerable", "gold_source": "csv", "question": "What is the total stock value of the catalogue?", "found": false},
+    {"id": "a14", "type": "count", "gold_source": "pipeline", "question": "How many Kestrel products are VALID?", "count": 4, "ids": ["riverside:6", "riverside:7", "riverside:8", "harbor:14"]},
+    {"id": "a15", "type": "aggregate", "gold_source": "pipeline", "question": "Which brand has more than one product needing review?", "contains": ["Volta"]},
+    {"id": "a16", "type": "unanswerable", "gold_source": "csv", "question": "What is the price of the Torrent transfer pump?", "found": false}
+  ]
+}
