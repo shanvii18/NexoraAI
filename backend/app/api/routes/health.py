@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
+import time
 from typing import Any
 
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
 from app.core.config import settings
 from app.core.database import diagnose_database
@@ -42,6 +45,46 @@ async def database_health_check() -> JSONResponse:
             "hint": diagnosis.hint,
         },
     )
+
+
+# One real Groq call at most every 10 minutes, however often this is polled.
+_LLM_CHECK_TTL_S = 600.0
+_llm_check: dict[str, Any] = {"at": 0.0, "result": None}
+
+
+class _Ping(BaseModel):
+    ok: bool
+
+
+def _check_groq() -> dict[str, Any]:
+    from app.services.groq import GroqError, groq_available, groq_json
+
+    if not groq_available():
+        return {"configured": False, "ok": None, "model": None, "error": None}
+    try:
+        _, model = groq_json('Health check. Reply with {"ok": true}.', "ping", _Ping, temperature=0.0)
+        return {"configured": True, "ok": True, "model": model, "error": None}
+    except GroqError as exc:
+        # The message never contains the key; trim it anyway.
+        return {"configured": True, "ok": False, "model": None, "error": str(exc)[:200]}
+
+
+@router.get("/health/llm")
+async def llm_health() -> dict[str, Any]:
+    """
+    Which LLM providers are configured, and whether the backup (Groq) key works.
+    Gemini is not called here (it is exercised by every normal request).
+    The Groq result is cached for 10 minutes so this endpoint cannot spend quota.
+    """
+    now = time.monotonic()
+    if _llm_check["result"] is None or now - _llm_check["at"] > _LLM_CHECK_TTL_S:
+        _llm_check["result"] = await asyncio.to_thread(_check_groq)
+        _llm_check["at"] = now
+    return {
+        "gemini": {"configured": bool(settings.gemini_api_key), "models": settings.gemini_model_chain},
+        "groq": {**_llm_check["result"], "models": settings.groq_model_chain},
+        "checked_seconds_ago": round(now - _llm_check["at"]),
+    }
 
 
 @router.get("/api/config")
