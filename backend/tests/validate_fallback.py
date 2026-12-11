@@ -101,6 +101,52 @@ def test_groq_json() -> None:
     print("PASS groq_json: schema in prompt, invalid output -> next model, 401 -> stop, off without key")
 
 
+def test_model_discovery() -> None:
+    """Retired model ids (404) -> pick a live model from GET /models."""
+    listing = {"data": [
+        {"id": "whisper-large-v3", "active": True},
+        {"id": "llama-3.1-8b-instant", "active": True},
+        {"id": "openai/gpt-oss-120b", "active": True},
+        {"id": "meta-llama/llama-guard-4-12b", "active": True},
+        {"id": "old-model", "active": False},
+    ]}
+    request = httpx.Request("GET", "https://api.groq.com/openai/v1/models")
+    original_get, original_chat = httpx.get, groq._chat
+    groq._discovered = None
+    httpx.get = lambda *a, **k: httpx.Response(200, json=listing, request=request)  # type: ignore[assignment]
+    calls: list[str] = []
+
+    def chat(model: str, *rest: Any) -> str:
+        calls.append(model)
+        if model in ("retired-a", "retired-b"):
+            raise http_error(404)
+        return json.dumps({"answer": "ok", "cited_ids": [], "found": False})
+
+    groq._chat = chat  # type: ignore[assignment]
+    try:
+        check(groq.discover_models() == ["openai/gpt-oss-120b", "llama-3.1-8b-instant"], f"chat models ranked, speech/guard/inactive dropped: {groq._discovered}")
+        with Settings(groq_api_key="k", groq_models="retired-a,retired-b"):
+            _, model = groq.groq_json("i", "q", AnswerDraft)
+            check(model == "openai/gpt-oss-120b" and calls == ["retired-a", "retired-b", "openai/gpt-oss-120b"], f"falls through to a live model: {calls}")
+        calls.clear()
+
+        def busy(model: str, *rest: Any) -> str:
+            calls.append(model)
+            raise http_error(503)
+
+        groq._chat = busy  # type: ignore[assignment]
+        with Settings(groq_api_key="k", groq_models="m1"):
+            try:
+                groq.groq_json("i", "q", AnswerDraft)
+                check(False, "503 must raise")
+            except groq.GroqError as exc:
+                check(calls == ["m1"] and "tried m1" in str(exc), "an outage (503) does not trigger discovery")
+    finally:
+        httpx.get, groq._chat = original_get, original_chat  # type: ignore[assignment]
+        groq._discovered = None
+    print("PASS model discovery: retired ids (404) -> best live chat model; outages do not trigger it")
+
+
 def test_extraction_fallback() -> None:
     def gemini_down(payload: str) -> Product:
         raise gemini.ExtractionError("quota exhausted", status_code=502)
@@ -268,6 +314,7 @@ def test_llm_health() -> None:
 
 def main() -> None:
     test_groq_json()
+    test_model_discovery()
     test_extraction_fallback()
     test_answer_chain()
     test_embedding_fallback()
