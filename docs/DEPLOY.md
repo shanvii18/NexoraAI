@@ -30,6 +30,7 @@ Browser ──► Vercel (React frontend) ──► Render (FastAPI, Docker) ─
 2. **New** → **Blueprint** → select the `NexoraAI` repository. Render reads [`render.yaml`](../render.yaml).
 3. When asked, paste:
    - `GEMINI_API_KEY` → the key from step 1
+   - `GROQ_API_KEY` (optional, recommended) → a free key from https://console.groq.com/keys. The app switches to Groq when Gemini's free quota runs out.
    - `MONGODB_URI` → the connection string from step 2
 4. **Apply**. The first Docker build takes a few minutes.
 5. Open `https://<your-service>.onrender.com/health`. You should see

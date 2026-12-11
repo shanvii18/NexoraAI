@@ -4,6 +4,7 @@ import { KeyRound, Loader2, LogOut } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { AppShell, PageHeader } from "@/components/layout/AppShell";
 import { signIn, signOut, useAuthConfig, useSession } from "@/lib/auth";
+import { friendlyError } from "@/lib/api";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -83,7 +84,9 @@ function LoginPage() {
               required
             />
           </label>
-          {mutation.error ? <p className="text-sm text-warning">{mutation.error.message}</p> : null}
+          {mutation.error ? (
+            <p className="text-sm text-warning">{friendlyError(mutation.error)}</p>
+          ) : null}
           <button
             type="submit"
             disabled={mutation.isPending}

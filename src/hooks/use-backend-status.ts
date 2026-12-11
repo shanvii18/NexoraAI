@@ -29,6 +29,9 @@ async function waitForBackend(): Promise<boolean> {
   return false;
 }
 
+/** How often to re-check quietly while the API is not answering. */
+const OFFLINE_RETRY_MS = 20_000;
+
 // One wait per page load, shared by every component that asks.
 let pending: Promise<boolean> | null = null;
 
@@ -50,17 +53,28 @@ export function resetBackendStatus(): void {
  */
 export function useBackendStatus(): BackendStatus {
   const [status, setStatus] = useState<BackendStatus>(API_BASE ? "checking" : "not-configured");
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!API_BASE) return;
     let cancelled = false;
+    let retry: ReturnType<typeof setTimeout> | undefined;
     void sharedHealthCheck().then((ok) => {
-      if (!cancelled) setStatus(ok ? "online" : "offline");
+      if (cancelled) return;
+      setStatus(ok ? "online" : "offline");
+      // Keep trying quietly: the page reconnects on its own once the API answers.
+      if (!ok) {
+        retry = setTimeout(() => {
+          resetBackendStatus();
+          setAttempt((n) => n + 1);
+        }, OFFLINE_RETRY_MS);
+      }
     });
     return () => {
       cancelled = true;
+      if (retry) clearTimeout(retry);
     };
-  }, []);
+  }, [attempt]);
 
   return status;
 }

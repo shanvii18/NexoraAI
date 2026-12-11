@@ -221,3 +221,9 @@ Each entry: **what** we chose, **why**, and the **trade-off**. Newest phase at t
 - **What:** `scripts/benchmark.py --rows 10000 --latency-ms 0` measures the pipeline without the LLM: 10,000 rows in 9.1 s. The README states the LLM-bound throughput separately, from measured call latency.
 - **Why:** "how big a catalogue" has two answers. The code handles thousands of rows per second; the LLM step (one call per row, free-tier quota) limits real throughput to roughly 0.5 rows/s. Mixing them would overstate capacity.
 - **Trade-off:** the 10,000-row number excludes MongoDB writes and the LLM; it is the code's ceiling, not an end-to-end figure.
+
+### D42. Groq as a backup LLM, and no dead ends for the user
+- **What:** extraction and RAG answers fall back from Gemini to Groq (free tier, OpenAI-compatible API, called with httpx, so no new SDK), then to a no-LLM extractive answer. The agent falls back to RAG; a failing query embedding falls back to keyword search. The UI retries the API quietly every 20 s and turns network, 429 and 5xx errors into plain messages.
+- **Why:** the free Gemini quota ran out after roughly 55 calls in one day during development, and the free API server sleeps. Users should get an answer or a clear "try again", never a stack trace or "start the backend".
+- **Safety:** Groq has no response-schema feature, so the JSON Schema goes in the prompt (JSON mode) and the reply is validated by the same Pydantic model. Invalid output moves to the next model and is never patched up. If every provider fails, the row fails; nothing is invented.
+- **Trade-off:** a second provider means a second model's quirks. The evaluation numbers in `results/` are Gemini's; Groq-extracted rows are not evaluated separately yet. When Groq is configured, Gemini gets one attempt per model, so a short Gemini hiccup goes to Groq instead of being retried.

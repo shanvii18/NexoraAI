@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { AppShell, PageHeader } from "@/components/layout/AppShell";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, friendlyError } from "@/lib/api";
 import { useBackendStatus } from "@/hooks/use-backend-status";
 import { cn } from "@/lib/utils";
 
@@ -155,7 +155,6 @@ function AgentResultView({ result }: { result: AgentResponse }) {
             Removed {result.removed_ids.length} product id(s) no tool had returned.
           </p>
         ) : null}
-        {result.notice ? <p className="mt-3 text-xs text-warning">Note: {result.notice}</p> : null}
         <p className="mt-4 font-mono text-[11px] text-muted-foreground">
           {result.model} · {(result.latency_ms / 1000).toFixed(1)} s
         </p>
@@ -292,13 +291,13 @@ function AskPage() {
 
       {backend === "offline" || backend === "not-configured" ? (
         <p className="mt-6 text-sm text-muted-foreground">
-          The API is not connected, so questions cannot be answered here.
+          Getting things ready… you can ask in a moment.
         </p>
       ) : null}
 
       {mutation.error ? (
         <div className="panel mt-6 flex items-start gap-2 p-4 text-sm text-warning">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {mutation.error.message}
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {friendlyError(mutation.error)}
         </div>
       ) : null}
 
@@ -345,9 +344,6 @@ function AskPage() {
               </div>
             ) : null}
 
-            {result.notice ? (
-              <p className="mt-4 text-xs text-warning">Note: {result.notice}</p>
-            ) : null}
             <p className="mt-4 font-mono text-[11px] text-muted-foreground">
               {result.answered_by} · {result.search_mode} search · {result.catalogue_size} products
               searched · {(result.latency_ms / 1000).toFixed(1)} s

@@ -68,6 +68,8 @@ jobs:
         run: python tests/validate_analytics.py
       - name: Vocabulary checks (label standardization, brand suggestions, approval loop)
         run: python tests/validate_vocabulary.py
+      - name: Fallback checks (Gemini -> Groq -> no-LLM; keyword search fallback)
+        run: python tests/validate_fallback.py
       - name: Benchmark (simulated LLM latency)
         working-directory: .
         run: python scripts/benchmark.py --label ci --rows 50

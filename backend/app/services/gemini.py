@@ -163,6 +163,30 @@ def _status_code(exc: Exception) -> int | None:
 
 
 def call_gemini_for_product(payload: str) -> Product:
+    """
+    Extract one product: Gemini first, then Groq (if GROQ_API_KEY is set)
+    when Gemini is unavailable, out of quota or failing.
+    """
+    try:
+        return _call_gemini_for_product(payload)
+    except ExtractionError as gemini_error:
+        from app.services.groq import GroqError, groq_available, groq_json
+
+        if not groq_available():
+            raise
+        logger.warning("Gemini extraction failed (%s); falling back to Groq", gemini_error.message[:120])
+        try:
+            product, model = groq_json(EXTRACTION_INSTRUCTIONS, f"SOURCE DATA:\n{payload}", Product)
+        except GroqError as groq_error:
+            raise ExtractionError(
+                "The AI providers are busy right now (Gemini and Groq both failed); please retry shortly.",
+                status_code=502,
+            ) from groq_error
+        logger.info("Groq model %s answered (fallback)", model)
+        return product
+
+
+def _call_gemini_for_product(payload: str) -> Product:
     """Call Gemini with structured output constrained to the Product schema.
 
     Tries each model in ``settings.gemini_model_chain``:
@@ -175,7 +199,8 @@ def call_gemini_for_product(payload: str) -> Product:
     """
     client = get_gemini_client()
     genai_types = _load_genai_types()
-    attempts = max(1, settings.gemini_max_retries)
+    # With a backup provider configured, fail over fast instead of waiting out retries.
+    attempts = 1 if settings.groq_api_key else max(1, settings.gemini_max_retries)
     last_error: Exception | None = None
 
     for model in settings.gemini_model_chain:
