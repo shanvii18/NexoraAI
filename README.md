@@ -175,6 +175,20 @@ The same thing arrives under different names: `Max pressure` / `Maximum Pressure
 - **Brands are identity data, so nothing is merged automatically.** `GET /api/vocabulary/suggestions` proposes merges: same manufacturer and one name extends the other, or names that differ only in case, punctuation or a legal suffix. A reviewer approves on the Review page. The approved alias then updates stored products (each records a warning) and applies to every future run.
 - Tested end to end on the sample catalogue: run → suggestion → approve → stored product updated → next run uses the alias.
 
+## 16. Never a dead end: provider fallback
+
+Free AI tiers run out of quota and the free API server sleeps, so every step has a fallback.
+
+| What fails | What happens instead |
+|---|---|
+| Gemini (quota, overload, bad key) during extraction | The same row is extracted by **Groq** (free tier, Llama 3.3 70B), validated against the same Pydantic schema. If both fail, the row is reported as failed; nothing is invented. |
+| Gemini while answering a question | Groq answers. If Groq also fails, an extractive answer lists the best-matching products (no LLM). |
+| The agent (Gemini function calling) | The question is answered by the RAG workflow above, in the same response shape. |
+| Embeddings | Search uses keyword ranking only. |
+| The API is asleep or unreachable | The UI shows "Getting things ready…" and reconnects on its own every 20 s. Errors are shown in plain language, never as raw technical messages. |
+
+With a backup configured, Gemini gets one attempt per model instead of several, so switching to Groq takes seconds, not minutes. Tested offline in `tests/validate_fallback.py`: both API endpoints answer with HTTP 200 even when no LLM is reachable.
+
 ## How large a catalogue can it handle?
 
 | Limit | Value | Where it comes from |
@@ -222,7 +236,7 @@ Dashed paths are optional (off by default). Deeper walkthrough: [`docs/ARCHITECT
 |---|---|
 | Frontend | React 19, TypeScript (strict), TanStack Start / Router / Query, Vite, Tailwind CSS 4, shadcn/ui (Radix), Lucide Icons |
 | Backend | Python 3.11, FastAPI, Pydantic v2, Pandas, openpyxl, asyncio |
-| AI | Google Gemini API (`google-genai` SDK): schema-constrained JSON, function calling, `gemini-embedding-001` |
+| AI | Google Gemini API (`google-genai` SDK): schema-constrained JSON, function calling, `gemini-embedding-001`; Groq (Llama 3.3) as backup |
 | RAG / agents | LangGraph workflows, LangChain retriever interface, optional LangSmith tracing, BM25 + vector hybrid search (NumPy) |
 | Security | JWT (PyJWT), scrypt password hashing, role-based access, per-IP rate limiting |
 | Database | MongoDB (async PyMongo; Atlas free tier in production); PostgreSQL analytics copy (SQLAlchemy, Alembic) |
@@ -333,6 +347,7 @@ MONGODB_URI=mongodb://localhost:27017
 # optional
 AUTH_ENABLED=true                 # needs JWT_SECRET (32+ chars) and an ADMIN_EMAIL / ADMIN_PASSWORD
 RATE_LIMIT_ASK_PER_MINUTE=10      # per client IP; 0 = off
+GROQ_API_KEY=your_groq_api_key    # backup LLM when Gemini fails or runs out of quota
 LANGSMITH_TRACING=true            # with LANGSMITH_API_KEY (free plan)
 QUEUE_ENABLED=true                # S3 -> SQS -> workers; AWS_ENDPOINT_URL=http://localhost:4566 for LocalStack
 ANALYTICS_DATABASE_URL=postgresql+psycopg://nexora:nexora@localhost:5432/nexora_analytics
@@ -384,6 +399,7 @@ python tests\validate_agent.py          # tools, agent loop, grounding, step lim
 python tests\validate_cloud.py          # S3 -> SQS -> worker on moto, DLQ, idempotency
 python tests\validate_analytics.py      # Alembic vs schema, sync, sql/analytics.sql answers
 python tests\validate_vocabulary.py     # label standardization, brand suggestions, approval loop
+python tests\validate_fallback.py       # Gemini -> Groq -> no-LLM fallbacks, keyword search fallback
 
 cd ..
 python eval\test_scoring.py               # evaluation scoring rules
@@ -497,6 +513,7 @@ Work splits evenly (2 jobs each at 8 workers). Scaling is sub-linear: the ideal 
 - [x] Event-driven ingestion: S3 → SQS → workers with DLQ, Terraform, scaling benchmark (tested on moto)
 - [x] PostgreSQL analytics: SQLAlchemy schema, Alembic migrations, idempotent sync, tested SQL reports
 - [x] Controlled vocabulary: automatic label standardization, reviewer-approved brand aliases
+- [x] Provider fallback (Gemini → Groq → no-LLM answer) and self-reconnecting UI
 - [ ] Value vocabularies (e.g. `SS` / `St. Steel` → `Stainless Steel`); several rows per LLM call for large catalogues
 
 ### Next

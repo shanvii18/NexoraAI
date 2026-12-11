@@ -189,8 +189,9 @@ class GeminiAnswerer:
         types = _load_genai_types()
         prompt = build_prompt(question, hits, filters, feedback, ranking)
         last_error: Exception | None = None
+        tries = 1 if settings.groq_api_key else 2  # with a backup provider, fail over fast
         for model in settings.gemini_model_chain:
-            for attempt in range(2):
+            for attempt in range(tries):
                 try:
                     response = client.models.generate_content(
                         model=model,
@@ -209,7 +210,7 @@ class GeminiAnswerer:
                 except Exception as exc:  # noqa: BLE001 — try again, then next model
                     last_error = exc
                     logger.info("RAG answer with %s failed (attempt %d): %s", model, attempt + 1, exc)
-                    if attempt == 0:
+                    if attempt < tries - 1:
                         time.sleep(2.0)
         raise ExtractionError(
             f"Gemini could not answer: {last_error}", status_code=503
@@ -237,10 +238,78 @@ class ExtractiveAnswerer:
             for h in top
         )
         return AnswerDraft(
-            answer=f"Closest matches (keyword/semantic search only, no AI summary): {names}.",
+            answer=f"Closest matching products: {names}.",
             cited_ids=[h.doc.doc_id for h in top],
             found=True,
         )
+
+
+class GroqAnswerer:
+    """Backup LLM (Groq, JSON mode validated by the same AnswerDraft model)."""
+
+    name = "groq"
+
+    def generate(
+        self,
+        question: str,
+        hits: Sequence[Hit],
+        filters: Sequence[NumericFilter],
+        feedback: str | None = None,
+        ranking: Ranking | None = None,
+    ) -> AnswerDraft:
+        from app.services.groq import groq_json
+
+        draft, model = groq_json(
+            "You answer questions about a product catalogue using only the products given.",
+            build_prompt(question, hits, filters, feedback, ranking),
+            AnswerDraft,
+            temperature=0.0,
+        )
+        self.name = f"groq:{model}"
+        return draft
+
+
+class ChainAnswerer:
+    """
+    Try answerers in order until one succeeds: Gemini -> Groq -> extractive.
+    The last one never calls an LLM, so a question always gets an answer.
+    """
+
+    def __init__(self, answerers: Sequence[Any]) -> None:
+        self.answerers = list(answerers)
+        self.name = self.answerers[0].name
+
+    def generate(
+        self,
+        question: str,
+        hits: Sequence[Hit],
+        filters: Sequence[NumericFilter],
+        feedback: str | None = None,
+        ranking: Ranking | None = None,
+    ) -> AnswerDraft:
+        last_error: Exception | None = None
+        for answerer in self.answerers:
+            try:
+                draft = answerer.generate(question, hits, filters, feedback, ranking)
+                self.name = answerer.name
+                return draft
+            except Exception as exc:  # noqa: BLE001 — fall through to the next provider
+                last_error = exc
+                logger.warning("Answerer %s failed, trying the next one: %s", answerer.name, str(exc)[:160])
+        raise RuntimeError(f"Every answerer failed: {last_error}") from last_error
+
+
+def default_answerer() -> ChainAnswerer:
+    """Gemini (if configured) -> Groq (if configured) -> extractive (always)."""
+    from app.services.groq import groq_available
+
+    chain: list[Any] = []
+    if settings.gemini_api_key:
+        chain.append(GeminiAnswerer())
+    if groq_available():
+        chain.append(GroqAnswerer())
+    chain.append(ExtractiveAnswerer())
+    return ChainAnswerer(chain)
 
 
 # ----------------------------------------------------------------- the graph

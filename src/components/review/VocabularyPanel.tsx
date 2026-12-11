@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookText, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, friendlyError } from "@/lib/api";
 import { authHeaders, handleUnauthorized } from "@/lib/auth";
 
 /** One suggested brand merge from GET /api/vocabulary/suggestions. */
@@ -68,7 +68,7 @@ export function VocabularyPanel() {
       void client.invalidateQueries({ queryKey: ["vocabulary"] });
       void client.invalidateQueries({ queryKey: ["products"] });
     },
-    onError: (err) => toast.error(`Could not approve: ${err.message}`),
+    onError: (err) => toast.error(`Could not approve: ${friendlyError(err)}`),
   });
 
   const data = query.data;

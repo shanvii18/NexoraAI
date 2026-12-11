@@ -53,6 +53,13 @@ class Settings(BaseSettings):
     gemini_retry_backoff_s: float = 2.0
     gemini_request_timeout_s: int = 60
 
+    # Backup LLM (free Groq tier, OpenAI-compatible): used only when Gemini fails
+    # or its quota runs out. Off unless GROQ_API_KEY is set.
+    groq_api_key: str | None = None
+    groq_models: str = "llama-3.3-70b-versatile,llama-3.1-8b-instant"
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+    groq_request_timeout_s: int = 30
+
     # How many rows are extracted at the same time. Keep low on free tiers
     # (requests-per-minute limits); 429s are retried with backoff anyway.
     pipeline_concurrency: int = 4
@@ -110,6 +117,10 @@ class Settings(BaseSettings):
             m.strip() for m in self.gemini_fallback_models.split(",") if m.strip()
         ]
         return list(dict.fromkeys(chain))
+
+    @property
+    def groq_model_chain(self) -> list[str]:
+        return list(dict.fromkeys(m.strip() for m in self.groq_models.split(",") if m.strip()))
 
     @property
     def cors_origin_list(self) -> list[str]:

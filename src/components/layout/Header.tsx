@@ -38,7 +38,7 @@ export function Header() {
   const navigate = useNavigate();
   const segments = pathname.split("/").filter(Boolean);
   const crumbs = segments.length ? segments : [""];
-  const { stats, source } = useStats();
+  const { stats } = useStats();
   const runs = stats?.recent_runs.slice(0, 5) ?? [];
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
@@ -144,9 +144,7 @@ export function Header() {
             ))}
             {runs.length === 0 && (
               <p className="px-2 py-4 text-center text-xs text-muted-foreground">
-                {source === "live"
-                  ? "No runs yet. Upload a catalogue to get started."
-                  : "Activity appears here when the backend is connected."}
+                No runs yet. Upload a catalogue to get started.
               </p>
             )}
           </DropdownMenuContent>

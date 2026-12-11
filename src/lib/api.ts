@@ -23,6 +23,34 @@ export class BackendNotConfiguredError extends Error {
   }
 }
 
+/**
+ * Turn a failed request into a calm, plain-language message for the user.
+ * Network failures, rate limits and server errors never show raw details;
+ * messages written for users by the API (e.g. "The catalogue is empty")
+ * pass through unchanged.
+ */
+export function friendlyError(err: unknown): string {
+  const message = err instanceof Error ? err.message : String(err ?? "");
+  const lower = message.toLowerCase();
+  if (
+    err instanceof BackendNotConfiguredError ||
+    err instanceof TypeError ||
+    lower.includes("failed to fetch") ||
+    lower.includes("networkerror") ||
+    lower.includes("load failed") ||
+    lower.includes("backend not configured")
+  ) {
+    return "We're having trouble connecting. Please try again in a moment.";
+  }
+  if (lower.includes("429") || lower.includes("too many")) {
+    return "Lots of requests right now. Please wait a minute and try again.";
+  }
+  if (/\((5\d\d)\)/.test(message) || lower.includes("busy") || lower.includes("unavailable")) {
+    return "This is taking longer than usual. Please try again in a moment.";
+  }
+  return message || "Something went wrong. Please try again.";
+}
+
 function apiUrl(path: string): string {
   if (!API_BASE) throw new BackendNotConfiguredError();
   return `${API_BASE}${path}`;

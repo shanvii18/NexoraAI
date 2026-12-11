@@ -15,6 +15,7 @@ import {
 import { reviewQueue, type ValidationStatus } from "@/data/mock";
 import { useCatalogue, useReviewMutation, type LiveProduct } from "@/lib/live-data";
 import { cn } from "@/lib/utils";
+import { friendlyError } from "@/lib/api";
 import { VocabularyPanel } from "@/components/review/VocabularyPanel";
 
 export const Route = createFileRoute("/review")({
@@ -150,7 +151,7 @@ function ReviewPage() {
           toast.success(`${action === "approve" ? "Approved" : "Rejected"} · ${card.mpn}`, {
             description: "Saved with an audit record.",
           }),
-        onError: (err) => toast.error(`Could not save: ${err.message}`),
+        onError: (err) => toast.error(`Could not save: ${friendlyError(err)}`),
       },
     );
   };

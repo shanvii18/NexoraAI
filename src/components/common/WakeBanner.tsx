@@ -15,8 +15,7 @@ export function WakeBanner() {
       className="fixed inset-x-0 top-0 z-50 flex items-center justify-center gap-2 border-b border-hairline bg-surface-raised/95 px-4 py-2 text-xs backdrop-blur"
     >
       <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-      Waking up the free API server — the first load after a quiet period can take up to a minute.
-      Everything is fast after that.
+      Getting things ready… the first load can take up to a minute. Everything is fast after that.
     </div>
   );
 }

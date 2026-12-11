@@ -13,6 +13,8 @@ services:
     envVars:
       - key: GEMINI_API_KEY
         sync: false # from https://aistudio.google.com/apikey (free)
+      - key: GROQ_API_KEY
+        sync: false # optional backup LLM, from https://console.groq.com/keys (free)
       - key: MONGODB_URI
         sync: false # MongoDB Atlas free M0 cluster connection string
       - key: MONGODB_DATABASE

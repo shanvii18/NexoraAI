@@ -210,9 +210,14 @@ class HybridSearcher:
         semantic_ranking: list[int] = []
         used: SearchMode = mode
         if mode != "keyword":
+            query_vector = None
             if self.semantic_available:
                 assert self.embedder is not None and self.matrix is not None
-                query_vector = _unit_rows([self.embedder.embed_query(query)])[0]
+                try:
+                    query_vector = _unit_rows([self.embedder.embed_query(query)])[0]
+                except Exception as exc:  # noqa: BLE001 — degrade to keyword search, never fail
+                    logger.warning("Query embedding failed, using keyword search: %s", str(exc)[:160])
+            if query_vector is not None and self.matrix is not None:
                 # Rounded so float noise cannot reorder near-ties between machines
                 # (CI re-scores the frozen evaluation on Linux; it was run on Windows).
                 similarity = np.round(self.matrix @ query_vector, 5)

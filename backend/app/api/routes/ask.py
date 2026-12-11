@@ -39,9 +39,8 @@ async def ask_catalogue(request: AskRequest) -> JSONResponse:
         )
 
     # LangGraph/LangChain are imported on first use so API cold starts stay fast.
-    from app.rag.agent import ExtractiveAnswerer, GeminiAnswerer, ask
+    from app.rag.agent import ask, default_answerer
     from app.rag.store import build_live_searcher
-    from app.services.gemini import ExtractionError
 
     searcher, degraded = await build_live_searcher()
     if not searcher.docs:
@@ -53,13 +52,10 @@ async def ask_catalogue(request: AskRequest) -> JSONResponse:
             },
         )
 
-    answerer = GeminiAnswerer() if settings.gemini_api_key else ExtractiveAnswerer()
-    try:
-        result = await asyncio.to_thread(
-            ask, request.question.strip(), searcher, answerer, request.top_k, request.mode
-        )
-    except ExtractionError as exc:
-        return JSONResponse(status_code=exc.status_code, content={"status": "error", "detail": exc.message})
+    # Gemini -> Groq -> extractive answer: the question always gets an answer.
+    result = await asyncio.to_thread(
+        ask, request.question.strip(), searcher, default_answerer(), request.top_k, request.mode
+    )
 
     body = result.model_dump()
     body["notice"] = degraded
@@ -87,15 +83,12 @@ async def ask_agent(request: AgentRequest) -> JSONResponse:
     if not ok:
         return JSONResponse(status_code=503, content={"status": "error", "detail": f"Database unavailable. {hint}"})
     if not settings.gemini_api_key:
-        return JSONResponse(
-            status_code=503, content={"status": "error", "detail": "The agent needs GEMINI_API_KEY."}
-        )
+        return await _agent_fallback(request.question.strip(), "agent needs GEMINI_API_KEY")
 
     from app.agent.graph import GeminiAgentModel, run_agent
     from app.agent.tools import CatalogueTools
     from app.rag.retrieval import GeminiEmbedder
     from app.rag.store import cached_doc_vectors
-    from app.services.gemini import ExtractionError
     from app.services.repository import list_products
 
     stored = await list_products(limit=settings.rag_max_products)
@@ -117,8 +110,9 @@ async def ask_agent(request: AgentRequest) -> JSONResponse:
 
     try:
         result = await asyncio.to_thread(run_agent, request.question.strip(), tools, GeminiAgentModel())
-    except ExtractionError as exc:
-        return JSONResponse(status_code=exc.status_code, content={"status": "error", "detail": exc.message})
+    except Exception as exc:  # noqa: BLE001 — quota / outage: answer with RAG instead of failing
+        logger.warning("Agent failed, answering with RAG: %s", str(exc)[:200])
+        return await _agent_fallback(request.question.strip(), f"agent unavailable ({type(exc).__name__})")
 
     body = result.as_dict()
     titles = {pid: plain.docs[pid].title for pid in result.product_ids}
@@ -126,3 +120,43 @@ async def ask_agent(request: AgentRequest) -> JSONResponse:
     body["notice"] = notice
     body["catalogue_size"] = len(products)
     return JSONResponse(content=body)
+
+
+async def _agent_fallback(question: str, reason: str) -> JSONResponse:
+    """
+    Answer an agent question with the RAG workflow (Gemini -> Groq -> extractive),
+    in the agent's response shape, so the user still gets an answer.
+    """
+    from app.rag.agent import ask, default_answerer
+    from app.rag.store import build_live_searcher
+
+    searcher, _ = await build_live_searcher()
+    if not searcher.docs:
+        return JSONResponse(
+            status_code=409,
+            content={"status": "error", "detail": "The catalogue is empty. Run an enrichment first."},
+        )
+    result = await asyncio.to_thread(ask, question, searcher, default_answerer())
+    products = [
+        {"id": c["id"], "title": c.get("title"), "part_number": c.get("part_number"), "brand": c.get("brand")}
+        for c in result.citations
+    ]
+    return JSONResponse(
+        content={
+            "question": question,
+            "answer": result.answer,
+            "found": result.found,
+            "count": None,
+            "product_ids": [p["id"] for p in products],
+            "removed_ids": result.removed_citations,
+            "tool_calls": [],
+            "steps": 0,
+            "finished": True,
+            "model": f"rag fallback ({result.answered_by})",
+            "latency_ms": result.latency_ms,
+            "products": products,
+            "notice": reason,
+            "catalogue_size": len(searcher.docs),
+            "fallback": "rag",
+        }
+    )
