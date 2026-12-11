@@ -233,12 +233,46 @@ def test_api_without_llm() -> None:
     print("PASS API: /api/ask and /api/agent answer (200) with no LLM available")
 
 
+def test_llm_health() -> None:
+    from fastapi.testclient import TestClient
+
+    from app.api.routes import health
+    from app.main import app
+
+    calls: list[str] = []
+    original = groq._chat
+
+    def fake_chat(model: str, system: str, user: str, temperature: float) -> str:
+        calls.append(model)
+        return '{"ok": true}'
+
+    groq._chat = fake_chat  # type: ignore[assignment]
+    try:
+        with TestClient(app) as client:
+            with Settings(groq_api_key=None):
+                health._llm_check.update(at=0.0, result=None)
+                off = client.get("/health/llm").json()
+                check(off["groq"]["configured"] is False and off["groq"]["ok"] is None and not calls, "no key -> not configured, no call")
+            with Settings(groq_api_key="secret-test-key", groq_models="m1"):
+                health._llm_check.update(at=0.0, result=None)
+                first = client.get("/health/llm")
+                second = client.get("/health/llm").json()
+                check(first.json()["groq"] == {"configured": True, "ok": True, "model": "m1", "error": None, "models": ["m1"]}, f"key works: {first.json()}")
+                check(len(calls) == 1 and second["groq"]["ok"], "second request served from cache (one real call)")
+                check("secret-test-key" not in first.text, "the key never appears in the response")
+    finally:
+        groq._chat = original  # type: ignore[assignment]
+        health._llm_check.update(at=0.0, result=None)
+    print("PASS /health/llm: reports providers, one cached Groq call, key never shown")
+
+
 def main() -> None:
     test_groq_json()
     test_extraction_fallback()
     test_answer_chain()
     test_embedding_fallback()
     test_api_without_llm()
+    test_llm_health()
     print("All fallback validation checks passed.")
 
 
