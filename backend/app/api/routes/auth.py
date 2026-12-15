@@ -8,7 +8,7 @@ from app.api.deps import optional_user, require_role
 from app.core.config import settings
 from app.core.rate_limit import rate_limit
 from app.core.security import create_access_token
-from app.models.user import LoginRequest, Role, TokenResponse, UserCreate, UserPublic
+from app.models.user import LoginRequest, Role, SignupRequest, TokenResponse, UserCreate, UserPublic
 from app.services import users
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -30,11 +30,37 @@ async def login(request: LoginRequest) -> TokenResponse:
     if user is None:
         # One message for unknown email and wrong password: no account probing.
         raise HTTPException(status_code=401, detail="Wrong email or password.")
+    return _token_for(user)
+
+
+def _token_for(user: UserPublic) -> TokenResponse:
     return TokenResponse(
         access_token=create_access_token(user.email, user.role.value),
         expires_in=settings.jwt_expiry_minutes * 60,
         user=user,
     )
+
+
+@router.post(
+    "/signup",
+    response_model=TokenResponse,
+    status_code=201,
+    dependencies=[Depends(_auth_on), Depends(rate_limit("signup", "rate_limit_signup_per_hour", 3600))],
+)
+async def signup(request: SignupRequest) -> TokenResponse:
+    """Create an account and sign straight in. Never touches an existing account."""
+    if not settings.allow_signup:
+        raise HTTPException(status_code=403, detail="New accounts are not open on this server.")
+    try:
+        role = Role(settings.signup_role)
+    except ValueError:
+        role = Role.VIEWER
+    if role == Role.ADMIN:  # never hand out admin through a public form
+        role = Role.REVIEWER
+    user = await users.create_user(request.email, request.password, role)
+    if user is None:
+        raise HTTPException(status_code=409, detail="An account with this email already exists. Sign in instead.")
+    return _token_for(user)
 
 
 @router.get("/me", response_model=UserPublic, dependencies=[Depends(_auth_on)])

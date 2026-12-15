@@ -377,7 +377,7 @@ POST /api/agent                     tool-calling agent answer with tool trace
 POST /api/jobs, GET /api/jobs/{id}  queue mode: upload to S3, enqueue, poll status
 GET  /api/vocabulary/suggestions    brand merges and label groups to standardize
 GET|POST /api/vocabulary/brands     approved brand aliases (POST: reviewer)
-POST /api/auth/login, GET /api/auth/me, GET|POST /api/auth/users
+POST /api/auth/login, POST /api/auth/signup, GET /api/auth/me, GET|POST /api/auth/users
 GET  /api/config                    non-secret runtime configuration
 GET  /health, /health/db            liveness and database checks
 GET  /health/llm                    LLM providers configured; Groq key checked (cached 10 min)

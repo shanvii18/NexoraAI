@@ -116,6 +116,7 @@ async def public_config() -> dict[str, Any]:
             if settings.auth_enabled and settings.demo_email and settings.demo_password
             else None
         ),
+        "signup_enabled": settings.auth_enabled and settings.allow_signup,
         "rate_limits": {
             "ask_per_minute": settings.rate_limit_ask_per_minute,
             "runs_per_hour": settings.rate_limit_runs_per_hour,

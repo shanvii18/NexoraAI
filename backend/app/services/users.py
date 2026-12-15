@@ -3,8 +3,9 @@ User storage (MongoDB ``users`` collection).
 
 Accounts are created by an admin, or bootstrapped at startup from
 environment variables (ADMIN_EMAIL/ADMIN_PASSWORD, and optionally a public
-DEMO_EMAIL/DEMO_PASSWORD reviewer account for the hosted demo). There is no
-open self-registration: anyone could otherwise spend the Gemini quota.
+DEMO_EMAIL/DEMO_PASSWORD reviewer account for the hosted demo), or by self
+sign-up (ALLOW_SIGNUP, role from SIGNUP_ROLE, rate-limited per IP). Sign-up
+only ever creates new accounts: it can never reset an existing password.
 """
 
 from __future__ import annotations
@@ -49,6 +50,26 @@ async def upsert_user(email: str, password: str, role: Role) -> UserPublic:
     user = await get_user(email)
     assert user is not None
     return user
+
+
+async def create_user(email: str, password: str, role: Role) -> UserPublic | None:
+    """Create a new account; None if the email is already taken (nothing changes)."""
+    email = _normalize(email)
+    result = await get_database()[USERS_COLLECTION].update_one(
+        {"email": email},
+        {
+            "$setOnInsert": {
+                "email": email,
+                "password_hash": hash_password(password),
+                "role": role.value,
+                "created_at": datetime.now(timezone.utc),
+            }
+        },
+        upsert=True,
+    )
+    if result.upserted_id is None:
+        return None
+    return await get_user(email)
 
 
 async def get_user(email: str) -> UserPublic | None:

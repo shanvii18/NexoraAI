@@ -135,7 +135,7 @@ def test_api_with_mongo() -> None:
         product.attributes = [ProductAttribute(label="Voltage", raw_value="120 V", status=AttributeStatus.EXTRACTED)]
         return product
 
-    saved = {k: getattr(settings, k) for k in ("auth_enabled", "jwt_secret", "admin_email", "admin_password", "demo_email", "demo_password", "mongodb_database", "rate_limit_runs_per_hour")}
+    saved = {k: getattr(settings, k) for k in ("auth_enabled", "jwt_secret", "admin_email", "admin_password", "demo_email", "demo_password", "mongodb_database", "rate_limit_runs_per_hour", "allow_signup", "signup_role")}
     settings.mongodb_database = "nexora_auth_test"
     settings.auth_enabled, settings.jwt_secret = True, SECRET
     settings.admin_email, settings.admin_password = "Admin@Example.com", "admin-pass-123"
@@ -167,6 +167,20 @@ def test_api_with_mongo() -> None:
             demo_h = {"Authorization": f"Bearer {demo['access_token']}"}
             check(client.get("/api/auth/me", headers=demo_h).json()["role"] == "reviewer", "/me returns the token's user")
 
+            # Self sign-up: new account signs straight in, can never take over an existing one.
+            check(config["signup_enabled"] is True, "config shows sign-up open")
+            short = client.post("/api/auth/signup", json={"email": "new@example.com", "password": "short"})
+            check(short.status_code == 422, "sign-up rejects a password under 8 chars")
+            joined = client.post("/api/auth/signup", json={"email": "New@Example.com", "password": "new-pass-123", "role": "admin"})
+            check(joined.status_code == 201 and joined.json()["user"]["role"] == "reviewer", "sign-up -> reviewer, client cannot pick admin")
+            check(client.get("/api/auth/me", headers={"Authorization": f"Bearer {joined.json()['access_token']}"}).json()["email"] == "new@example.com", "sign-up token works")
+            dup = client.post("/api/auth/signup", json={"email": "admin@example.com", "password": "takeover-123"})
+            check(dup.status_code == 409, "sign-up with an existing email -> 409")
+            check(client.post("/api/auth/login", json={"email": "admin@example.com", "password": "admin-pass-123"}).status_code == 200, "existing password untouched by sign-up")
+            settings.allow_signup = False
+            check(client.post("/api/auth/signup", json={"email": "late@example.com", "password": "late-pass-123"}).status_code == 403, "sign-up off -> 403")
+            settings.allow_signup = True
+
             upload = lambda: {"file": (SAMPLE_FILE.name, io.BytesIO(SAMPLE_FILE.read_bytes()), "text/csv")}  # noqa: E731
             check(client.post("/api/pipeline/run", files=upload()).status_code == 401, "anonymous run -> 401")
             check(client.post("/api/pipeline/run", files=upload(), headers=viewer_h).status_code == 403, "viewer run -> 403")
@@ -188,7 +202,7 @@ def test_api_with_mongo() -> None:
             second = client.post("/api/pipeline/run?persist=false", files=upload(), headers=demo_h)
             check(first.status_code == 200 and second.status_code == 429, "second run in the hour -> 429")
             check(int(second.headers["Retry-After"]) > 3500, "Retry-After header set")
-        print("PASS API: login, roles (401/403), audit trail, rate limit, no hash leaks")
+        print("PASS API: login, sign-up, roles (401/403), audit trail, rate limit, no hash leaks")
     finally:
         app.dependency_overrides.pop(get_row_extractor, None)
         MongoClient(settings.mongodb_uri).drop_database("nexora_auth_test")
