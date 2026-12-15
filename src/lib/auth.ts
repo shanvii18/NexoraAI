@@ -71,9 +71,9 @@ export function authHeaders(): Record<string, string> {
   return session ? { Authorization: `Bearer ${session.token}` } : {};
 }
 
-export async function signIn(email: string, password: string): Promise<SessionUser> {
+async function authenticate(path: string, email: string, password: string): Promise<SessionUser> {
   if (!API_BASE) throw new Error("Backend not configured");
-  const response = await fetch(`${API_BASE}/api/auth/login`, {
+  const response = await fetch(`${API_BASE}${path}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ email, password }),
@@ -82,10 +82,17 @@ export async function signIn(email: string, password: string): Promise<SessionUs
     access_token?: string;
     expires_in?: number;
     user?: SessionUser;
-    detail?: string;
+    detail?: unknown;
   };
   if (!response.ok || !body.access_token || !body.user) {
-    throw new Error(body.detail ?? `Sign-in failed (${response.status})`);
+    // FastAPI validation errors (422) come as a list; show a plain sentence instead.
+    const detail =
+      typeof body.detail === "string"
+        ? body.detail
+        : response.status === 422
+          ? "Please enter a valid email and a password of at least 8 characters."
+          : `Sign-in failed (${response.status})`;
+    throw new Error(detail);
   }
   write({
     token: body.access_token,
@@ -93,6 +100,15 @@ export async function signIn(email: string, password: string): Promise<SessionUs
     expiresAt: Date.now() + (body.expires_in ?? 3600) * 1000,
   });
   return body.user;
+}
+
+export function signIn(email: string, password: string): Promise<SessionUser> {
+  return authenticate("/api/auth/login", email, password);
+}
+
+/** Create an account (POST /api/auth/signup) and sign straight in. */
+export function signUp(email: string, password: string): Promise<SessionUser> {
+  return authenticate("/api/auth/signup", email, password);
 }
 
 export function signOut(): void {
@@ -107,6 +123,7 @@ export function handleUnauthorized(status: number): void {
 export interface AuthConfig {
   auth_enabled: boolean;
   demo_login: { email: string; password: string } | null;
+  signup_enabled?: boolean;
 }
 
 /** Whether this backend requires sign-in (from GET /api/config). */

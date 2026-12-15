@@ -39,6 +39,13 @@ class UserCreate(BaseModel):
     role: Role = Role.VIEWER
 
 
+class SignupRequest(BaseModel):
+    """Self sign-up: the role comes from the server's SIGNUP_ROLE, never the client."""
+
+    email: str = Field(min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    password: str = Field(min_length=8, max_length=128)
+
+
 class LoginRequest(BaseModel):
     email: str = Field(min_length=3, max_length=254)
     password: str = Field(min_length=1, max_length=128)

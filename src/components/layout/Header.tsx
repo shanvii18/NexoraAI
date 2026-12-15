@@ -1,6 +1,16 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { Bell, Menu, Search, ChevronRight, Command } from "lucide-react";
+import {
+  Bell,
+  Menu,
+  Search,
+  ChevronRight,
+  Command,
+  LogIn,
+  LogOut,
+  UserPlus,
+  UserRound,
+} from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import {
   DropdownMenu,
@@ -12,6 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useStats } from "@/lib/live-data";
+import { signOut, useAuthConfig, useSession } from "@/lib/auth";
 import { SidebarContent } from "./Sidebar";
 
 const labels: Record<string, string> = {
@@ -23,7 +34,58 @@ const labels: Record<string, string> = {
   evaluation: "Evaluation",
   export: "Export",
   settings: "System",
+  login: "Account",
 };
+
+/** Sign-in button, or the signed-in account menu: in the header on every page. */
+function AccountButton() {
+  const config = useAuthConfig();
+  const session = useSession();
+  if (!config?.auth_enabled) return null;
+  if (!session) {
+    return (
+      <div className="flex items-center gap-2">
+        {config.signup_enabled !== false && (
+          <Link
+            to="/login"
+            search={{ mode: "signup" }}
+            className="hidden h-9 items-center gap-1.5 rounded-lg border border-hairline px-3 text-sm font-medium transition-colors hover:border-primary/40 sm:flex"
+          >
+            <UserPlus className="h-4 w-4" /> Sign up
+          </Link>
+        )}
+        <Link
+          to="/login"
+          search={{ mode: undefined }}
+          className="flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+        >
+          <LogIn className="h-4 w-4" /> Sign in
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label="Your account"
+        className="flex h-9 items-center gap-2 rounded-lg border border-hairline px-2.5 text-sm transition-colors hover:border-primary/40"
+      >
+        <UserRound className="h-4 w-4 text-primary" />
+        <span className="hidden max-w-[140px] truncate sm:inline">{session.user.email}</span>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60">
+        <DropdownMenuLabel className="font-normal">
+          <span className="block truncate text-sm">{session.user.email}</span>
+          <span className="text-xs capitalize text-muted-foreground">{session.user.role}</span>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={signOut} className="gap-2">
+          <LogOut className="h-4 w-4" /> Sign out
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 function timeAgo(iso: string): string {
   const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
@@ -149,6 +211,7 @@ export function Header() {
             )}
           </DropdownMenuContent>
         </DropdownMenu>
+        <AccountButton />
       </div>
     </header>
   );

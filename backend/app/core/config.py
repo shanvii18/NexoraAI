@@ -83,11 +83,16 @@ class Settings(BaseSettings):
     # Optional public reviewer account for the hosted demo (shown on the login page).
     demo_email: str | None = None
     demo_password: str | None = None
+    # Self sign-up from the login page. New accounts get signup_role; the demo
+    # reviewer login is already public, so "reviewer" opens nothing new there.
+    allow_signup: bool = True
+    signup_role: str = "reviewer"
 
     # Per-client rate limits for endpoints that call Gemini (0 = off).
     rate_limit_ask_per_minute: int = 0
     rate_limit_runs_per_hour: int = 0
     rate_limit_login_per_minute: int = 10  # brute-force guard, on by default
+    rate_limit_signup_per_hour: int = 5  # per client IP; stops mass account creation
     # Behind a proxy (Render), the client IP is the last X-Forwarded-For entry.
     trust_proxy_headers: bool = False
 
