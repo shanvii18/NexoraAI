@@ -97,3 +97,19 @@ copy backend\.env.example backend\.env   # add GEMINI_API_KEY
 docker compose up --build                # MongoDB + API on http://localhost:8010
 npm install; npm run dev                 # frontend on http://localhost:8080
 ```
+
+## Optional: "Forgot password?" emails with Gmail (5 min, free)
+
+1. Turn on 2-Step Verification for the Gmail account that will send the emails:
+   https://myaccount.google.com/security
+2. Create an app password: https://myaccount.google.com/apppasswords
+   (any name, e.g. "NEXORA"). Google shows a 16-character password once: copy it.
+3. On Render → your service → **Environment**, add:
+   - `SMTP_USERNAME` = that Gmail address
+   - `SMTP_PASSWORD` = the 16-character app password (not your Gmail password)
+4. **Save, rebuild, and deploy.** `/api/config` then shows `"password_reset_enabled": true`,
+   and the sign-in form's "Forgot password?" link emails a reset link that works once,
+   for 30 minutes.
+
+Never put the app password in git. To stop all reset emails, revoke the app password
+in your Google account.

@@ -135,7 +135,7 @@ def test_api_with_mongo() -> None:
         product.attributes = [ProductAttribute(label="Voltage", raw_value="120 V", status=AttributeStatus.EXTRACTED)]
         return product
 
-    saved = {k: getattr(settings, k) for k in ("auth_enabled", "jwt_secret", "admin_email", "admin_password", "demo_email", "demo_password", "mongodb_database", "rate_limit_runs_per_hour", "allow_signup", "signup_role")}
+    saved = {k: getattr(settings, k) for k in ("auth_enabled", "jwt_secret", "admin_email", "admin_password", "demo_email", "demo_password", "mongodb_database", "rate_limit_runs_per_hour", "allow_signup", "signup_role", "smtp_username", "smtp_password", "frontend_url")}
     settings.mongodb_database = "nexora_auth_test"
     settings.auth_enabled, settings.jwt_secret = True, SECRET
     settings.admin_email, settings.admin_password = "Admin@Example.com", "admin-pass-123"
@@ -181,6 +181,45 @@ def test_api_with_mongo() -> None:
             check(client.post("/api/auth/signup", json={"email": "late@example.com", "password": "late-pass-123"}).status_code == 403, "sign-up off -> 403")
             settings.allow_signup = True
 
+            # Forgot password: emailed one-time link; same answer for unknown emails.
+            from app.services import mailer
+
+            sent: list[tuple[str, str]] = []
+
+            async def fake_send(to, subject, text, html):  # type: ignore[no-untyped-def]
+                sent.append((to, text))
+                return True
+
+            real_send, mailer.send_email = mailer.send_email, fake_send
+            try:
+                check(client.post("/api/auth/forgot-password", json={"email": "viewer@example.com"}, headers={"Origin": "http://localhost:8080"}).status_code == 503, "reset 503 until SMTP is set")
+                settings.smtp_username, settings.smtp_password = "bot@example.com", "app-password"
+                check(client.get("/api/config").json()["password_reset_enabled"] is True, "config shows reset open")
+                origin = {"Origin": "http://localhost:8080"}
+                check(client.post("/api/auth/forgot-password", json={"email": "viewer@example.com"}, headers={"Origin": "https://evil.example"}).status_code == 400, "reset link never points at an untrusted origin")
+                ghost = client.post("/api/auth/forgot-password", json={"email": "ghost@example.com"}, headers=origin)
+                real = client.post("/api/auth/forgot-password", json={"email": "Viewer@Example.com"}, headers=origin)
+                check(ghost.status_code == real.status_code == 202 and ghost.json() == real.json(), "same 202 for unknown and real email")
+                check(len(sent) == 1 and sent[0][0] == "viewer@example.com", "one email, only to the real account")
+                link = next(w for w in sent[0][1].split() if "reset-password?token=" in w)
+                check(link.startswith("http://localhost:8080/reset-password?token="), "link points at the caller's trusted origin")
+                token = link.split("token=")[1]
+                stored = MongoClient(settings.mongodb_uri)["nexora_auth_test"]["users"].find_one({"email": "viewer@example.com"})
+                check(stored["reset_token_hash"] != token and token not in str(stored), "only the token hash is stored")
+                check(client.post("/api/auth/reset-password", json={"token": "x" * 43, "password": "brand-new-123"}).status_code == 400, "wrong token -> 400")
+                check(client.post("/api/auth/reset-password", json={"token": token, "password": "short"}).status_code == 422, "short new password -> 422")
+                done = client.post("/api/auth/reset-password", json={"token": token, "password": "brand-new-123"})
+                check(done.status_code == 200 and done.json()["user"]["email"] == "viewer@example.com", "reset signs in")
+                limiter.reset()  # the login limit (10/min) is shared with this test's earlier logins
+                check(client.post("/api/auth/login", json={"email": "viewer@example.com", "password": "brand-new-123"}).status_code == 200, "new password works")
+                check(client.post("/api/auth/login", json={"email": "viewer@example.com", "password": "viewer-pass-1"}).status_code == 401, "old password stops working")
+                check(client.post("/api/auth/reset-password", json={"token": token, "password": "again-pass-123"}).status_code == 400, "link works only once")
+                check("reset_token_hash" not in str(client.get("/api/auth/users", headers=admin_h).json()), "reset fields never listed")
+            finally:
+                mailer.send_email = real_send
+                settings.smtp_username = settings.smtp_password = None
+                limiter.reset()
+
             upload = lambda: {"file": (SAMPLE_FILE.name, io.BytesIO(SAMPLE_FILE.read_bytes()), "text/csv")}  # noqa: E731
             check(client.post("/api/pipeline/run", files=upload()).status_code == 401, "anonymous run -> 401")
             check(client.post("/api/pipeline/run", files=upload(), headers=viewer_h).status_code == 403, "viewer run -> 403")
@@ -202,7 +241,7 @@ def test_api_with_mongo() -> None:
             second = client.post("/api/pipeline/run?persist=false", files=upload(), headers=demo_h)
             check(first.status_code == 200 and second.status_code == 429, "second run in the hour -> 429")
             check(int(second.headers["Retry-After"]) > 3500, "Retry-After header set")
-        print("PASS API: login, sign-up, roles (401/403), audit trail, rate limit, no hash leaks")
+        print("PASS API: login, sign-up, password reset, roles (401/403), audit trail, rate limit, no hash leaks")
     finally:
         app.dependency_overrides.pop(get_row_extractor, None)
         MongoClient(settings.mongodb_uri).drop_database("nexora_auth_test")

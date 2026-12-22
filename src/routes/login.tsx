@@ -1,8 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
-import { Eye, EyeOff, KeyRound, Loader2, LogOut, UserPlus } from "lucide-react";
+import { KeyRound, Loader2, LogOut, UserPlus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { AppShell, PageHeader } from "@/components/layout/AppShell";
+import { PasswordInput } from "@/components/auth/PasswordInput";
 import { signIn, signOut, signUp, useAuthConfig, useSession } from "@/lib/auth";
 import { friendlyError } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -43,7 +44,6 @@ function LoginPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const mutation = useMutation({
     mutationFn: () => (isSignup ? signUp : signIn)(email.trim(), password),
     onSuccess: () => void navigate({ to: "/ingestion" }),
@@ -137,30 +137,31 @@ function LoginPage() {
                 required
               />
             </label>
-            <label className="block text-sm">
-              <span className="text-muted-foreground">Password</span>
-              <span className="relative block">
-                <input
-                  type={showPassword ? "text" : "password"}
-                  autoComplete={isSignup ? "new-password" : "current-password"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  minLength={isSignup ? 8 : undefined}
-                  placeholder={isSignup ? "At least 8 characters" : ""}
-                  className={cn(inputClass, "pr-10")}
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  title={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-2 top-1/2 mt-0.5 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </span>
-            </label>
+            <div className="text-sm">
+              <div className="flex items-center justify-between">
+                <label htmlFor="password" className="text-muted-foreground">
+                  Password
+                </label>
+                {!isSignup && (
+                  <Link
+                    to="/reset-password"
+                    className="text-xs font-medium text-primary hover:underline"
+                  >
+                    Forgot password?
+                  </Link>
+                )}
+              </div>
+              <PasswordInput
+                id="password"
+                autoComplete={isSignup ? "new-password" : "current-password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                minLength={isSignup ? 8 : undefined}
+                placeholder={isSignup ? "At least 8 characters" : ""}
+                className={inputClass}
+                required
+              />
+            </div>
             {mutation.error ? (
               <p className="text-sm text-warning">{friendlyError(mutation.error)}</p>
             ) : null}

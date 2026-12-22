@@ -117,6 +117,7 @@ async def public_config() -> dict[str, Any]:
             else None
         ),
         "signup_enabled": settings.auth_enabled and settings.allow_signup,
+        "password_reset_enabled": settings.auth_enabled and bool(settings.smtp_username and settings.smtp_password),
         "rate_limits": {
             "ask_per_minute": settings.rate_limit_ask_per_minute,
             "runs_per_hour": settings.rate_limit_runs_per_hour,

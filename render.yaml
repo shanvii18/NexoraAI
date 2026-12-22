@@ -15,6 +15,11 @@ services:
         sync: false # from https://aistudio.google.com/apikey (free)
       - key: GROQ_API_KEY
         sync: false # optional backup LLM, from https://console.groq.com/keys (free)
+      # "Forgot password?" emails go out through Gmail SMTP (free, ~500 a day).
+      - key: SMTP_USERNAME
+        sync: false # the Gmail address that sends reset emails
+      - key: SMTP_PASSWORD
+        sync: false # a 16-character Google app password, NOT the Gmail password
       - key: MONGODB_URI
         sync: false # MongoDB Atlas free M0 cluster connection string
       - key: MONGODB_DATABASE
