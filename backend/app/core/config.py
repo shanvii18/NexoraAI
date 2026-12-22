@@ -87,12 +87,23 @@ class Settings(BaseSettings):
     # reviewer login is already public, so "reviewer" opens nothing new there.
     allow_signup: bool = True
     signup_role: str = "reviewer"
+    # "Forgot password?" emails a one-time reset link over SMTP (Gmail by default:
+    # SMTP_USERNAME = the Gmail address, SMTP_PASSWORD = a Google app password).
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    smtp_from: str | None = None  # default: "NEXORA <SMTP_USERNAME>"
+    password_reset_minutes: int = 30
+    # Where reset links point. Empty: the caller's Origin, if it is a CORS origin.
+    frontend_url: str | None = None
 
     # Per-client rate limits for endpoints that call Gemini (0 = off).
     rate_limit_ask_per_minute: int = 0
     rate_limit_runs_per_hour: int = 0
     rate_limit_login_per_minute: int = 10  # brute-force guard, on by default
     rate_limit_signup_per_hour: int = 5  # per client IP; stops mass account creation
+    rate_limit_reset_per_hour: int = 5  # "forgot password" emails per client IP
     # Behind a proxy (Render), the client IP is the last X-Forwarded-For entry.
     trust_proxy_headers: bool = False
 

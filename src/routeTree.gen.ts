@@ -15,6 +15,7 @@ import { Route as EvaluationRouteImport } from './routes/evaluation'
 import { Route as ExportRouteImport } from './routes/export'
 import { Route as IngestionRouteImport } from './routes/ingestion'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ReviewRouteImport } from './routes/review'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StoryRouteImport } from './routes/story'
@@ -51,6 +52,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReviewRoute = ReviewRouteImport.update({
   id: '/review',
   path: '/review',
@@ -84,6 +90,7 @@ export interface FileRoutesByFullPath {
   '/export': typeof ExportRoute
   '/ingestion': typeof IngestionRoute
   '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/review': typeof ReviewRoute
   '/settings': typeof SettingsRoute
   '/story': typeof StoryRoute
@@ -97,6 +104,7 @@ export interface FileRoutesByTo {
   '/export': typeof ExportRoute
   '/ingestion': typeof IngestionRoute
   '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/review': typeof ReviewRoute
   '/settings': typeof SettingsRoute
   '/story': typeof StoryRoute
@@ -111,6 +119,7 @@ export interface FileRoutesById {
   '/export': typeof ExportRoute
   '/ingestion': typeof IngestionRoute
   '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/review': typeof ReviewRoute
   '/settings': typeof SettingsRoute
   '/story': typeof StoryRoute
@@ -126,6 +135,7 @@ export interface FileRouteTypes {
     | '/export'
     | '/ingestion'
     | '/login'
+    | '/reset-password'
     | '/review'
     | '/settings'
     | '/story'
@@ -139,6 +149,7 @@ export interface FileRouteTypes {
     | '/export'
     | '/ingestion'
     | '/login'
+    | '/reset-password'
     | '/review'
     | '/settings'
     | '/story'
@@ -152,6 +163,7 @@ export interface FileRouteTypes {
     | '/export'
     | '/ingestion'
     | '/login'
+    | '/reset-password'
     | '/review'
     | '/settings'
     | '/story'
@@ -166,6 +178,7 @@ export interface RootRouteChildren {
   ExportRoute: typeof ExportRoute
   IngestionRoute: typeof IngestionRoute
   LoginRoute: typeof LoginRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   ReviewRoute: typeof ReviewRoute
   SettingsRoute: typeof SettingsRoute
   StoryRoute: typeof StoryRoute
@@ -217,6 +230,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/review': {
       id: '/review'
       path: '/review'
@@ -262,6 +282,7 @@ const rootRouteChildren: RootRouteChildren = {
   ExportRoute: ExportRoute,
   IngestionRoute: IngestionRoute,
   LoginRoute: LoginRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   ReviewRoute: ReviewRoute,
   SettingsRoute: SettingsRoute,
   StoryRoute: StoryRoute,

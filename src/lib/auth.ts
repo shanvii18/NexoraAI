@@ -111,6 +111,51 @@ export function signUp(email: string, password: string): Promise<SessionUser> {
   return authenticate("/api/auth/signup", email, password);
 }
 
+/** Ask for a reset link by email. Resolves with the server's message. */
+export async function requestPasswordReset(email: string): Promise<string> {
+  if (!API_BASE) throw new Error("Backend not configured");
+  const response = await fetch(`${API_BASE}/api/auth/forgot-password`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+  const body = (await response.json().catch(() => ({}))) as { detail?: unknown };
+  const detail = typeof body.detail === "string" ? body.detail : "";
+  if (!response.ok) throw new Error(detail || `Request failed (${response.status})`);
+  return detail || "If an account exists for that email, a reset link is on its way.";
+}
+
+/** Set a new password with the emailed token, then sign straight in. */
+export async function resetPassword(token: string, password: string): Promise<SessionUser> {
+  if (!API_BASE) throw new Error("Backend not configured");
+  const response = await fetch(`${API_BASE}/api/auth/reset-password`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ token, password }),
+  });
+  const body = (await response.json().catch(() => ({}))) as {
+    access_token?: string;
+    expires_in?: number;
+    user?: SessionUser;
+    detail?: unknown;
+  };
+  if (!response.ok || !body.access_token || !body.user) {
+    throw new Error(
+      typeof body.detail === "string"
+        ? body.detail
+        : response.status === 422
+          ? "Please choose a password of at least 8 characters."
+          : `Reset failed (${response.status})`,
+    );
+  }
+  write({
+    token: body.access_token,
+    user: body.user,
+    expiresAt: Date.now() + (body.expires_in ?? 3600) * 1000,
+  });
+  return body.user;
+}
+
 export function signOut(): void {
   write(null);
 }
@@ -124,6 +169,7 @@ export interface AuthConfig {
   auth_enabled: boolean;
   demo_login: { email: string; password: string } | null;
   signup_enabled?: boolean;
+  password_reset_enabled?: boolean;
 }
 
 /** Whether this backend requires sign-in (from GET /api/config). */

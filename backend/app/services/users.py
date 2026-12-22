@@ -10,8 +10,10 @@ only ever creates new accounts: it can never reset an existing password.
 
 from __future__ import annotations
 
+import hashlib
 import logging
-from datetime import datetime, timezone
+import secrets
+from datetime import datetime, timedelta, timezone
 
 from pymongo import ASCENDING, IndexModel
 
@@ -90,7 +92,9 @@ async def authenticate(email: str, password: str) -> UserPublic | None:
 
 
 async def list_users() -> list[UserPublic]:
-    cursor = get_database()[USERS_COLLECTION].find({}, {"password_hash": 0}).sort("email", ASCENDING)
+    cursor = get_database()[USERS_COLLECTION].find(
+        {}, {"password_hash": 0, "reset_token_hash": 0, "reset_expires_at": 0}
+    ).sort("email", ASCENDING)
     return [
         UserPublic(email=d["email"], role=Role(d["role"]), created_at=d.get("created_at"))
         async for d in cursor
@@ -109,3 +113,36 @@ async def bootstrap_users() -> list[str]:
             await upsert_user(email, password, role)
             created.append(f"{_normalize(email)} ({role.value})")
     return created
+
+
+def _token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+async def start_password_reset(email: str) -> str | None:
+    """A one-time reset token for this account, or None if there is no such account.
+
+    Only the token's SHA-256 is stored, so a database leak does not leak
+    working reset links. A new request replaces any earlier token.
+    """
+    token = secrets.token_urlsafe(32)
+    expires = datetime.now(timezone.utc) + timedelta(minutes=settings.password_reset_minutes)
+    result = await get_database()[USERS_COLLECTION].update_one(
+        {"email": _normalize(email)},
+        {"$set": {"reset_token_hash": _token_hash(token), "reset_expires_at": expires}},
+    )
+    return token if result.matched_count else None
+
+
+async def finish_password_reset(token: str, new_password: str) -> UserPublic | None:
+    """Set the new password if the token is valid and unexpired; it then stops working."""
+    doc = await get_database()[USERS_COLLECTION].find_one_and_update(
+        {"reset_token_hash": _token_hash(token), "reset_expires_at": {"$gt": datetime.now(timezone.utc)}},
+        {
+            "$set": {"password_hash": hash_password(new_password)},
+            "$unset": {"reset_token_hash": "", "reset_expires_at": ""},
+        },
+    )
+    if doc is None:
+        return None
+    return UserPublic(email=doc["email"], role=Role(doc["role"]), created_at=doc.get("created_at"))
