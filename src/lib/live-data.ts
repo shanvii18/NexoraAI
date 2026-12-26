@@ -3,10 +3,12 @@
  * them to the UI types the pages already use (see src/data/mock.ts).
  *
  * Rule: a page shows backend data whenever the backend is reachable — even
- * if that means an empty state — and falls back to clearly-badged sample
- * data only when there is no backend at all.
+ * if that means an empty state. While the hosted API wakes from sleep it
+ * shows the newest saved copy of real data (see "Instant first load"), and
+ * clearly-badged sample data only when there is no backend at all.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useSyncExternalStore } from "react";
 import { API_BASE } from "@/lib/api";
 import { useBackendStatus } from "@/hooks/use-backend-status";
 import { authHeaders, handleUnauthorized } from "@/lib/auth";
@@ -223,7 +225,90 @@ export function exportUrl(
 
 export type DataSource = "live" | "sample" | "loading";
 
-/** All products: live from the API when the backend is up, otherwise sample data. */
+/*
+ * Instant first load. The free API sleeps when idle and takes 20-60 s to
+ * wake, so until it answers the pages show the newest saved copy of the
+ * catalogue: the last live data this browser saw (localStorage), or else
+ * public/snapshot.json, which Vercel serves at once
+ * (scripts/make_snapshot.py). Live data replaces it as soon as the API is up,
+ * and the WakeBanner says a saved copy is on screen.
+ */
+interface Snapshot {
+  generated_at: string;
+  products: ApiProduct[];
+  stats: ApiStats;
+}
+
+const CACHE_PREFIX = "nexora_cache_";
+
+const noSubscribe = () => () => {};
+
+/**
+ * Last live copy this browser saved, parsed once. Read through
+ * useSyncExternalStore so server rendering and hydration see "nothing saved"
+ * and the client fills it in right after, without a hydration mismatch.
+ */
+function useCached<T>(key: string): T | null {
+  const raw = useSyncExternalStore(
+    noSubscribe,
+    () => {
+      try {
+        return window.localStorage.getItem(CACHE_PREFIX + key);
+      } catch {
+        return null;
+      }
+    },
+    () => null,
+  );
+  return useMemo(() => {
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw) as T;
+    } catch {
+      return null;
+    }
+  }, [raw]);
+}
+
+function writeCache(key: string, value: unknown): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(CACHE_PREFIX + key, JSON.stringify(value));
+  } catch {
+    /* storage full or blocked: the snapshot still works */
+  }
+}
+
+function useSnapshot(): Snapshot | null {
+  const query = useQuery({
+    queryKey: ["snapshot"],
+    queryFn: async () => {
+      const response = await fetch("/snapshot.json");
+      if (!response.ok) throw new Error(`snapshot ${response.status}`);
+      return (await response.json()) as Snapshot;
+    },
+    enabled: typeof window !== "undefined",
+    staleTime: Infinity,
+    retry: 1,
+  });
+  return query.data ?? null;
+}
+
+/** Saved products to show while the API wakes (newest first), or null. */
+function useSavedProducts(): ApiProduct[] | null {
+  const snapshot = useSnapshot();
+  const cached = useCached<ApiProduct[]>("products");
+  return cached ?? snapshot?.products ?? null;
+}
+
+/** True while the pages show a saved copy because the live API is not answering yet. */
+export function useShowingSavedCopy(): boolean {
+  const backend = useBackendStatus();
+  const saved = useSavedProducts();
+  return backend !== "online" && backend !== "not-configured" && saved !== null;
+}
+
+/** All products: live from the API, a saved copy while it wakes, sample data only with no backend. */
 export function useCatalogue(): {
   products: LiveProduct[];
   source: DataSource;
@@ -231,20 +316,30 @@ export function useCatalogue(): {
 } {
   const backend = useBackendStatus();
   const live = backend === "online";
+  const saved = useSavedProducts();
+  const savedUi = useMemo(() => saved?.map(toUiProduct) ?? null, [saved]);
   const query = useQuery({
     queryKey: ["products"],
-    queryFn: async () => (await getJson<ApiProduct[]>("/api/products?limit=500")).map(toUiProduct),
+    queryFn: async () => {
+      const rows = await getJson<ApiProduct[]>("/api/products?limit=500");
+      writeCache("products", rows);
+      return rows.map(toUiProduct);
+    },
     enabled: live,
   });
-  if (backend === "checking" || (live && query.isPending)) {
+  if (live && query.data) {
+    return { products: query.data, source: "live", error: null };
+  }
+  if (live && query.error) {
+    return { products: [], source: "live", error: query.error.message };
+  }
+  if (savedUi && backend !== "not-configured") {
+    return { products: savedUi, source: "live", error: null };
+  }
+  if (backend === "checking" || live) {
     return { products: [], source: "loading", error: null };
   }
-  if (!live) return { products: sampleProducts, source: "sample", error: null };
-  return {
-    products: query.data ?? [],
-    source: "live",
-    error: query.error ? query.error.message : null,
-  };
+  return { products: sampleProducts, source: "sample", error: null };
 }
 
 /** One product by id. Sample ids (prd-…) resolve locally; others hit the API. */
@@ -255,6 +350,7 @@ export function useProduct(id: string): {
 } {
   const backend = useBackendStatus();
   const sample = sampleProducts.find((p) => p.id === id) ?? null;
+  const saved = useSavedProducts()?.find((p) => p.product_id === id) ?? null;
   const query = useQuery({
     queryKey: ["product", id],
     queryFn: async () =>
@@ -262,28 +358,42 @@ export function useProduct(id: string): {
     enabled: !sample && backend === "online",
   });
   if (sample) return { product: sample, source: "sample", error: null };
-  if (backend === "checking" || (backend === "online" && query.isPending)) {
+  if (backend === "online" && query.data) {
+    return { product: query.data, source: "live", error: null };
+  }
+  if (backend === "online" && query.error) {
+    return { product: null, source: "live", error: query.error.message };
+  }
+  if (saved) return { product: toUiProduct(saved), source: "live", error: null };
+  if (backend === "checking" || backend === "online") {
     return { product: null, source: "loading", error: null };
   }
-  if (backend !== "online") {
-    return { product: null, source: "sample", error: "Backend not connected" };
-  }
-  return { product: query.data ?? null, source: "live", error: query.error?.message ?? null };
+  return { product: null, source: "sample", error: "Backend not connected" };
 }
 
-/** Dashboard statistics (live only). */
+/** Dashboard statistics: live, or the saved copy while the API wakes. */
 export function useStats(): { stats: ApiStats | null; source: DataSource; error: string | null } {
   const backend = useBackendStatus();
+  const snapshot = useSnapshot();
+  const saved = useCached<ApiStats>("stats") ?? snapshot?.stats ?? null;
   const query = useQuery({
     queryKey: ["stats"],
-    queryFn: () => getJson<ApiStats>("/api/stats"),
+    queryFn: async () => {
+      const stats = await getJson<ApiStats>("/api/stats");
+      writeCache("stats", stats);
+      return stats;
+    },
     enabled: backend === "online",
   });
-  if (backend === "checking" || (backend === "online" && query.isPending)) {
+  if (backend === "online" && query.data) return { stats: query.data, source: "live", error: null };
+  if (backend === "online" && query.error) {
+    return { stats: null, source: "live", error: query.error.message };
+  }
+  if (saved && backend !== "not-configured") return { stats: saved, source: "live", error: null };
+  if (backend === "checking" || backend === "online") {
     return { stats: null, source: "loading", error: null };
   }
-  if (backend !== "online") return { stats: null, source: "sample", error: null };
-  return { stats: query.data ?? null, source: "live", error: query.error?.message ?? null };
+  return { stats: null, source: "sample", error: null };
 }
 
 /** Approve or reject a product; refreshes every list that could change. */
